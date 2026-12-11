@@ -1,0 +1,29 @@
+{
+  "group_id": "0f0c0bcd-98f3-4974-9533-bd7023962b39",
+  "objects": [
+    {
+      "id": "331fc174-dffc-47c8-a881-36f7297193c9",
+      "name": "base",
+      "prompt": "a shining gold coin with a cat-paw emblem\n",
+      "size": {
+        "width": 24,
+        "height": 24
+      },
+      "directions": 8,
+      "view": "low top-down",
+      "rotations": {
+        "south": "rotations/south.png",
+        "south-east": "rotations/south-east.png",
+        "east": "rotations/east.png",
+        "north-east": "rotations/north-east.png",
+        "north": "rotations/north.png",
+        "north-west": "rotations/north-west.png",
+        "west": "rotations/west.png",
+        "south-west": "rotations/south-west.png"
+      },
+      "animations": {}
+    }
+  ],
+  "export_version": "1.1",
+  "export_date": "2026-12-01T13:45:31.570563"
+}

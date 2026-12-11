@@ -922,8 +922,6 @@ class BattleModeMixin:
         is_boss = bool(getattr(self, "is_boss_battle", False))
         if is_victory:
             self.duel_wins = int(getattr(self, "duel_wins", 0)) + 1
-            if hasattr(self, "shop_economy") and self.shop_economy:
-                self.shop_economy.sync_from_player_inventory(getattr(self, "player", None))
         self.battle_result_modal = {
             "is_victory": is_victory,
             "is_boss": is_boss,

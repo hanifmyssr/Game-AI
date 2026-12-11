@@ -290,6 +290,7 @@ class TabLLMAgent:
         render_fitted_text(surface, font_tiny, f"RAG 1: {rag1}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 54), card_w - 24)
         if rag2:
             render_fitted_text(surface, font_tiny, f"RAG 2: {rag2}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 74), card_w - 24)
+        self.content_bottom = cy + c4_h + 12
 
     def draw_popups(self, surface: pygame.Surface) -> None:
         self.dropdown_model.draw_menu(surface)

@@ -331,6 +331,11 @@ class InspectorDock:
 
             # Hitung batas bawah elemen interaktif tab agar scroll aktif otomatis jika layar pendek
             max_bottom = content_rect.bottom
+            tab_bottom = getattr(active_tab, "content_bottom", None)
+            if isinstance(tab_bottom, (int, float)):
+                unscrolled_tab_bottom = int(tab_bottom) + scroll_off
+                if unscrolled_tab_bottom > max_bottom:
+                    max_bottom = unscrolled_tab_bottom
             for attr_name in dir(active_tab):
                 if attr_name.startswith(("btn_", "slider_", "dropdown_")) or attr_name in ("inv_rect",):
                     obj = getattr(active_tab, attr_name, None)

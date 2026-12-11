@@ -14,6 +14,7 @@ from ..planning.domain_world_patrol import create_world_patrol_problem
 from ..planning.domain_battle_tactics import create_battle_tactics_problem
 
 SRCALPHA = getattr(pygame, "SRCALPHA", 0x00010000)
+BLEND_RGBA_SUB = getattr(pygame, "BLEND_RGBA_SUB", 0)
 
 
 class ExplorationModeMixin:
@@ -2562,21 +2563,36 @@ class ExplorationModeMixin:
 
         if chest.get("kind") == "STORAGE":
             added = econ.sync_from_player_inventory(self.player)
+            has_stocker = bool(econ.hired_stocker and mas and mas.stocker_entity)
+            has_orch = bool(getattr(econ, "hired_orchestrator", None))
             if added > 0:
                 if mas:
                     mas.post_message("Bolu", "Gudang", "DEPOSIT", f"Bolu menyetor {added} rampasan battle ke Peti Gudang.")
-                    mas.request_restock(silent_if_pending=True)
+                    if has_stocker and has_orch:
+                        mas.request_restock(silent_if_pending=True)
                     mas.spawn_fx_popup(chest["pos"], f"+{added} Gudang", icon_path=econ.COIN_ICON_PATH, color=(42, 138, 76))
                 self.ai_ticker_info = {
                     "title": f"[PETI GUDANG] {added} rampasan masuk ke Gudang Warung!",
-                    "detail": f"Gudang: {econ.total_warehouse_count()} barang | Etalase: {econ.total_display_count()}/{econ.MAX_DISPLAY_SLOTS} slot.",
+                    "detail": (
+                        f"Gudang: {econ.total_warehouse_count()} | Etalase: {econ.total_display_count()}/{econ.get_max_display_slots()}."
+                        if has_stocker
+                        else "Barang tersimpan di Gudang. Rekrut Tukang Stok [C] untuk memajang ke etalase!"
+                    ),
                     "timer": 4.0,
                 }
             else:
-                tid = mas.request_restock(silent_if_pending=False) if mas else None
+                if not has_stocker:
+                    detail_txt = "Belum ada Tukang Stok. Rekrut Bram / Timo lewat [C] untuk memajang ke etalase!"
+                else:
+                    tid = mas.request_restock(silent_if_pending=False) if mas else None
+                    detail_txt = (
+                        f"Menugaskan Tukang Stok ({tid}) memajang barang ke meja!"
+                        if tid
+                        else "Semua rampasan battle sudah masuk ke Gudang."
+                    )
                 self.ai_ticker_info = {
-                    "title": f"[PETI GUDANG] Total Gudang: {econ.total_warehouse_count()} | Etalase: {econ.total_display_count()}/{econ.MAX_DISPLAY_SLOTS}",
-                    "detail": f"Menugaskan Tukang Stok ({tid}) memajang barang ke meja!" if tid else "Semua rampasan battle sudah masuk ke Gudang.",
+                    "title": f"[PETI GUDANG] Total Gudang: {econ.total_warehouse_count()} | Etalase: {econ.total_display_count()}/{econ.get_max_display_slots()}",
+                    "detail": detail_txt,
                     "timer": 3.5,
                 }
             if hasattr(self, "overlay") and hasattr(self.overlay, "nav_rail"):
@@ -2595,7 +2611,8 @@ class ExplorationModeMixin:
                 "SHOP_LOOT",
                 f"{chest['name']} dibuka: {', '.join(added_names)} masuk Gudang.",
             )
-            mas.request_restock(silent_if_pending=True)
+            if econ.hired_stocker and getattr(econ, "hired_orchestrator", None):
+                mas.request_restock(silent_if_pending=True)
             mas.spawn_fx_popup(chest["pos"], f"+{len(added_names)} Item", icon_path="Icons/Icons_15.png", color=(215, 130, 25))
         if hasattr(self, "audio") and hasattr(self.audio, "play_chest_win"):
             self.audio.play_chest_win()
@@ -2856,7 +2873,8 @@ class ExplorationModeMixin:
                 for ent in entities:
                     if ent.speech_bubble:
                         sx, sy = self.camera.world_to_screen(ent.px, ent.py)
-                        head_y = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - head_offset
+                        extra_up = (14.0 * self.camera.zoom) if getattr(ent, "kind", "") == "ORCHESTRATOR" else 0.0
+                        head_y = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - head_offset - extra_up
                         chat_ui.draw_npc_bubble(
                             self.screen,
                             sx,
@@ -2961,15 +2979,61 @@ class ExplorationModeMixin:
                 "timer": 3.0,
             }
 
+    def _get_night_light_masks(self, rad: int, cut_alpha: int, glow_alpha: int) -> Tuple[pygame.Surface, pygame.Surface]:
+        """Menghasilkan mask gradien radial halus (cached) agar cahaya menyatu lembut tanpa garis pinggir."""
+        base_n = 72
+        if not hasattr(self, "_night_radial_base"):
+            half = (base_n - 1) * 0.5
+            pts: List[Tuple[int, int, float]] = []
+            for py in range(base_n):
+                dy = (py - half) / half
+                for px in range(base_n):
+                    dx = (px - half) / half
+                    d2 = dx * dx + dy * dy
+                    if d2 < 1.0:
+                        f = (1.0 - d2) ** 2
+                        if f > 0.008:
+                            pts.append((px, py, f))
+            self._night_radial_base = pts
+            self._night_cut_cache: Dict[Tuple[int, int], pygame.Surface] = {}
+            self._night_glow_cache: Dict[Tuple[int, int], pygame.Surface] = {}
+
+        size = max(16, rad * 2)
+        c_key = (size, cut_alpha // 6)
+        cut_surf = self._night_cut_cache.get(c_key)
+        if cut_surf is None:
+            raw = pygame.Surface((base_n, base_n), SRCALPHA)
+            for px, py, f in self._night_radial_base:
+                raw.set_at((px, py), (0, 0, 0, int(round(cut_alpha * f))))
+            cut_surf = pygame.transform.smoothscale(raw, (size, size))
+            if len(self._night_cut_cache) > 16:
+                self._night_cut_cache.clear()
+            self._night_cut_cache[c_key] = cut_surf
+
+        g_key = (size, glow_alpha // 3)
+        glow_surf = self._night_glow_cache.get(g_key)
+        if glow_surf is None:
+            raw_g = pygame.Surface((base_n, base_n), SRCALPHA)
+            for px, py, f in self._night_radial_base:
+                raw_g.set_at((px, py), (255, 200, 105, int(round(glow_alpha * f))))
+            glow_surf = pygame.transform.smoothscale(raw_g, (size, size))
+            if len(self._night_glow_cache) > 16:
+                self._night_glow_cache.clear()
+            self._night_glow_cache[g_key] = glow_surf
+
+        return cut_surf, glow_surf
+
     def _draw_day_night_lighting(self, in_shop: bool = False) -> None:
-        """Menggambar tint waktu (Pagi/Siang/Senja/Malam) + cahaya lentera lembut."""
+        """Menggambar tint waktu (Pagi/Siang/Senja/Malam) + cahaya lentera gradien halus."""
         dc = getattr(self, "day_cycle", None)
         if not dc:
             return
         r, g, b, a = dc.get_ambient_tint(in_shop=in_shop)
         if a <= 2:
             return
-        vp = self._get_viewport_rect()
+        sw, sh = self.screen.get_size()
+        left_w = int(getattr(self.camera, "left_panel_w", config.NAV_RAIL_WIDTH))
+        vp = pygame.Rect(left_w, 0, max(1, sw - left_w), max(1, sh))
         if vp.width <= 0 or vp.height <= 0:
             return
 
@@ -2977,38 +3041,43 @@ class ExplorationModeMixin:
         tint_surf.fill((r, g, b, a))
 
         night_int = dc.get_night_intensity()
-        lights_world: List[Tuple[float, float]] = [(self.player.px, self.player.py)]
+        z = float(self.camera.zoom)
+        rad_main = max(24, int(round(42 * z)))
+        rad_lamp = max(18, int(round(30 * z)))
+
+        # (world_x, world_y, radius_px)
+        lights_world: List[Tuple[float, float, int]] = [(self.player.px, self.player.py, rad_main)]
         if not in_shop:
             door_trig = tuple(getattr(self.world_map, "world_shop_door", {}).get("trigger", (15, 43)))
-            lights_world.append(self.map.world_to_px(door_trig))
+            dwx, dwy = self.map.world_to_px(door_trig)
+            lights_world.append((dwx, dwy, rad_main))
             portal_pos = getattr(self.map, "boss_portal", {"x": 38, "y": 5})
-            lights_world.append(self.map.world_to_px((portal_pos.get("x", 38), portal_pos.get("y", 5))))
+            pwx, pwy = self.map.world_to_px((portal_pos.get("x", 38), portal_pos.get("y", 5)))
+            lights_world.append((pwx, pwy, rad_main))
+            for lpos in getattr(self.map, "lamp_positions", []):
+                lwx, lwy = self.map.world_to_px(lpos)
+                lights_world.append((lwx, lwy, rad_lamp))
         else:
             poi = getattr(self.shop_map, "shop_poi", {}) if self.shop_map else {}
-            lights_world.append(self.map.world_to_px(tuple(poi.get("cashier_spot", (11, 6)))))
+            cwx, cwy = self.map.world_to_px(tuple(poi.get("cashier_spot", (11, 6))))
+            lights_world.append((cwx, cwy, rad_lamp))
 
-        if night_int > 0.05:
-            z = float(self.camera.zoom)
-            r_outer = int(round(82 * z))
-            r_mid = int(round(54 * z))
-            r_inner = int(round(28 * z))
-            warm_pools: List[Tuple[int, int]] = []
-            for wx, wy in lights_world:
+        if night_int > 0.05 and BLEND_RGBA_SUB:
+            cut_alpha = int(round(a * 0.88))
+            glow_alpha = int(round(24 * night_int))
+            warm_blits: List[Tuple[pygame.Surface, Tuple[int, int]]] = []
+            for wx, wy, rad in lights_world:
                 sx, sy = self.camera.world_to_screen(wx, wy)
                 lx = int(round(sx - vp.x))
                 ly = int(round(sy - vp.y))
-                if -r_outer <= lx <= vp.width + r_outer and -r_outer <= ly <= vp.height + r_outer:
-                    pygame.draw.circle(tint_surf, (r, g, b, int(a * 0.72)), (lx, ly), r_outer)
-                    pygame.draw.circle(tint_surf, (r, g, b, int(a * 0.42)), (lx, ly), r_mid)
-                    pygame.draw.circle(tint_surf, (r, g, b, int(a * 0.16)), (lx, ly), r_inner)
-                    warm_pools.append((lx, ly))
+                if -rad <= lx <= vp.width + rad and -rad <= ly <= vp.height + rad:
+                    cut_mask, glow_mask = self._get_night_light_masks(rad, cut_alpha, glow_alpha)
+                    tint_surf.blit(cut_mask, (lx - rad, ly - rad), special_flags=BLEND_RGBA_SUB)
+                    if glow_alpha > 2:
+                        warm_blits.append((glow_mask, (vp.x + lx - rad, vp.y + ly - rad)))
             self.screen.blit(tint_surf, vp.topleft)
-            glow_alpha = int(round(28 * night_int))
-            if glow_alpha > 2 and warm_pools:
-                glow_surf = pygame.Surface((r_mid * 2, r_mid * 2), SRCALPHA)
-                pygame.draw.circle(glow_surf, (255, 195, 95, glow_alpha), (r_mid, r_mid), r_mid)
-                for lx, ly in warm_pools:
-                    self.screen.blit(glow_surf, (vp.x + lx - r_mid, vp.y + ly - r_mid))
+            for g_surf, g_pos in warm_blits:
+                self.screen.blit(g_surf, g_pos)
             return
 
         self.screen.blit(tint_surf, vp.topleft)

@@ -242,7 +242,7 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self.world_player_grid = None
         self._shop_warp_lock = False
         self.map_fade_alpha = 0.0
-        self.day_cycle = DayNightCycle(day_duration_sec=90.0)
+        self.day_cycle = DayNightCycle(day_duration_sec=120.0)
         self.events = GameManager()
 
         # Sistem Pertarungan Turn-Based (Minimax AI)

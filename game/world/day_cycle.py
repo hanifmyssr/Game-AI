@@ -1,4 +1,4 @@
-"""DayNightCycle: Siklus waktu Siang-Malam (90 detik/hari) dan efek pencahayaan ambient."""
+"""DayNightCycle: Siklus waktu Siang-Malam (120 detik/hari) dan efek pencahayaan ambient."""
 
 from typing import Tuple
 
@@ -6,7 +6,7 @@ from typing import Tuple
 class DayNightCycle:
     """Mengelola progresi hari, fase waktu (Pagi/Siang/Senja/Malam), dan warna tint layar."""
 
-    def __init__(self, day_duration_sec: float = 90.0) -> None:
+    def __init__(self, day_duration_sec: float = 120.0) -> None:
         self.day_duration_sec: float = max(10.0, float(day_duration_sec))
         self.day_number: int = 1
         self.day_progress: float = 0.0  # 0.0 = 06:00 Pagi, 1.0 = ganti ke hari berikutnya
@@ -36,11 +36,11 @@ class DayNightCycle:
 
     def get_phase(self) -> str:
         p = self.day_progress
-        if p < 0.22:
+        if p < 0.20:
             return "PAGI"
-        if p < 0.56:
+        if p < 0.45:
             return "SIANG"
-        if p < 0.72:
+        if p < 0.54:
             return "SENJA"
         return "MALAM"
 
@@ -56,46 +56,46 @@ class DayNightCycle:
         return f"Hari {self.day_number} • {phase_map.get(self.get_phase(), 'Siang')} {self.get_clock_str()}"
 
     def is_night(self) -> bool:
-        return self.day_progress >= 0.72
+        return self.day_progress >= 0.54
 
     def get_night_intensity(self) -> float:
         """Mengembalikan intensitas cahaya malam 0.0..1.0 untuk efek lentera hangat."""
         p = self.day_progress
-        if p < 0.64:
+        if p < 0.49:
             return 0.0
-        if p < 0.78:
-            return (p - 0.64) / 0.14
+        if p < 0.56:
+            return (p - 0.49) / 0.07
         if p < 0.94:
             return 1.0
-        return max(0.0, 1.0 - (p - 0.94) / 0.06 * 0.45)
+        return max(0.0, 1.0 - (p - 0.94) / 0.06 * 0.55)
 
     def get_ambient_tint(self, in_shop: bool = False) -> Tuple[int, int, int, int]:
         """Menghitung warna tint RGBA halus tanpa mengganggu keterbacaan UI."""
         p = self.day_progress
         r, g, b, a = 0, 0, 0, 0
-        if p < 0.08:
+        if p < 0.06:
             # Fajar sejuk tipis memudar ke pagi cerah
-            t = 1.0 - p / 0.08
-            r, g, b, a = 32, 42, 82, int(round(36 * t))
-        elif p < 0.55:
+            t = 1.0 - p / 0.06
+            r, g, b, a = 28, 38, 76, int(round(36 * t))
+        elif p < 0.44:
             return (0, 0, 0, 0)
-        elif p < 0.68:
-            # Senja jingga hangat
-            t = (p - 0.55) / 0.13
-            r, g, b, a = 240, 128, 52, int(round(42 * t))
-        elif p < 0.78:
-            # Transisi Senja -> Malam biru tua
-            t = (p - 0.68) / 0.10
+        elif p < 0.50:
+            # Senja jingga hangat (mulai ~16:30)
+            t = (p - 0.44) / 0.06
+            r, g, b, a = 240, 128, 52, int(round(44 * t))
+        elif p < 0.55:
+            # Transisi Senja -> Malam biru tua (18:00 -> 19:12)
+            t = (p - 0.50) / 0.05
             r = int(round(240 + (16 - 240) * t))
             g = int(round(128 + (24 - 128) * t))
             b = int(round(52 + (64 - 52) * t))
-            a = int(round(42 + (112 - 42) * t))
-        elif p < 0.95:
-            r, g, b, a = 16, 24, 64, 112
+            a = int(round(44 + (115 - 44) * t))
+        elif p < 0.94:
+            r, g, b, a = 16, 24, 64, 115
         else:
-            # Jelang subuh mulai sedikit menerang
-            t = (p - 0.95) / 0.05
-            r, g, b, a = 16, 24, 64, int(round(112 - 44 * t))
+            # Jelang subuh mulai menerang menuju 06:00
+            t = (p - 0.94) / 0.06
+            r, g, b, a = 16, 24, 64, int(round(115 - 79 * t))
 
         if in_shop:
             # Di dalam toko jauh lebih lembut supaya warna barang etalase tetap jelas

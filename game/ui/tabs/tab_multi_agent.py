@@ -29,7 +29,7 @@ class TabMultiAgent:
         )
         self.btn_buy_potion = UIButton(
             pygame.Rect(0, 0, 140, 32),
-            "Beli Potion (40G)",
+            "Kedai Ramuan",
             f_sm,
             on_click=self._on_buy_potion,
             bg_color=(232, 248, 236),
@@ -99,7 +99,7 @@ class TabMultiAgent:
     def _on_open_upgrade(self) -> None:
         modal = getattr(self.app, "shop_upgrade_modal", None)
         if modal:
-            modal.open()
+            modal.open(tab="UPGRADE")
 
     def resize(self, rect: pygame.Rect) -> None:
         self.rect = pygame.Rect(rect)
@@ -117,6 +117,10 @@ class TabMultiAgent:
         self.status_timer = 4.0
 
     def _on_buy_potion(self) -> None:
+        modal = getattr(self.app, "shop_upgrade_modal", None)
+        if modal:
+            modal.open(tab="POTION")
+            return
         econ = getattr(self.app, "shop_economy", None)
         player = getattr(self.app, "player", None)
         if econ:
@@ -126,7 +130,12 @@ class TabMultiAgent:
 
     def _on_trigger_restock(self) -> None:
         mas = getattr(self.app, "shop_mas", None)
+        econ = getattr(self.app, "shop_economy", None)
         if not mas:
+            return
+        if not mas.stocker_entity or not (econ and econ.hired_stocker):
+            self.status_msg = "Belum ada Tukang Stok! Rekrut Bram / Timo lewat [C]."
+            self.status_timer = 3.5
             return
         tid = mas.request_restock(silent_if_pending=False)
         self.status_msg = f"Permintaan restock {tid} dikirim ke MessageBoard." if tid else "Etalase penuh atau gudang kosong."
@@ -248,19 +257,19 @@ class TabMultiAgent:
         self.btn_next_day.draw(surface)
         self.btn_pay_arrears.draw(surface)
 
-        # 2b. MINI DIAGRAM LIVE: ORCHESTRATOR -> WORKER (MATERI 11)
-        cy += c2_h + 8
-        c_orch_h = 104
+        # 2b. DIAGRAM LIVE DIPERBESAR: ORCHESTRATOR -> WORKER -> PELANGGAN (MATERI 11)
+        cy += c2_h + 10
+        c_orch_h = 164
         draw_card(surface, pygame.Rect(cx, cy, card_w, c_orch_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
         o_state = getattr(mas, "orchestrator_state", "OFFLINE_MANUAL")
-        surface.blit(font_sm.render(f"Orkestrasi Live [{o_state}]:", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 7))
+        surface.blit(font_sm.render(f"Diagram Orkestrasi AI [{o_state}]:", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
 
-        # Node Orchestrator (atas tengah) & 2 Worker Node (Stocker + Cashier)
-        node_w = min(132, (card_w - 36) // 2)
-        orch_r = pygame.Rect(cx + card_w // 2 - (node_w + 36) // 2, cy + 28, node_w + 36, 22)
+        # Baris 1: Node Orchestrator di tengah atas
+        orch_w = min(210, card_w - 32)
+        orch_r = pygame.Rect(cx + (card_w - orch_w) // 2, cy + 32, orch_w, 24)
         o_hired = getattr(econ, "hired_orchestrator", None) is not None and mas.orchestrator_entity is not None
         o_active = o_hired and (o_state != "MONITORING")
-        orch_lbl = f"Orchestrator: {mas.orchestrator_entity.name}" if o_hired else "Kiki: BELUM DIREKRUT"
+        orch_lbl = f"Orchestrator: {mas.orchestrator_entity.name}" if o_hired else "Manajer Toko: BELUM DIREKRUT"
         draw_badge_pill(
             surface,
             orch_r,
@@ -271,66 +280,82 @@ class TabMultiAgent:
             border_color=config.COLOR_ACCENT_GOLD if o_hired else config.COLOR_STATUS_DANGER,
         )
 
-        st_r = pygame.Rect(cx + 12, cy + 56, node_w, 22)
-        cs_r = pygame.Rect(cx + card_w - 12 - node_w, cy + 56, node_w, 22)
+        # Baris 2: Worker Stocker (kiri) & Cashier (kanan) dengan jarak lega
+        node_w = (card_w - 36) // 2
+        st_r = pygame.Rect(cx + 12, cy + 72, node_w, 24)
+        cs_r = pygame.Rect(cx + card_w - 12 - node_w, cy + 72, node_w, 24)
         st_active = (o_state == "DISPATCH_STOCKER" or mas.stocker_state != "IDLE")
         active_bargain = any(c.get("state") in ("BARGAIN_OFFER", "BARGAIN_COUNTER") for c in mas.active_customers)
         cs_active = (o_state == "DISPATCH_CASHIER" or active_bargain or any(c.get("state") == "SERVING" for c in mas.active_customers))
 
-        pygame.draw.line(surface, config.COLOR_ACCENT_BLUE if st_active else (195, 185, 170), (orch_r.centerx - 16, orch_r.bottom), (st_r.centerx, st_r.top), 2 if st_active else 1)
-        pygame.draw.line(surface, config.COLOR_STATUS_SUCCESS if cs_active else (195, 185, 170), (orch_r.centerx + 16, orch_r.bottom), (cs_r.centerx, cs_r.top), 2 if cs_active else 1)
+        pygame.draw.line(surface, config.COLOR_ACCENT_BLUE if st_active else (195, 185, 170), (orch_r.centerx - 24, orch_r.bottom), (st_r.centerx, st_r.top), 2 if st_active else 1)
+        pygame.draw.line(surface, config.COLOR_STATUS_SUCCESS if cs_active else (195, 185, 170), (orch_r.centerx + 24, orch_r.bottom), (cs_r.centerx, cs_r.top), 2 if cs_active else 1)
 
-        draw_badge_pill(surface, st_r, f"Stok: {mas.stocker_state}", (232, 242, 255) if st_active else (244, 240, 234), config.COLOR_ACCENT_BLUE if st_active else config.COLOR_TEXT_MUTED, font_tiny, border_color=config.COLOR_ACCENT_BLUE if st_active else config.COLOR_CARD_BORDER)
+        draw_badge_pill(surface, st_r, f"Stok A*: {mas.stocker_state}", (232, 242, 255) if st_active else (244, 240, 234), config.COLOR_ACCENT_BLUE if st_active else config.COLOR_TEXT_MUTED, font_tiny, border_color=config.COLOR_ACCENT_BLUE if st_active else config.COLOR_CARD_BORDER)
         cs_lbl = "A2A NEGO" if active_bargain else ("SERVING" if cs_active else ("SIAGA" if econ.hired_cashier else "KOSONG"))
-        draw_badge_pill(surface, cs_r, f"Kasir: {cs_lbl}", (232, 248, 236) if cs_active else (244, 240, 234), config.COLOR_STATUS_SUCCESS if cs_active else config.COLOR_TEXT_MUTED, font_tiny, border_color=config.COLOR_STATUS_SUCCESS if cs_active else config.COLOR_CARD_BORDER)
+        draw_badge_pill(surface, cs_r, f"Kasir RAG: {cs_lbl}", (232, 248, 236) if cs_active else (244, 240, 234), config.COLOR_STATUS_SUCCESS if cs_active else config.COLOR_TEXT_MUTED, font_tiny, border_color=config.COLOR_STATUS_SUCCESS if cs_active else config.COLOR_CARD_BORDER)
+
+        # Baris 3: Node Pelanggan Aktif (A2A <-> Kasir) + Keputusan Live
+        cust_r = pygame.Rect(cx + 12, cy + 108, card_w - 24, 22)
+        if mas.active_customers:
+            ac = mas.active_customers[0]
+            c_txt_n = f"Pelanggan (1/1): {ac['profile']['name']} [{ac.get('visit_intent', '-')}] -> {ac['state']}"
+            c_bg_n, c_fg_n = (255, 248, 228), (138, 76, 14)
+        else:
+            c_txt_n = "Pelanggan (0/1): Menunggu warga masuk ke toko..."
+            c_bg_n, c_fg_n = (244, 240, 234), config.COLOR_TEXT_MUTED
+        pygame.draw.line(surface, config.COLOR_ACCENT_GOLD if mas.active_customers else (195, 185, 170), (cs_r.centerx, cs_r.bottom), (cs_r.centerx, cust_r.top), 2 if mas.active_customers else 1)
+        draw_badge_pill(surface, cust_r, c_txt_n, c_bg_n, c_fg_n, font_tiny, border_color=config.COLOR_ACCENT_GOLD if mas.active_customers else config.COLOR_CARD_BORDER)
 
         dec_txt = getattr(mas, "last_orchestrator_decision", "Memantau stok & antrean.")
-        render_fitted_text(surface, font_tiny, f"Aksi: {dec_txt}", config.COLOR_ACCENT_BLUE, (cx + 12, cy + 84), card_w - 24)
+        render_fitted_text(surface, font_tiny, f"Aksi: {dec_txt}", config.COLOR_ACCENT_BLUE, (cx + 12, cy + 138), card_w - 24)
 
         # 3. SHOP LEDGER (LAPORAN PENJUALAN)
-        cy += c_orch_h + 8
-        c3_h = 138
+        cy += c_orch_h + 10
+        c3_h = 148
         draw_card(surface, pygame.Rect(cx, cy, card_w, c3_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
         surface.blit(font_sm.render("Shop Ledger (Laporan Penjualan):", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
         summary = f"Jual: {econ.total_items_sold}x | Kotor: {econ.total_gross_revenue}G | Komisi: -{econ.total_commission_paid}G | Gaji: -{getattr(econ, 'total_wages_paid', 0)}G"
-        render_fitted_text(surface, font_tiny, summary, config.COLOR_ACCENT_GOLD, (cx + 12, cy + 28), card_w - 24)
+        render_fitted_text(surface, font_tiny, summary, config.COLOR_ACCENT_GOLD, (cx + 12, cy + 30), card_w - 24)
 
-        ly = cy + 48
+        ly = cy + 52
         if self.status_msg:
             render_fitted_text(surface, font_tiny, self.status_msg, config.COLOR_ACCENT_BLUE, (cx + 12, ly), card_w - 24)
-            ly += 20
+            ly += 22
         for row in econ.sales_ledger[:3]:
             note_s = f" ({row['note']})" if row.get("note") else ""
             r_txt = f"• {row['item_name']} -> {row['buyer']} (+{row['net_gold']}G){note_s}"
             render_fitted_text(surface, font_tiny, r_txt, config.COLOR_TEXT_SECONDARY, (cx + 12, ly), card_w - 24)
-            ly += 20
+            ly += 22
         if not econ.sales_ledger and not self.status_msg:
             render_fitted_text(surface, font_tiny, "Belum ada transaksi penjualan tercatat.", config.COLOR_TEXT_MUTED, (cx + 12, ly), card_w - 24)
 
         # 4. TASK LEDGER & MESSAGE BOARD
-        cy += c3_h + 8
-        c4_h = 162
+        cy += c3_h + 10
+        c4_h = 186
         draw_card(surface, pygame.Rect(cx, cy, card_w, c4_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
         surface.blit(font_sm.render("Task Ledger & Message Board:", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
 
-        ty = cy + 30
+        ty = cy + 32
         if mas.task_ledger:
             for t in mas.task_ledger[:2]:
                 tcol = config.COLOR_STATUS_SUCCESS if t["status"] == "DONE" else config.COLOR_ACCENT_GOLD
                 render_fitted_text(surface, font_tiny, f"[{t['status']}] {t['task_id']}: {t['item_name']} ({t['assigned_to']})", tcol, (cx + 12, ty), card_w - 24)
-                ty += 18
+                ty += 20
         else:
             render_fitted_text(surface, font_tiny, "[Task] Menunggu tugas restock Gudang -> Etalase.", config.COLOR_TEXT_MUTED, (cx + 12, ty), card_w - 24)
-            ty += 18
+            ty += 20
 
-        ty += 4
+        ty += 6
         if mas.message_board:
             for m in mas.message_board[:4]:
                 m_txt = f"{m['sender']}->{m['receiver']}: {m['summary']}"
                 render_fitted_text(surface, font_tiny, m_txt, config.COLOR_TEXT_SECONDARY, (cx + 12, ty), card_w - 24)
-                ty += 22
+                ty += 24
         else:
             render_fitted_text(surface, font_tiny, "MessageBoard kosong (rekrut Kasir/Stok untuk mulai).", config.COLOR_TEXT_MUTED, (cx + 12, ty), card_w - 24)
+
+        self.content_bottom = cy + c4_h + 12
 
     def draw_popups(self, surface: pygame.Surface) -> None:
         pass

@@ -41,12 +41,15 @@ def main() -> None:
         ip = os.path.join(gcfg.ASSET_DIR, info["icon_path"].replace("/", os.sep))
         assert os.path.exists(ip), f"Missing catalog icon for {iid}: {ip}"
     app.shop_economy.reset()
-    app.player.inventory = ["Pedang Ksatria Oyen", "Busur Presisi Kuro", "Kunci Rune A"]
-    app.player._shop_synced_items = set()
+    app.player.inventory = ["Pedang Ksatria Oyen", "item_sword", "Busur Presisi Kuro", "item_bow", "Kunci Rune A"]
+    app.player.atk_bonus = 7
+    app.player.def_bonus = 1
     synced = app.shop_economy.sync_from_player_inventory(app.player)
-    assert synced == 2, f"Expected exactly 2 synced items (Rune excluded), got {synced}"
+    assert synced == 2, f"Expected exactly 2 synced items (Rune excluded, paired icon removed), got {synced}"
     assert app.shop_economy.warehouse_stock.get("sword_warrior", 0) == 1
     assert app.shop_economy.warehouse_stock.get("bow_ranger", 0) == 1
+    assert app.player.inventory == ["Kunci Rune A"], f"Expected only Kunci Rune A left in bag, got {app.player.inventory}"
+    assert app.player.atk_bonus == 0 and app.player.def_bonus == 0, "Buffs of deposited weapons must be removed!"
 
     # Verifikasi 3 Shop Chests (2 Loot + 1 Storage)
     assert len(app.shop_chests) == 3, f"Expected 3 shop chests, got {len(app.shop_chests)}"
@@ -198,10 +201,11 @@ def main() -> None:
     assert app.shop_economy.total_display_count() >= 1, "Display shelves must be stocked"
     assert app.player.inventory == ["item_bow"], "Orchestrator must NEVER take items from player personal inventory!"
 
-    # 4a. Test WINDOW_SHOP (lihat-lihat lalu pergi tanpa transaksi)
+    # 4a. Test maksimal 1 pelanggan bergantian + WINDOW_SHOP
     mas.active_customers.clear()
     sales_pre_ws = app.shop_economy.total_items_sold
     assert mas.customer_enter_from_world("cleric", intent_override="WINDOW_SHOP")
+    assert not mas.customer_enter_from_world("knight"), "Only 1 customer allowed inside shop at a time!"
     for _ in range(140):
         mas.update_in_shop(0.1)
         if not any(c["profile"]["id"] == "cleric" for c in mas.active_customers):
@@ -255,11 +259,16 @@ def main() -> None:
     assert app.shop_economy.get_total_daily_wage() == 125, f"Expected 35+50+40=125G/hr, got {app.shop_economy.get_total_daily_wage()}"
     app.shop_economy.gold = 300
     pre_net = app.shop_economy.total_gross_revenue - app.shop_economy.total_commission_paid
+    # Pastikan pukul 19:00 sudah masuk fase MALAM dan sehari berdurasi 120 detik
+    assert app.day_cycle.day_duration_sec == 120.0
+    assert len(app.world_map.lamp_positions) >= 6, f"Expected >= 6 map lamps detected, got {app.world_map.lamp_positions}"
+    app.day_cycle.day_progress = 13.0 / 24.0  # 06:00 + 13 jam = 19:00
+    assert app.day_cycle.get_phase() == "MALAM" and app.day_cycle.is_night()
     # Majukan waktu hingga melewati malam -> masuk Hari 2
     app.day_cycle.day_progress = 0.85
     assert app.day_cycle.get_phase() == "MALAM" and app.day_cycle.is_night()
     assert app.day_cycle.get_ambient_tint(in_shop=False)[3] > 80
-    app._update(15.0)  # 0.85 + 15/90 = 1.016 -> Hari 2!
+    app._update(20.0)  # 0.85 + 20/120 = 1.016 -> Hari 2!
     post_net = app.shop_economy.total_gross_revenue - app.shop_economy.total_commission_paid
     assert app.day_cycle.day_number == 2, f"Expected Day 2, got {app.day_cycle.day_number}"
     expected_gold = 300 + (post_net - pre_net) - 125
@@ -302,6 +311,12 @@ def main() -> None:
         for i in range(len(tab7.cand_buttons)):
             for j in range(i + 1, len(tab7.cand_buttons)):
                 assert not tab7.cand_buttons[i][0].colliderect(tab7.cand_buttons[j][0]), f"Tab 7 button overlap at {w}x{h}"
+        app.overlay.nav_rail.set_active_tab(8)
+        app._draw()
+        tab8 = app.overlay.dock.tabs[8]
+        assert getattr(tab8, "content_bottom", 0) > 0
+        if h == 640:
+            assert app.overlay.dock.tab_max_scroll > 0, "Tab 8 must be scrollable on 1024x640!"
 
     app.screen = pygame.display.set_mode((1280, 800), pygame.RESIZABLE)
     app._on_window_resized(1280, 800)
@@ -350,7 +365,17 @@ def main() -> None:
     ok_u2, _ = app.shop_economy.purchase_upgrade("stocker_tier")
     assert ok_u2 and app.shop_economy.get_stocker_stats()["carry"] == 2
     ok_u3, _ = app.shop_economy.purchase_upgrade("cashier_tier")
-    assert ok_u3 and app.shop_economy.get_cashier_stats()["max_customers"] == 3
+    assert ok_u3 and app.shop_economy.get_cashier_stats()["max_customers"] == 1
+    # Verifikasi Kedai Ramuan (4 jenis potion: hp_potion, full_heal, atk_elixir, def_elixir)
+    app.player.persistent_hp = 60
+    app.player.atk_bonus = 0
+    app.player.def_bonus = 0
+    ok_fh, _ = app.shop_economy.buy_player_potion("full_heal", app.player)
+    assert ok_fh and app.player.persistent_hp == 100
+    ok_ae, _ = app.shop_economy.buy_player_potion("atk_elixir", app.player)
+    assert ok_ae and app.player.atk_bonus == 3
+    ok_de, _ = app.shop_economy.buy_player_potion("def_elixir", app.player)
+    assert ok_de and app.player.def_bonus == 2
     # Buka 1 chest lalu isi ulang lewat Pesan Peti Suplai (100G)
     app._open_shop_chest(app.shop_chests[0])
     assert app.shop_chests[0]["opened"]
@@ -364,9 +389,12 @@ def main() -> None:
     app._draw()
     if artifact_dir:
         pygame.image.save(app.screen, os.path.join(artifact_dir, "verify_shop_interior_tab8.png"))
-        app.shop_upgrade_modal.open()
+        app.shop_upgrade_modal.open(tab="UPGRADE")
         app._draw()
         pygame.image.save(app.screen, os.path.join(artifact_dir, "verify_shop_upgrade_modal.png"))
+        app.shop_upgrade_modal.open(tab="POTION")
+        app._draw()
+        pygame.image.save(app.screen, os.path.join(artifact_dir, "verify_potion_shop_modal.png"))
         app.shop_upgrade_modal.close()
 
     print("[5/5] UI Rendering & 10-Tab Layout (1280x800 & 1024x640) PASSED")

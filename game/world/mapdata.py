@@ -70,6 +70,7 @@ class MapData:
         self.upper_bridge_tiles = []
         self.risky_bridges = {}
         self.dynamic_blocked_set = set()
+        self.lamp_positions = []
 
         self._ground_surface = None
         self._obstacle_surface = None
@@ -150,6 +151,7 @@ class MapData:
 
         # Urutan layer berlapis sesuai Tiled (Layer 1 -> Layer 2 -> Layer 3)
         self.ordered_layers = []
+        lamp_set = set()
         if "layers" in doc:
             for l_doc in doc["layers"]:
                 l_tiles = []
@@ -167,7 +169,14 @@ class MapData:
                         self.dirt_road_set.add(pos)
                     if cell_tuple[0] and "water" not in cell_tuple[0].lower():
                         self.ground_set.add(pos)
+                    if "Ext_10a_DEMO" in cell_tuple[0] and cell_tuple[1] == 7 and cell_tuple[2] == 9:
+                        lamp_set.add(pos)
                 self.ordered_layers.append(l_tiles)
+        for layer_dict in (self.decorations, self.obstacles):
+            for pos, cell_tuple in layer_dict.items():
+                if cell_tuple[0] and "Ext_10a_DEMO" in cell_tuple[0] and cell_tuple[1] == 7 and cell_tuple[2] == 9:
+                    lamp_set.add(pos)
+        self.lamp_positions = sorted(lamp_set)
 
         self.ground_set.update(self.ground)
         self.ground_set.update(bridge_set)

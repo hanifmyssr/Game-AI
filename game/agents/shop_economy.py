@@ -43,9 +43,9 @@ class ShopEconomy:
             "max_level": 3,
             "costs": {1: 160, 2: 320},
             "levels": {
-                1: {"max_customers": 2, "serve_sec": 2.4, "price_bonus": 0.0, "vip_boost": False, "desc": "Maks 2 pelanggan, margin standar."},
-                2: {"max_customers": 3, "serve_sec": 1.8, "price_bonus": 0.10, "vip_boost": False, "desc": "Antrean 3 pelanggan, layanan lebih sigap +10% harga."},
-                3: {"max_customers": 3, "serve_sec": 1.4, "price_bonus": 0.20, "vip_boost": True, "desc": "VIP Special Customer (LLM RAG) lebih sering +20% harga."},
+                1: {"max_customers": 1, "serve_sec": 2.4, "price_bonus": 0.0, "vip_boost": False, "desc": "1 pembeli bergantian, layanan normal (2.4s)."},
+                2: {"max_customers": 1, "serve_sec": 1.7, "price_bonus": 0.10, "vip_boost": False, "desc": "Layanan lebih sigap (1.7s) +10% harga jual."},
+                3: {"max_customers": 1, "serve_sec": 1.2, "price_bonus": 0.20, "vip_boost": True, "desc": "Layanan kilat (1.2s), VIP LLM lebih sering +20% harga."},
             },
         },
     }
@@ -69,6 +69,46 @@ class ShopEconomy:
         "Belati Bayangan Kage": "item_dagger",
         "Tongkat Sihir Shiro": "mega_potion",
         "Perisai Tempur Kucing": "item_shield",
+    }
+    ITEM_STAT_BUFFS: Dict[str, Tuple[int, int]] = {
+        "Pedang Ksatria Oyen": (4, 1),
+        "Busur Presisi Kuro": (3, 0),
+        "Belati Bayangan Kage": (5, 0),
+        "Tongkat Sihir Shiro": (3, 2),
+        "Perisai Tempur Kucing": (3, 2),
+        "item_sword": (5, 0),
+        "item_shield": (0, 4),
+        "item_boots": (0, 0),
+    }
+    POTION_SHOP_DEFS: Dict[str, Dict[str, Any]] = {
+        "hp_potion": {
+            "name": "Ramuan Darah",
+            "cost": 40,
+            "icon_path": "ui/items/health_potion.png",
+            "desc": "+1 Ramuan tempur (+25 HP saat duel).",
+            "max_qty": 0,
+        },
+        "full_heal": {
+            "name": "Sari Pemulih Penuh",
+            "cost": 55,
+            "icon_path": "ui/items/mega_potion.png",
+            "desc": "Pulihkan HP Bolu saat ini ke 100/100 penuh.",
+            "max_qty": 0,
+        },
+        "atk_elixir": {
+            "name": "Eliksir Kekuatan (+3 ATK)",
+            "cost": 80,
+            "icon_path": "Icons/Icons_16.png",
+            "desc": "Permanen +3 ATK serangan Bolu (maks 5x/sesi).",
+            "max_qty": 5,
+        },
+        "def_elixir": {
+            "name": "Eliksir Perisai (+2 DEF)",
+            "cost": 75,
+            "icon_path": "Icons/Icons_18.png",
+            "desc": "Permanen +2 DEF pertahanan Bolu (maks 5x/sesi).",
+            "max_qty": 5,
+        },
     }
 
     def __init__(self, catalog_path: Optional[str] = None):
@@ -142,6 +182,8 @@ class ShopEconomy:
             "stocker_tier": 1,
             "cashier_tier": 1,
         }
+        self.elixir_purchases = {"atk_elixir": 0, "def_elixir": 0}
+        self.elixir_purchases: Dict[str, int] = {"atk_elixir": 0, "def_elixir": 0}
 
     def is_forbidden_item(self, raw_name: str) -> bool:
         low = str(raw_name).lower()
@@ -260,25 +302,53 @@ class ShopEconomy:
         return True, f"{info['name']} x{qty} masuk ke Gudang Warung."
 
     def sync_from_player_inventory(self, player: Any) -> int:
-        """Menyetor item rampasan yang kompatibel dari inventory Bolu ke gudang tanpa mengambil Kunci Rune."""
+        """Menyetor item rampasan dari tas Bolu ke Gudang, menghapusnya dari tas & melepas buff senjatanya."""
         if not player or not hasattr(player, "inventory"):
             return 0
         added = 0
-        synced_keys = getattr(player, "_shop_synced_items", None)
-        if synced_keys is None:
-            synced_keys = set()
-            player._shop_synced_items = synced_keys
+        consumables = {"health_potion", "mega_potion"}
+        paired_to_remove: set = set()
+        kept_items: List[str] = []
 
+        # Fase 1: setor item rampasan bernama (Battle Spoils) & tandai image_key pasangannya
         for raw in list(player.inventory):
             key_str = str(raw)
-            if key_str in synced_keys or self.is_forbidden_item(key_str):
+            if self.is_forbidden_item(key_str) or key_str in consumables:
+                continue
+            if key_str in self.BATTLE_NAME_TO_IMAGE_KEY:
+                ok, _ = self.deposit_spoils(key_str, qty=1)
+                if ok:
+                    added += 1
+                    atk_b, def_b = self.ITEM_STAT_BUFFS.get(key_str, (0, 0))
+                    player.atk_bonus = max(0, int(getattr(player, "atk_bonus", 0)) - atk_b)
+                    player.def_bonus = max(0, int(getattr(player, "def_bonus", 0)) - def_b)
+                    paired_to_remove.add(self.BATTLE_NAME_TO_IMAGE_KEY[key_str])
+                    continue
+
+        # Fase 2: bangun ulang player.inventory; item non-kunci lain yang dijual juga dihapus & dilepas buff-nya
+        for raw in list(player.inventory):
+            key_str = str(raw)
+            if key_str in self.BATTLE_NAME_TO_IMAGE_KEY:
+                # Sudah diproses di Fase 1 (tetap simpan hanya jika gagal setor)
+                continue
+            if key_str in paired_to_remove:
+                paired_to_remove.discard(key_str)
+                continue
+            if self.is_forbidden_item(key_str) or key_str in consumables:
+                kept_items.append(raw)
                 continue
             iid = self.resolve_item_id(key_str)
             if iid:
                 ok, _ = self.deposit_spoils(key_str, qty=1)
                 if ok:
-                    synced_keys.add(key_str)
                     added += 1
+                    atk_b, def_b = self.ITEM_STAT_BUFFS.get(key_str, (0, 0))
+                    player.atk_bonus = max(0, int(getattr(player, "atk_bonus", 0)) - atk_b)
+                    player.def_bonus = max(0, int(getattr(player, "def_bonus", 0)) - def_b)
+                    continue
+            kept_items.append(raw)
+
+        player.inventory[:] = kept_items
         return added
 
     def add_chest_loot_to_warehouse(self, item_ids: List[str]) -> List[str]:
@@ -382,12 +452,44 @@ class ShopEconomy:
 
     def buy_potion_with_gold(self, player: Any) -> Tuple[bool, str]:
         """Menukar Gold hasil warung dengan +1 Health Potion untuk petualangan Bolu."""
-        if self.gold < self.POTION_COST_GOLD:
-            return False, f"Gold kurang! Butuh {self.POTION_COST_GOLD}G (saat ini {self.gold}G)."
-        self.gold -= self.POTION_COST_GOLD
-        if player is not None:
-            player.persistent_potions = int(getattr(player, "persistent_potions", 0)) + 1
-        return True, f"Beli 1 Health Potion (-{self.POTION_COST_GOLD}G). Ramuan Bolu: {getattr(player, 'persistent_potions', 1)}x."
+        return self.buy_player_potion("hp_potion", player)
+
+    def buy_player_potion(self, potion_key: str, player: Any) -> Tuple[bool, str]:
+        """Membeli salah satu dari 4 jenis potion/eliksir Kedai Ramuan memakai Gold warung."""
+        pdef = self.POTION_SHOP_DEFS.get(potion_key)
+        if not pdef:
+            return False, "Jenis ramuan tidak ditemukan."
+        cost = int(pdef["cost"])
+        max_qty = int(pdef.get("max_qty", 0))
+        if max_qty > 0 and self.elixir_purchases.get(potion_key, 0) >= max_qty:
+            return False, f"Batas beli {pdef['name']} ({max_qty}x/sesi) sudah tercapai."
+        if potion_key == "full_heal" and player is not None:
+            cur_hp = int(getattr(player, "persistent_hp", config.MAX_HP))
+            if cur_hp >= config.MAX_HP:
+                return False, f"HP Bolu sudah penuh ({cur_hp}/{config.MAX_HP})."
+        if self.gold < cost:
+            return False, f"Gold kurang! Butuh {cost}G (saldo {self.gold}G)."
+
+        self.gold -= cost
+        if potion_key == "hp_potion":
+            if player is not None:
+                player.persistent_potions = int(getattr(player, "persistent_potions", 0)) + 1
+            return True, f"Beli Ramuan Darah (-{cost}G). Potion: {getattr(player, 'persistent_potions', 1)}x."
+        if potion_key == "full_heal":
+            if player is not None:
+                player.persistent_hp = config.MAX_HP
+            return True, f"HP Bolu pulih penuh {config.MAX_HP}/{config.MAX_HP} (-{cost}G)!"
+        if potion_key == "atk_elixir":
+            self.elixir_purchases["atk_elixir"] = self.elixir_purchases.get("atk_elixir", 0) + 1
+            if player is not None:
+                player.atk_bonus = int(getattr(player, "atk_bonus", 0)) + 3
+            return True, f"Eliksir Kekuatan (-{cost}G)! ATK Bolu sekarang +{getattr(player, 'atk_bonus', 3)}."
+        if potion_key == "def_elixir":
+            self.elixir_purchases["def_elixir"] = self.elixir_purchases.get("def_elixir", 0) + 1
+            if player is not None:
+                player.def_bonus = int(getattr(player, "def_bonus", 0)) + 2
+            return True, f"Eliksir Perisai (-{cost}G)! DEF Bolu sekarang +{getattr(player, 'def_bonus', 2)}."
+        return False, "Ramuan tidak dikenal."
 
     def retrieve_rag_context(self, query_text: str, top_k: int = 2) -> List[Dict[str, Any]]:
         """RAG sederhana atas shop_catalog.json untuk menjawab pertanyaan pembeli/kandidat tanpa halusinasi."""

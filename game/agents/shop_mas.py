@@ -182,7 +182,9 @@ class ShopMultiAgentCoordinator:
 
     def request_restock(self, preferred_item_id: Optional[str] = None, silent_if_pending: bool = True) -> Optional[str]:
         econ = getattr(self.app, "shop_economy", None)
-        if not econ or econ.total_warehouse_count() <= 0:
+        if not econ or not self.stocker_entity or econ.hired_stocker is None:
+            return None
+        if econ.total_warehouse_count() <= 0:
             return None
         if econ.total_display_count() >= econ.get_max_display_slots():
             return None
@@ -296,8 +298,8 @@ class ShopMultiAgentCoordinator:
     def _spawn_customer_if_needed(self) -> None:
         econ = getattr(self.app, "shop_economy", None)
         smap = getattr(self.app, "shop_map", None)
-        max_cust = econ.get_cashier_stats()["max_customers"] if (econ and econ.hired_cashier is not None) else 1
-        if not econ or not smap or len(self.active_customers) >= max_cust:
+        # Batasi maksimal 1 pembeli bergantian di dalam toko agar ruang gerak & balon dialog rapi
+        if not econ or not smap or len(self.active_customers) >= 1:
             return
         prof = self._next_customer_profile()
         if not prof:
@@ -337,11 +339,10 @@ class ShopMultiAgentCoordinator:
         intent_override: Optional[str] = None,
         budget_override: Optional[int] = None,
     ) -> bool:
-        """Memindahkan pelanggan yang masuk lewat pintu Warung di world map ke interior shop_map."""
+        """Memindahkan pelanggan yang masuk lewat pintu Warung di world map ke interior shop_map (1 orang bergantian)."""
         smap = getattr(self.app, "shop_map", None)
         econ = getattr(self.app, "shop_economy", None)
-        max_cust = econ.get_cashier_stats()["max_customers"] if (econ and econ.hired_cashier is not None) else 2
-        if not smap or len(self.active_customers) >= max_cust:
+        if not smap or len(self.active_customers) >= 1:
             return False
         if any(c["profile"]["id"] == customer_id for c in self.active_customers):
             return False

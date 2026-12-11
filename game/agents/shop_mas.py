@@ -415,7 +415,13 @@ class ShopMultiAgentCoordinator:
         max_slots = econ.get_max_display_slots()
 
         if self.stocker_state == "IDLE":
-            # Otomatis isi etalase hanya jika Mandor Kiki (Orchestrator) sudah direkrut
+            # Jika masih ada tunggakan gaji, pegawai stok mogok sementara sampai dilunasi
+            if getattr(econ, "unpaid_wages", 0) > 0:
+                if not self.stocker_entity.speech_bubble:
+                    self.stocker_entity.set_speech(f"Menunggu pelunasan gaji ({econ.unpaid_wages}G)...", 3.0)
+                return
+
+            # Otomatis isi etalase hanya jika Manajer Toko (Orchestrator) sudah direkrut
             if econ.hired_orchestrator is not None and econ.total_display_count() < max_slots and econ.total_warehouse_count() > 0:
                 self.request_restock(silent_if_pending=True)
 
@@ -986,8 +992,8 @@ class ShopMultiAgentCoordinator:
         self._bg_timer = 0.0
 
         changed = False
-        # 1. Tukang stok memindahkan stok di background
-        if econ.hired_stocker is not None and econ.total_display_count() < 2 and econ.total_warehouse_count() > 0:
+        # 1. Tukang stok memindahkan stok di background (berhenti sementara jika ada tunggakan gaji)
+        if getattr(econ, "unpaid_wages", 0) <= 0 and econ.hired_stocker is not None and econ.total_display_count() < 2 and econ.total_warehouse_count() > 0:
             moved = econ.move_warehouse_to_display(qty=1)
             if moved:
                 info = econ.get_item_info(moved)

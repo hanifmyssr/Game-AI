@@ -2922,3 +2922,122 @@ class ExplorationModeMixin:
             reply_text=reply_text,
             portrait_surf=portrait_surf,
         )
+
+    def _on_new_day(self) -> None:
+        """Memproses pergantian hari: hitung gaji harian sesuai kontrak dan catat ke MessageBoard."""
+        dc = getattr(self, "day_cycle", None)
+        econ = getattr(self, "shop_economy", None)
+        mas = getattr(self, "shop_mas", None)
+        if not dc or not econ:
+            return
+        day_num = dc.day_number
+        rec = econ.process_daily_payroll(day_num)
+        if rec["due"] > 0 or rec["paid"] > 0 or rec["unpaid"] > 0:
+            summary_staff = ", ".join(rec["breakdown"])
+            if rec["unpaid"] > 0:
+                msg = f"Hari {day_num}: Gaji dibayar {rec['paid']}G, TUNGGAKAN {rec['unpaid']}G ({summary_staff})."
+                self.ai_ticker_info = {
+                    "title": f"[HARI {day_num}] TUNGGAKAN GAJI PEGAWAI (-{rec['unpaid']}G)!",
+                    "detail": f"Saldo kurang! Lunasi lewat Tab 8 atau hasil jualan ({summary_staff}).",
+                    "timer": 5.0,
+                }
+            else:
+                msg = f"Hari {day_num}: Gaji karyawan dibayar -{rec['paid']}G ({summary_staff})."
+                self.ai_ticker_info = {
+                    "title": f"[HARI {day_num}] Gaji Karyawan Dibayar (-{rec['paid']}G)",
+                    "detail": f"Kontrak aktif: {summary_staff}. Omzet total: {econ.total_gross_revenue}G.",
+                    "timer": 4.2,
+                }
+            if mas:
+                sender = econ.hired_orchestrator["name"] if getattr(econ, "hired_orchestrator", None) else "Sistem"
+                mas.post_message(sender, "Bolu", "PAYROLL", msg)
+            if hasattr(self, "overlay") and hasattr(self.overlay, "nav_rail"):
+                col = (195, 48, 48) if rec["unpaid"] > 0 else (205, 135, 25)
+                self.overlay.nav_rail.set_badge(8, active=True, color=col)
+        else:
+            self.ai_ticker_info = {
+                "title": f"[HARI {day_num}] Pagi Baru Dimulai!",
+                "detail": "Belum ada karyawan aktif (0G biaya gaji harian).",
+                "timer": 3.0,
+            }
+
+    def _draw_day_night_lighting(self, in_shop: bool = False) -> None:
+        """Menggambar tint waktu (Pagi/Siang/Senja/Malam) + cahaya lentera lembut."""
+        dc = getattr(self, "day_cycle", None)
+        if not dc:
+            return
+        r, g, b, a = dc.get_ambient_tint(in_shop=in_shop)
+        if a <= 2:
+            return
+        vp = self._get_viewport_rect()
+        if vp.width <= 0 or vp.height <= 0:
+            return
+
+        tint_surf = pygame.Surface((vp.width, vp.height), SRCALPHA)
+        tint_surf.fill((r, g, b, a))
+
+        night_int = dc.get_night_intensity()
+        lights_world: List[Tuple[float, float]] = [(self.player.px, self.player.py)]
+        if not in_shop:
+            door_trig = tuple(getattr(self.world_map, "world_shop_door", {}).get("trigger", (15, 43)))
+            lights_world.append(self.map.world_to_px(door_trig))
+            portal_pos = getattr(self.map, "boss_portal", {"x": 38, "y": 5})
+            lights_world.append(self.map.world_to_px((portal_pos.get("x", 38), portal_pos.get("y", 5))))
+        else:
+            poi = getattr(self.shop_map, "shop_poi", {}) if self.shop_map else {}
+            lights_world.append(self.map.world_to_px(tuple(poi.get("cashier_spot", (11, 6)))))
+
+        if night_int > 0.05:
+            z = float(self.camera.zoom)
+            r_outer = int(round(82 * z))
+            r_mid = int(round(54 * z))
+            r_inner = int(round(28 * z))
+            warm_pools: List[Tuple[int, int]] = []
+            for wx, wy in lights_world:
+                sx, sy = self.camera.world_to_screen(wx, wy)
+                lx = int(round(sx - vp.x))
+                ly = int(round(sy - vp.y))
+                if -r_outer <= lx <= vp.width + r_outer and -r_outer <= ly <= vp.height + r_outer:
+                    pygame.draw.circle(tint_surf, (r, g, b, int(a * 0.72)), (lx, ly), r_outer)
+                    pygame.draw.circle(tint_surf, (r, g, b, int(a * 0.42)), (lx, ly), r_mid)
+                    pygame.draw.circle(tint_surf, (r, g, b, int(a * 0.16)), (lx, ly), r_inner)
+                    warm_pools.append((lx, ly))
+            self.screen.blit(tint_surf, vp.topleft)
+            glow_alpha = int(round(28 * night_int))
+            if glow_alpha > 2 and warm_pools:
+                glow_surf = pygame.Surface((r_mid * 2, r_mid * 2), SRCALPHA)
+                pygame.draw.circle(glow_surf, (255, 195, 95, glow_alpha), (r_mid, r_mid), r_mid)
+                for lx, ly in warm_pools:
+                    self.screen.blit(glow_surf, (vp.x + lx - r_mid, vp.y + ly - r_mid))
+            return
+
+        self.screen.blit(tint_surf, vp.topleft)
+
+    def _draw_day_clock_pill(self) -> None:
+        """Merender pill Hari & Fase Waktu di kanan atas di bawah [H] Buku Panduan."""
+        dc = getattr(self, "day_cycle", None)
+        if not dc:
+            return
+        font_sm = self.fonts.get("tiny", self.fonts["sm"])
+        lbl = dc.get_clock_label()
+        phase = dc.get_phase()
+        if phase == "MALAM":
+            txt_col, bg_col, bd_col = (232, 240, 255), (28, 36, 72, 232), (110, 145, 225)
+        elif phase == "SENJA":
+            txt_col, bg_col, bd_col = (120, 52, 16), (255, 238, 212, 238), (217, 119, 6)
+        else:
+            txt_col, bg_col, bd_col = (90, 54, 18), (248, 242, 228, 232), (196, 174, 144)
+        t_surf = font_sm.render(lbl, True, txt_col)
+        cw = t_surf.get_width() + 22
+        ch = 26
+        sw = self.screen.get_width()
+        ref = getattr(self, "btn_guide_pill", None)
+        cy = (ref.bottom + 6) if ref else 50
+        cx = sw - cw - 14
+        rect = pygame.Rect(cx, cy, cw, ch)
+        pill = pygame.Surface((cw, ch), SRCALPHA)
+        pygame.draw.rect(pill, bg_col, pill.get_rect(), border_radius=8)
+        pygame.draw.rect(pill, bd_col, pill.get_rect(), 1, border_radius=8)
+        self.screen.blit(pill, rect.topleft)
+        self.screen.blit(t_surf, t_surf.get_rect(center=rect.center))
+

@@ -14,6 +14,7 @@ from .ui.overlay import DebugOverlay
 from .ui.components import draw_card
 from .world.player import Player
 from .world.npc import NPC
+from .world.day_cycle import DayNightCycle
 from .battle.battle_system import BattleSystem
 from .ai.battle_ai import ACTION_ATTACK, ACTION_HEAVY, ACTION_DEFEND, ACTION_POTION
 from .ai.npc_config_csp import NPCConfigCSP
@@ -241,6 +242,7 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self.world_player_grid = None
         self._shop_warp_lock = False
         self.map_fade_alpha = 0.0
+        self.day_cycle = DayNightCycle(day_duration_sec=90.0)
         self.events = GameManager()
 
         # Sistem Pertarungan Turn-Based (Minimax AI)
@@ -359,6 +361,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self.duel_wins = 0
         self._shop_warp_lock = False
         self.map_fade_alpha = 0.0
+        if hasattr(self, "day_cycle") and self.day_cycle:
+            self.day_cycle.reset()
         self.refresh_search_focus(force=True)
 
         # Audio Manager & BGM (Musik Latar)
@@ -592,6 +596,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self.duel_wins = 0
         self._shop_warp_lock = False
         self.map_fade_alpha = 0.0
+        if hasattr(self, "day_cycle") and self.day_cycle:
+            self.day_cycle.reset()
         self.refresh_search_focus(force=True)
 
     def _is_world_paused(self) -> bool:
@@ -792,6 +798,9 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             world_paused = self._is_world_paused()
             in_shop = (getattr(self, "active_map_id", "world") == "shop")
             if not world_paused:
+                if hasattr(self, "day_cycle") and self.day_cycle and self.day_cycle.update(dt):
+                    if hasattr(self, "_on_new_day"):
+                        self._on_new_day()
                 self.player.update(dt)
                 if in_shop:
                     if hasattr(self, "shop_mas") and self.shop_mas:
@@ -1612,6 +1621,9 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             if not in_shop and hasattr(self, "_draw_world_candidates_and_bubbles"):
                 self._draw_world_candidates_and_bubbles()
 
+            if hasattr(self, "_draw_day_night_lighting"):
+                self._draw_day_night_lighting(in_shop=in_shop)
+
             if self.player.call_bubble_visible:
                 self._draw_call_bubble()
             if not in_shop:
@@ -1620,6 +1632,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             if not getattr(self, "chat_input_active", False):
                 self._draw_obtained_items_hud()
             self._draw_guide_pill_button()
+            if hasattr(self, "_draw_day_clock_pill"):
+                self._draw_day_clock_pill()
             self._draw_ai_ticker_banner()
             if getattr(self, "chat_input_active", False) and hasattr(self, "_draw_active_chat_bar"):
                 self._draw_active_chat_bar()

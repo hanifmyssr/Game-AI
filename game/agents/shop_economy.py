@@ -90,11 +90,14 @@ class ShopEconomy:
         self.hired_stocker: Optional[Dict[str, Any]] = None
         self.hired_orchestrator: Optional[Dict[str, Any]] = None
 
-        # Laporan Keuangan (Shop Ledger)
+        # Laporan Keuangan (Shop Ledger & Gaji Harian)
         self.total_gross_revenue: int = 0
         self.total_commission_paid: int = 0
+        self.total_wages_paid: int = 0
+        self.unpaid_wages: int = 0
         self.total_items_sold: int = 0
         self.sales_ledger: List[Dict[str, Any]] = []
+        self.payroll_history: List[Dict[str, Any]] = []
 
         # Starter stock awal agar warung siap didemokan begitu pegawai direkrut
         self.reset()
@@ -129,8 +132,11 @@ class ShopEconomy:
         self.hired_orchestrator = None
         self.total_gross_revenue = 0
         self.total_commission_paid = 0
+        self.total_wages_paid = 0
+        self.unpaid_wages = 0
         self.total_items_sold = 0
         self.sales_ledger = []
+        self.payroll_history = []
         self.upgrades: Dict[str, int] = {
             "table_tier": 1,
             "stocker_tier": 1,
@@ -350,6 +356,13 @@ class ShopEconomy:
         self.total_commission_paid += commission
         self.total_items_sold += 1
 
+        # Otomatis melunasi tunggakan gaji karyawan dari hasil penjualan jika ada
+        if self.unpaid_wages > 0 and self.gold > 0:
+            settled = min(self.gold, self.unpaid_wages)
+            self.gold -= settled
+            self.unpaid_wages -= settled
+            self.total_wages_paid += settled
+
         entry = {
             "buyer": buyer_name,
             "item_id": item_id,
@@ -395,6 +408,56 @@ class ShopEconomy:
         scored.sort(key=lambda x: x[0], reverse=True)
         return [it for _, it in scored[:top_k]]
 
+    def get_active_staff_contracts(self) -> List[Dict[str, Any]]:
+        staff: List[Dict[str, Any]] = []
+        for c in (self.hired_cashier, self.hired_stocker, getattr(self, "hired_orchestrator", None)):
+            if isinstance(c, dict):
+                staff.append(c)
+        return staff
+
+    def get_total_daily_wage(self) -> int:
+        return sum(int(c.get("daily_wage", 0)) for c in self.get_active_staff_contracts())
+
+    def process_daily_payroll(self, day_number: int) -> Dict[str, Any]:
+        """Memotong gaji harian pegawai aktif sesuai kesepakatan kontrak saat berganti hari."""
+        staff = self.get_active_staff_contracts()
+        due = sum(int(c.get("daily_wage", 0)) for c in staff)
+        total_owed = due + max(0, self.unpaid_wages)
+        paid = min(max(0, self.gold), total_owed)
+        self.gold -= paid
+        remaining = total_owed - paid
+        self.unpaid_wages = remaining
+        self.total_wages_paid += paid
+
+        breakdown = [f"{c['name']} {int(c.get('daily_wage', 0))}G" for c in staff]
+        rec = {
+            "day": int(day_number),
+            "due": due,
+            "total_owed": total_owed,
+            "paid": paid,
+            "unpaid": remaining,
+            "breakdown": breakdown,
+            "status": "LUNAS" if remaining <= 0 else "TUNGGAKAN",
+        }
+        if staff or paid > 0 or remaining > 0:
+            self.payroll_history.insert(0, rec)
+            if len(self.payroll_history) > 15:
+                self.payroll_history = self.payroll_history[:15]
+        return rec
+
+    def pay_unpaid_wages(self) -> Tuple[bool, str]:
+        if self.unpaid_wages <= 0:
+            return False, "Tidak ada tunggakan gaji."
+        if self.gold <= 0:
+            return False, f"Gold kosong (tunggakan masih {self.unpaid_wages}G)."
+        paid = min(self.gold, self.unpaid_wages)
+        self.gold -= paid
+        self.unpaid_wages -= paid
+        self.total_wages_paid += paid
+        if self.unpaid_wages == 0:
+            return True, f"Tunggakan gaji lunas (-{paid}G)! Pegawai kembali bekerja normal."
+        return True, f"Dibayar {paid}G ke tunggakan gaji (sisa {self.unpaid_wages}G)."
+
     def get_summary_snapshot(self) -> Dict[str, Any]:
         return {
             "gold": self.gold,
@@ -404,7 +467,11 @@ class ShopEconomy:
             "display_stock": dict(self.display_stock),
             "hired_cashier": self.hired_cashier,
             "hired_stocker": self.hired_stocker,
+            "hired_orchestrator": getattr(self, "hired_orchestrator", None),
             "total_items_sold": self.total_items_sold,
             "total_gross_revenue": self.total_gross_revenue,
             "total_commission_paid": self.total_commission_paid,
+            "total_wages_paid": self.total_wages_paid,
+            "unpaid_wages": self.unpaid_wages,
+            "daily_wage_bill": self.get_total_daily_wage(),
         }

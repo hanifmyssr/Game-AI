@@ -194,7 +194,14 @@ class TabLLMAgent:
         req_col = config.COLOR_STATUS_SUCCESS if req_ok else config.COLOR_STATUS_DANGER
         render_fitted_text(surface, font_tiny, f"Syarat Nyata [{'OK' if req_ok else 'BELUM'}]: {req_msg}", req_col, (cx + 12, cy + 74), card_w - 24)
         render_fitted_text(surface, font_tiny, f"Gaya Bicara: {prof.get('tone', '-')}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 94), card_w - 24)
-        render_fitted_text(surface, font_tiny, f"Komisi Kontrak: {int(round(st.get('agreed_commission', 0.15)*100))}% | Dekati NPC & tekan [C]", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 112), card_w - 24)
+        render_fitted_text(
+            surface,
+            font_tiny,
+            f"Gaji: {int(st.get('agreed_daily_wage', prof.get('default_daily_wage', 25)))}G/hr (min {int(prof.get('min_daily_wage', 15))}G) | Komisi: {int(round(st.get('agreed_commission', 0.15)*100))}%",
+            config.COLOR_TEXT_SECONDARY,
+            (cx + 12, cy + 112),
+            card_w - 24,
+        )
         render_fitted_text(surface, font_tiny, f"Model LLM ({prof.get('name', 'NPC')}):", config.COLOR_ACCENT_BLUE, (cx + 12, cy + 129), card_w - 24)
         if not self.dropdown_model.is_open:
             self.dropdown_model.options = pam.get_available_model_options()

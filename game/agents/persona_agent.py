@@ -84,6 +84,8 @@ class PersonaAgentManager:
                 "recruited": False,
                 "assigned_role": None,
                 "agreed_commission": float(prof.get("default_commission", 0.15)),
+                "agreed_daily_wage": int(prof.get("default_daily_wage", 25)),
+                "min_daily_wage": int(prof.get("min_daily_wage", 15)),
                 "history": [{"sender": prof["name"], "text": prof.get("greeting", "Halo!")}],
                 "episodic_memory": [],
                 "backstage_promised": False,
@@ -124,6 +126,8 @@ class PersonaAgentManager:
             "trust_threshold": st.get("trust_threshold", 80),
             "recruited": st.get("recruited", False),
             "agreed_commission": st.get("agreed_commission", 0.15),
+            "agreed_daily_wage": st.get("agreed_daily_wage", 25),
+            "min_daily_wage": st.get("min_daily_wage", 15),
         }
 
     def get_player_inventory(self) -> Dict[str, Any]:
@@ -201,7 +205,13 @@ class PersonaAgentManager:
     # ------------------------------------------------------------------ #
     # Write Tool + Harness Guardrails
     # ------------------------------------------------------------------ #
-    def recruit_npc(self, npc_id: str, role: Optional[str] = None, agreed_commission: Optional[float] = None) -> Tuple[bool, str]:
+    def recruit_npc(
+        self,
+        npc_id: str,
+        role: Optional[str] = None,
+        agreed_commission: Optional[float] = None,
+        agreed_daily_wage: Optional[int] = None,
+    ) -> Tuple[bool, str]:
         prof = self.profiles.get(npc_id)
         st = self.states.get(npc_id)
         if not prof or not st:
@@ -229,6 +239,12 @@ class PersonaAgentManager:
         if not req_ok:
             return False, f"HARNESS: Syarat nyata belum terpenuhi ({req_msg})."
 
+        min_wage = int(prof.get("min_daily_wage", 15))
+        raw_wage = agreed_daily_wage if agreed_daily_wage is not None else st.get("agreed_daily_wage", prof.get("default_daily_wage", 25))
+        wage = max(10, min(120, int(raw_wage)))
+        if wage < min_wage:
+            return False, f"HARNESS: Gaji harian {wage}G/hari di bawah batas minimal {prof['name']} ({min_wage}G/hari)."
+
         comm = float(agreed_commission if agreed_commission is not None else st.get("agreed_commission", 0.15))
         if comm > 1.0:
             comm = comm / 100.0
@@ -237,11 +253,13 @@ class PersonaAgentManager:
         st["recruited"] = True
         st["assigned_role"] = target_role
         st["agreed_commission"] = comm
+        st["agreed_daily_wage"] = wage
         contract = {
             "npc_id": npc_id,
             "name": prof["name"],
             "role": target_role,
             "commission": comm,
+            "daily_wage": wage,
             "sprite_dir": prof["sprite_dir"],
         }
         if econ:
@@ -254,7 +272,7 @@ class PersonaAgentManager:
 
         if hasattr(self.app, "on_npc_recruited"):
             self.app.on_npc_recruited(npc_id, contract)
-        return True, f"SUKSES! {prof['name']} resmi direkrut sebagai {target_role} (komisi {int(round(comm * 100))}%)."
+        return True, f"SUKSES! {prof['name']} resmi direkrut sebagai {target_role} (gaji {wage}G/hari, komisi {int(round(comm * 100))}%)."
 
     # ------------------------------------------------------------------ #
     # Prompt & Deterministic Offline Fallback
@@ -265,6 +283,18 @@ class PersonaAgentManager:
             return None
         val = int(m.group(1))
         return val / 100.0
+
+    def _parse_daily_wage_from_text(self, text: str) -> Optional[int]:
+        low = text.lower()
+        patterns = [
+            r"(\d{1,3})\s*(?:koin|gold|g)(?:\s*/\s*hari|\s*per\s*hari|\b)",
+            r"(?:gaji|upah|bayar(?:an)?|digaji|dibayar)\s*(?:harian)?\s*(?:sebesar|sebanyak)?\s*(\d{1,3})\b(?!\s*%|\s*persen)",
+        ]
+        for pat in patterns:
+            m = re.search(pat, low)
+            if m:
+                return int(m.group(1))
+        return None
 
     def _build_prompts(self, npc_id: str, player_text: str) -> Tuple[str, str, List[Dict[str, Any]]]:
         prof = self.profiles[npc_id]
@@ -282,12 +312,15 @@ class PersonaAgentManager:
         system_prompt = (
             f"Kamu berperan sebagai {prof['name']} ({prof['title']}) di desa game Bakekok. "
             f"Sifat: {prof['tone']} Peran pilihan: {prof['preferred_role']}. "
+            f"Gaji minimal harianmu: {prof.get('min_daily_wage', 15)} koin/hari. "
+            f"Jika Bolu menawar gaji harian (koin/G per hari), isi agreed_daily_wage dengan angka tawaran (10..120) jika wajar, dan naikkan/turunkan trust_delta sesuai kecukupan gaji. "
             f"Jawab singkat 12-25 kata (maks 2 kalimat) dalam Bahasa Indonesia. "
             f"KEMBALIKAN HANYA JSON VALID: "
-            f'{{"reply": str, "trust_delta": int (-20..30), "intent": "NEUTRAL|INTERESTED|OFFER_RECRUIT|REJECT", "agreed_commission": float_or_null}}'
+            f'{{"reply": str, "trust_delta": int (-20..30), "intent": "NEUTRAL|INTERESTED|OFFER_RECRUIT|REJECT", "agreed_commission": float_or_null, "agreed_daily_wage": int_or_null}}'
         )
         user_prompt = (
-            f"[STATE] Trust={st['trust']}/{st['trust_threshold']} | Inv={inv['inventory_sellable'] + inv['warehouse_items']} "
+            f"[STATE] Trust={st['trust']}/{st['trust_threshold']} | DailyWage={st['agreed_daily_wage']}G (Min={prof.get('min_daily_wage', 15)}G) "
+            f"| Inv={inv['inventory_sellable'] + inv['warehouse_items']} "
             f"| DuelWins={rec['duel_wins']} | ShopCashier={shop_st['cashier_filled']} Stocker={shop_st['stocker_filled']}\n"
             f"[RAG KATALOG]\n{rag_str}\n"
             f"[SLIDING WINDOW]\n{hist_str}\n"
@@ -305,6 +338,7 @@ class PersonaAgentManager:
         delta = 6
         intent = "NEUTRAL"
         comm_offer = self._parse_commission_from_text(player_text)
+        wage_offer = self._parse_daily_wage_from_text(player_text)
         reply = ""
 
         # Penalti kata negatif (hindari false-positive substring misal "0%" di dalam "20%")
@@ -395,6 +429,24 @@ class PersonaAgentManager:
                 delta = 16
                 reply = "Menarik! Pastikan syarat dan kepercayaanku cukup sebelum kita teken kontrak kerja."
 
+        if wage_offer is not None:
+            min_w = int(prof.get("min_daily_wage", 15))
+            if wage_offer < min_w:
+                delta = -10
+                intent = "REJECT"
+                reply = f"Gaji {wage_offer}G/hari terlalu kecil! Minimal {min_w}G/hari agar aku mau ikut bekerja."
+                return {
+                    "reply": reply,
+                    "trust_delta": max(-20, min(30, delta)),
+                    "intent": intent,
+                    "agreed_commission": comm_offer,
+                    "agreed_daily_wage": wage_offer,
+                }
+            if not reply:
+                delta = max(delta, 22)
+                intent = "INTERESTED" if intent == "NEUTRAL" else intent
+                reply = f"Kesepakatan gaji {wage_offer}G per hari masuk akal! Ayo lengkapi syarat supaya kita segera kerja bareng."
+
         if not reply:
             if any(k in low for k in prof.get("liked_keywords", [])):
                 delta = 16
@@ -409,6 +461,7 @@ class PersonaAgentManager:
             "trust_delta": max(-20, min(30, delta)),
             "intent": intent,
             "agreed_commission": comm_offer,
+            "agreed_daily_wage": wage_offer,
         }
 
     def _apply_turn_result(
@@ -436,6 +489,16 @@ class PersonaAgentManager:
                     cval /= 100.0
                 if 0.05 <= cval <= 0.40:
                     st["agreed_commission"] = cval
+            except Exception:
+                pass
+
+        wage_raw = raw_result.get("agreed_daily_wage")
+        if wage_raw is None:
+            wage_raw = self._parse_daily_wage_from_text(player_text)
+        if wage_raw is not None:
+            try:
+                wval = max(10, min(120, int(round(float(wage_raw)))))
+                st["agreed_daily_wage"] = wval
             except Exception:
                 pass
 
@@ -501,6 +564,7 @@ class PersonaAgentManager:
                 "trust_delta": clamped_delta,
                 "intent": intent,
                 "agreed_commission": st.get("agreed_commission"),
+                "agreed_daily_wage": st.get("agreed_daily_wage"),
             },
             "raw_delta": raw_delta,
             "clamped_delta": clamped_delta,

@@ -136,23 +136,30 @@ def main() -> None:
     assert app.game_mode == "EXPLORATION", "B must NOT trigger PRE_BATTLE while chat bar active"
     assert app.chat_input_text == "wasdb", f"Expected 'wasdb', got {app.chat_input_text!r}"
 
-    # Tutup & uji dialog rekrut Bram
+    # Uji guardrail gaji rendah & rekrut Bram dengan kesepakatan gaji 35 koin/hari
     app._handle_key(K_ESCAPE)
     assert not app.chat_input_active
+    pam.send_player_message("timo", "Gaji 5 koin per hari saja ya!", sync=True)
+    assert pam.last_trace["llm_json"]["intent"] == "REJECT", "Low wage (< min_daily_wage) must be rejected"
+    ok_low_w, _ = pam.recruit_npc("bram", "STOK", 0.15, agreed_daily_wage=5)
+    assert not ok_low_w, "Harness must reject daily wage below candidate minimum"
+
     pam.send_player_message("bram", "Saya bawa senjata dan pedang asli di tas, lihat kualitasnya!", sync=True)
-    pam.send_player_message("bram", "Mari gabung kerja menata gudang dan etalase senjata!", sync=True)
+    pam.send_player_message("bram", "Saya tawarkan gaji 35 koin per hari untuk menata gudang dan etalase senjata!", sync=True)
     pam.send_player_message("bram", "Ayo resmi bergabung rekrut sekarang di warung!", sync=True)
     assert pam.states["bram"]["recruited"], f"Bram should be recruited: {pam.last_trace}"
     assert app.shop_economy.hired_stocker["npc_id"] == "bram"
+    assert app.shop_economy.hired_stocker["daily_wage"] == 35, f"Expected daily_wage=35, got {app.shop_economy.hired_stocker}"
     assert pam.last_trace.get("system_prompt") and pam.last_trace.get("user_prompt"), "Trace must capture full prompts"
     assert "raw_delta" in pam.last_trace and "clamped_delta" in pam.last_trace
 
-    # Rekrut Sari sebagai Kasir dengan komisi 20%
-    pam.send_player_message("sari", "Saya tawarkan kontrak komisi 20% untuk posisi kasir.", sync=True)
-    pam.send_player_message("sari", "Bagi hasil 20% adil untuk kerja sama kasir warung.", sync=True)
+    # Rekrut Sari sebagai Kasir dengan komisi 20% dan gaji 50 koin/hari
+    pam.send_player_message("sari", "Saya tawarkan kontrak komisi 20% dan gaji 50 koin per hari untuk posisi kasir.", sync=True)
+    pam.send_player_message("sari", "Bagi hasil 20% dan upah 50 koin per hari adil untuk kasir warung.", sync=True)
     pam.send_player_message("sari", "Ayo gabung dan rekrut sekarang juga!", sync=True)
     assert pam.states["sari"]["recruited"], f"Sari should be recruited: {pam.last_trace}"
     assert app.shop_economy.hired_cashier["npc_id"] == "sari"
+    assert app.shop_economy.hired_cashier["daily_wage"] == 50, f"Expected daily_wage=50, got {app.shop_economy.hired_cashier}"
 
     # Sebelum Mandor Kiki direkrut: Stocker IDLE tidak auto-restock & tick_background nonaktif
     mas = app.shop_mas
@@ -236,7 +243,48 @@ def main() -> None:
     assert app.shop_economy.total_items_sold >= prev_sales
     ok_pot, _ = app.shop_economy.buy_potion_with_gold(app.player)
     assert ok_pot, "Player should be able to buy potion with shop gold"
-    print("[4/5] Materi 11 (Recruitable Orchestrator, Stocker A*, A2A Haggling, Window Shop, Background Tick) PASSED")
+
+    # 4d. Test Siklus Siang-Malam (berhenti di BATTLE) & Pembayaran Gaji Harian sesuai kesepakatan (35 + 50 + 40 = 125G)
+    assert app.day_cycle.day_number == 1
+    app.game_mode = "BATTLE"
+    prog_before_battle = app.day_cycle.day_progress
+    app._update(50.0)
+    assert app.day_cycle.day_progress == prog_before_battle and app.day_cycle.day_number == 1, "DayNightCycle MUST pause during BATTLE!"
+    app.game_mode = "EXPLORATION"
+
+    assert app.shop_economy.get_total_daily_wage() == 125, f"Expected 35+50+40=125G/hr, got {app.shop_economy.get_total_daily_wage()}"
+    app.shop_economy.gold = 300
+    pre_net = app.shop_economy.total_gross_revenue - app.shop_economy.total_commission_paid
+    # Majukan waktu hingga melewati malam -> masuk Hari 2
+    app.day_cycle.day_progress = 0.85
+    assert app.day_cycle.get_phase() == "MALAM" and app.day_cycle.is_night()
+    assert app.day_cycle.get_ambient_tint(in_shop=False)[3] > 80
+    app._update(15.0)  # 0.85 + 15/90 = 1.016 -> Hari 2!
+    post_net = app.shop_economy.total_gross_revenue - app.shop_economy.total_commission_paid
+    assert app.day_cycle.day_number == 2, f"Expected Day 2, got {app.day_cycle.day_number}"
+    expected_gold = 300 + (post_net - pre_net) - 125
+    assert app.shop_economy.gold == expected_gold, f"Expected {expected_gold}G, got {app.shop_economy.gold}"
+    assert app.shop_economy.total_wages_paid == 125
+    assert any(m["type"] == "PAYROLL" for m in mas.message_board), "Expected PAYROLL log on MessageBoard"
+
+    # Skenario saldo kurang saat ganti hari -> TUNGGAKAN (Stocker berhenti auto-restock, lalu pulih saat dilunasi)
+    app.shop_economy.gold = 25
+    app.day_cycle.skip_to_next_day()
+    app._on_new_day()
+    assert app.day_cycle.day_number == 3
+    assert app.shop_economy.gold == 0, "Gold must clamp at 0 on insufficient payroll"
+    assert app.shop_economy.unpaid_wages == 100, f"Expected unpaid_wages=100, got {app.shop_economy.unpaid_wages}"
+    mas.task_ledger.clear()
+    mas.stocker_state = "IDLE"
+    app.shop_economy.warehouse_stock["sword_warrior"] = 2
+    app.shop_economy.display_stock.clear()
+    mas._process_stocker_fsm(0.2)
+    assert len(mas.task_ledger) == 0, "Stocker must pause auto-restock while unpaid_wages > 0"
+    app.shop_economy.gold = 200
+    ok_paid, _ = app.shop_economy.pay_unpaid_wages()
+    assert ok_paid and app.shop_economy.unpaid_wages == 0 and app.shop_economy.gold == 100
+
+    print("[4/5] Materi 11 (Orchestrator, Stocker A*, A2A Haggling, Day-Night Payroll & Arrears) PASSED")
 
     # 5. Verifikasi UI Rendering (10 Tab NavRail + 1280x800 & 1024x640 + Screenshot)
     for w, h in [(1280, 800), (1024, 640)]:
@@ -278,6 +326,12 @@ def main() -> None:
         app._draw()
         pygame.image.save(app.screen, os.path.join(artifact_dir, "verify_llm_trace_modal.png"))
         app.llm_trace_modal.close()
+        # Screenshot suasana MALAM di world map dengan cahaya lentera
+        app.chat_input_active = False
+        app.day_cycle.day_progress = 0.85
+        app._draw()
+        pygame.image.save(app.screen, os.path.join(artifact_dir, "verify_night_world.png"))
+        app.day_cycle.day_progress = 0.30
 
     # Render screenshot Interior Shop + Tab 8 (M11)
     app.chat_input_active = False

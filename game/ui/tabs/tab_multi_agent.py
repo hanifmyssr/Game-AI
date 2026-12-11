@@ -57,6 +57,26 @@ class TabMultiAgent:
             active_color=(248, 224, 168),
             border_color=config.COLOR_ACCENT_GOLD,
         )
+        self.btn_next_day = UIButton(
+            pygame.Rect(0, 0, 140, 28),
+            "Lanjut Hari",
+            f_sm,
+            on_click=self._on_skip_day,
+            bg_color=(238, 242, 255),
+            hover_color=(220, 230, 252),
+            active_color=(200, 215, 245),
+            border_color=config.COLOR_ACCENT_BLUE,
+        )
+        self.btn_pay_arrears = UIButton(
+            pygame.Rect(0, 0, 140, 28),
+            "Lunasi Gaji",
+            f_sm,
+            on_click=self._on_pay_arrears,
+            bg_color=(252, 235, 235),
+            hover_color=(248, 215, 215),
+            active_color=(240, 195, 195),
+            border_color=config.COLOR_STATUS_DANGER,
+        )
         self.status_msg: str = ""
         self.status_timer: float = 0.0
         self._coin_surf: Optional[pygame.Surface] = None
@@ -112,6 +132,22 @@ class TabMultiAgent:
         self.status_msg = f"Permintaan restock {tid} dikirim ke MessageBoard." if tid else "Etalase penuh atau gudang kosong."
         self.status_timer = 3.5
 
+    def _on_skip_day(self) -> None:
+        dc = getattr(self.app, "day_cycle", None)
+        if dc and dc.skip_to_next_day():
+            if hasattr(self.app, "_on_new_day"):
+                self.app._on_new_day()
+            self.status_msg = f"Waktu maju ke {dc.get_clock_label()}."
+            self.status_timer = 4.0
+
+    def _on_pay_arrears(self) -> None:
+        econ = getattr(self.app, "shop_economy", None)
+        if not econ:
+            return
+        _, msg = econ.pay_unpaid_wages()
+        self.status_msg = msg
+        self.status_timer = 4.0
+
     def handle_event(self, event: pygame.event.Event) -> bool:
         if self.btn_deposit.handle_event(event):
             return True
@@ -120,6 +156,10 @@ class TabMultiAgent:
         if self.btn_restock.handle_event(event):
             return True
         if self.btn_upgrade.handle_event(event):
+            return True
+        if self.btn_next_day.handle_event(event):
+            return True
+        if self.btn_pay_arrears.handle_event(event):
             return True
         return False
 
@@ -155,41 +195,58 @@ class TabMultiAgent:
 
         # 2. KARTU PEGAWAI & KONTRAK AKTIF
         cy += tile_h + 10
-        c2_h = 138
+        c2_h = 186
         draw_card(surface, pygame.Rect(cx, cy, card_w, c2_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
-        surface.blit(font_sm.render("Pegawai Multi-Agent Warung:", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
+        dc = getattr(self.app, "day_cycle", None)
+        clock_hdr = dc.get_clock_label() if dc else "Hari 1"
+        wage_bill = econ.get_total_daily_wage()
+        surface.blit(font_sm.render("Pegawai & Gaji Harian Warung:", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
 
         if econ.hired_cashier:
             c = econ.hired_cashier
-            cust_info = f"{mas.active_customers[0]['profile']['name']} [{mas.active_customers[0]['state']}]" if mas.active_customers else (mas.cashier_entity.speech_bubble if mas.cashier_entity and mas.cashier_entity.speech_bubble else 'Siaga Meja Kasir')
-            c_txt = f"Kasir: {c['name']} ({int(round(c['commission']*100))}%) | {cust_info}"
+            cust_info = f"{mas.active_customers[0]['profile']['name']} [{mas.active_customers[0]['state']}]" if mas.active_customers else (mas.cashier_entity.speech_bubble if mas.cashier_entity and mas.cashier_entity.speech_bubble else 'Siaga')
+            c_txt = f"Kasir: {c['name']} ({int(round(c['commission']*100))}%, {int(c.get('daily_wage', 0))}G/hr) | {cust_info}"
             c_col = config.COLOR_STATUS_SUCCESS
         else:
             c_txt = "Kasir: [Kosong] -> Rekrut Sari / Raka lewat [C]"
             c_col = config.COLOR_TEXT_MUTED
-        render_fitted_text(surface, font_tiny, c_txt, c_col, (cx + 12, cy + 32), card_w - 24)
+        render_fitted_text(surface, font_tiny, c_txt, c_col, (cx + 12, cy + 31), card_w - 24)
 
         if econ.hired_stocker:
             s = econ.hired_stocker
             alen = mas.stocker_entity.last_astar_len if mas.stocker_entity else 0
-            s_txt = f"Tukang Stok: {s['name']} | State: {mas.stocker_state} (A* {alen} langkah)"
-            s_col = config.COLOR_ACCENT_BLUE
+            st_lbl = "TUNGGAKAN" if getattr(econ, "unpaid_wages", 0) > 0 else mas.stocker_state
+            s_txt = f"Stok: {s['name']} ({int(s.get('daily_wage', 0))}G/hr) | {st_lbl} (A* {alen})"
+            s_col = config.COLOR_STATUS_DANGER if getattr(econ, "unpaid_wages", 0) > 0 else config.COLOR_ACCENT_BLUE
         else:
-            s_txt = "Tukang Stok: [Kosong] -> Rekrut Bram / Timo lewat [C]"
+            s_txt = "Stok: [Kosong] -> Rekrut Bram / Timo lewat [C]"
             s_col = config.COLOR_TEXT_MUTED
-        render_fitted_text(surface, font_tiny, s_txt, s_col, (cx + 12, cy + 52), card_w - 24)
+        render_fitted_text(surface, font_tiny, s_txt, s_col, (cx + 12, cy + 50), card_w - 24)
 
-        # Tombol aksi cepat warung (2x2 rapi)
+        day_line = f"{clock_hdr} | Beban Gaji: {wage_bill}G/hari"
+        if getattr(econ, "unpaid_wages", 0) > 0:
+            day_line += f" | Tunggak: {econ.unpaid_wages}G"
+            d_col = config.COLOR_STATUS_DANGER
+        else:
+            d_col = config.COLOR_TEXT_SECONDARY
+        render_fitted_text(surface, font_tiny, day_line, d_col, (cx + 12, cy + 69), card_w - 24)
+
+        # Tombol aksi cepat warung (3x2 rapi)
         bw_half = (card_w - 30) // 2
-        self.btn_deposit.rect = pygame.Rect(cx + 12, cy + 76, bw_half, 26)
-        self.btn_buy_potion.rect = pygame.Rect(cx + 18 + bw_half, cy + 76, bw_half, 26)
-        self.btn_restock.rect = pygame.Rect(cx + 12, cy + 106, bw_half, 26)
-        self.btn_upgrade.rect = pygame.Rect(cx + 18 + bw_half, cy + 106, bw_half, 26)
+        self.btn_deposit.rect = pygame.Rect(cx + 12, cy + 90, bw_half, 26)
+        self.btn_buy_potion.rect = pygame.Rect(cx + 18 + bw_half, cy + 90, bw_half, 26)
+        self.btn_restock.rect = pygame.Rect(cx + 12, cy + 120, bw_half, 26)
+        self.btn_upgrade.rect = pygame.Rect(cx + 18 + bw_half, cy + 120, bw_half, 26)
+        self.btn_next_day.rect = pygame.Rect(cx + 12, cy + 150, bw_half, 26)
+        self.btn_pay_arrears.rect = pygame.Rect(cx + 18 + bw_half, cy + 150, bw_half, 26)
         self.btn_upgrade.text = f"Upgrade (Lv.{econ.get_shop_overall_level()})"
+        self.btn_pay_arrears.text = f"Lunasi ({econ.unpaid_wages}G)" if getattr(econ, "unpaid_wages", 0) > 0 else "Gaji Lunas"
         self.btn_deposit.draw(surface)
         self.btn_buy_potion.draw(surface)
         self.btn_restock.draw(surface)
         self.btn_upgrade.draw(surface)
+        self.btn_next_day.draw(surface)
+        self.btn_pay_arrears.draw(surface)
 
         # 2b. MINI DIAGRAM LIVE: ORCHESTRATOR -> WORKER (MATERI 11)
         cy += c2_h + 8
@@ -235,7 +292,7 @@ class TabMultiAgent:
         c3_h = 138
         draw_card(surface, pygame.Rect(cx, cy, card_w, c3_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
         surface.blit(font_sm.render("Shop Ledger (Laporan Penjualan):", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
-        summary = f"Terjual: {econ.total_items_sold}x | Kotor: {econ.total_gross_revenue}G | Komisi: -{econ.total_commission_paid}G"
+        summary = f"Jual: {econ.total_items_sold}x | Kotor: {econ.total_gross_revenue}G | Komisi: -{econ.total_commission_paid}G | Gaji: -{getattr(econ, 'total_wages_paid', 0)}G"
         render_fitted_text(surface, font_tiny, summary, config.COLOR_ACCENT_GOLD, (cx + 12, cy + 28), card_w - 24)
 
         ly = cy + 48

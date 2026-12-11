@@ -1,0 +1,29 @@
+{
+  "group_id": "1b856014-4ea3-4cc7-9699-58d0b29d6cc4",
+  "objects": [
+    {
+      "id": "09cd46da-204f-4f4f-bb2f-e7b73e6f23e1",
+      "name": "base",
+      "prompt": "Ornate ancient war hammer carved with dragon motifs, rusted iron and gold trim",
+      "size": {
+        "width": 24,
+        "height": 24
+      },
+      "directions": 8,
+      "view": "low top-down",
+      "rotations": {
+        "south": "rotations/south.png",
+        "south-east": "rotations/south-east.png",
+        "east": "rotations/east.png",
+        "north-east": "rotations/north-east.png",
+        "north": "rotations/north.png",
+        "north-west": "rotations/north-west.png",
+        "west": "rotations/west.png",
+        "south-west": "rotations/south-west.png"
+      },
+      "animations": {}
+    }
+  ],
+  "export_version": "1.1",
+  "export_date": "2026-12-01T14:31:24.114836"
+}

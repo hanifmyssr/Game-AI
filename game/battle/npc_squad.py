@@ -52,7 +52,7 @@ class NPCMember:
         # 1. Prioritaskan aset spesifik berdasarkan nama NPC (misal: portrait_shiro.png; portrait_kage hanya untuk Boss)
         first_name = self.name.split()[0].lower() if self.name else ""
         if first_name and (self.allow_boss_assets or first_name not in ("kage", "boss")):
-            name_path = os.path.join(config.ASSET_DIR, "portraits", f"portrait_{first_name}.png")
+            name_path = os.path.join(config.ASSET_DIR, "characters", "portraits", f"portrait_{first_name}.png")
             if os.path.exists(name_path):
                 try:
                     img = pygame.image.load(name_path).convert_alpha()
@@ -70,7 +70,7 @@ class NPCMember:
             "ranger": "portrait_ranger.png",
         }
         filename = portrait_map.get(self.char_type, f"portrait_{self.char_type}.png")
-        path = os.path.join(config.ASSET_DIR, "portraits", filename)
+        path = os.path.join(config.ASSET_DIR, "characters", "portraits", filename)
         if os.path.exists(path):
             try:
                 img = pygame.image.load(path).convert_alpha()
@@ -82,7 +82,7 @@ class NPCMember:
         # 1. Prioritaskan aset spesifik berdasarkan nama NPC (battle_kage.png khusus Boss Menara Kuno)
         first_name = self.name.split()[0].lower() if self.name else ""
         if first_name and (self.allow_boss_assets or first_name not in ("kage", "boss")):
-            name_path = os.path.join(config.ASSET_DIR, "battle_sprites", f"battle_{first_name}.png")
+            name_path = os.path.join(config.ASSET_DIR, "characters", "battle_sprites", f"battle_{first_name}.png")
             if os.path.exists(name_path):
                 try:
                     self.battle_sprite = pygame.image.load(name_path).convert_alpha()
@@ -92,9 +92,9 @@ class NPCMember:
 
         # 2. Fallback ke tipe role karakter (misal: battle_ranger.png)
         filename = f"battle_{self.char_type}.png"
-        path = os.path.join(config.ASSET_DIR, "battle_sprites", filename)
+        path = os.path.join(config.ASSET_DIR, "characters", "battle_sprites", filename)
         if not os.path.exists(path):
-            path = os.path.join(config.ASSET_DIR, "battle_sprites", "battle_warrior.png")
+            path = os.path.join(config.ASSET_DIR, "characters", "battle_sprites", "battle_warrior.png")
         if os.path.exists(path):
             try:
                 self.battle_sprite = pygame.image.load(path).convert_alpha()

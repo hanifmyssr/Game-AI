@@ -1,0 +1,29 @@
+{
+  "group_id": "2f3da4c5-2f77-49ed-b2ed-15fb2a8fbcfd",
+  "objects": [
+    {
+      "id": "5149295f-9a79-4503-92b1-7acb9e0a30e0",
+      "name": "base",
+      "prompt": "Mystical golden amulet with a cracked red gemstone, ancient Egyptian design",
+      "size": {
+        "width": 24,
+        "height": 24
+      },
+      "directions": 8,
+      "view": "low top-down",
+      "rotations": {
+        "south": "rotations/south.png",
+        "south-east": "rotations/south-east.png",
+        "east": "rotations/east.png",
+        "north-east": "rotations/north-east.png",
+        "north": "rotations/north.png",
+        "north-west": "rotations/north-west.png",
+        "west": "rotations/west.png",
+        "south-west": "rotations/south-west.png"
+      },
+      "animations": {}
+    }
+  ],
+  "export_version": "1.1",
+  "export_date": "2026-12-01T14:27:21.682751"
+}

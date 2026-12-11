@@ -1,0 +1,29 @@
+{
+  "group_id": "5e2d55e2-9ff4-479b-96f2-23a9d7bfc767",
+  "objects": [
+    {
+      "id": "946d5767-7db9-48a6-a782-e7c4e7276ff9",
+      "name": "base",
+      "prompt": "Ancient bronze sword with glowing blue runes",
+      "size": {
+        "width": 24,
+        "height": 24
+      },
+      "directions": 8,
+      "view": "low top-down",
+      "rotations": {
+        "south": "rotations/south.png",
+        "south-east": "rotations/south-east.png",
+        "east": "rotations/east.png",
+        "north-east": "rotations/north-east.png",
+        "north": "rotations/north.png",
+        "north-west": "rotations/north-west.png",
+        "west": "rotations/west.png",
+        "south-west": "rotations/south-west.png"
+      },
+      "animations": {}
+    }
+  ],
+  "export_version": "1.1",
+  "export_date": "2026-12-01T14:27:19.477676"
+}

@@ -143,7 +143,10 @@ class TabCompanion:
 
         potions = getattr(self.app.player, "persistent_potions", 0)
         grid_pos = getattr(self.app.player, "grid", (0, 0))
-        sub_info = f"Ramuan: {potions}x   |   Posisi: ({grid_pos[0]}, {grid_pos[1]})"
+        econ = getattr(self.app, "shop_economy", None)
+        gold_val = econ.gold if econ else 0
+        staff_cnt = (1 if econ and econ.hired_cashier else 0) + (1 if econ and econ.hired_stocker else 0)
+        sub_info = f"Ramuan: {potions}x  |  Gold: {gold_val}G  |  Pegawai: {staff_cnt}/2"
         sub_surf = font_tiny.render(sub_info, True, config.COLOR_TEXT_SECONDARY)
 
         pad_y = 12
@@ -346,11 +349,11 @@ class TabCompanion:
         # 4. PANDUAN KONTROL CEPAT
         cy += inv_h + 12
         keys_info = [
-            ("W A S D / Arrow", "Gerak Karakter Bolu"),
-            ("[E] / Dekati Peti", "Buka Peti & Gacha Buff"),
-            ("[SPACE]", "Panggil NPC Bolu ke posisi"),
-            ("[Tab]", "Buka / Tutup Panel Inspektur"),
-            ("[T]", "Buka Visualizer Pohon AI"),
+            ("W A S D / Arrow", "Gerak & Auto-Warp Pintu Warung"),
+            ("[E] / Dekati Peti", "Buka Peti & Portal Menara"),
+            ("[C] Dekat Warga", "Ngobrol Bubble Chat & Rekrut"),
+            ("[SPACE]", "Panggil NPC Patroli ke posisi"),
+            ("[Tab] / [T]", "Panel Inspektur / Pohon AI"),
         ]
         line_h = max(22, font_tiny.get_height() + 6)
         guide_h = 36 + len(keys_info) * line_h + 8

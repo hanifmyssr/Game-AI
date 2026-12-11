@@ -1,0 +1,5651 @@
+{
+  "schema_version": 1,
+  "name": "Warung_Senjata_Artefak_Bolu",
+  "cell_size": 32,
+  "grid": {
+    "min_x": 0,
+    "min_y": 0,
+    "width": 17,
+    "height": 15
+  },
+  "ground_asset": "tilesets/shop_interior/InteriorTilesLITE.png",
+  "layers": [
+    {
+      "name": "floor",
+      "tiles": [
+        {
+          "x": 1,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 0
+        }
+      ]
+    },
+    {
+      "name": "carpet",
+      "tiles": [
+        {
+          "x": 1,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 15,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 1
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 15,
+          "atlas_y": 1
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 2
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 2
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 15,
+          "atlas_y": 2
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 10,
+          "atlas_y": 5
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 15,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 1
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 10,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 15,
+          "atlas_y": 1
+        },
+        {
+          "x": 6,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 1
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 8,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 9,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 15,
+          "atlas_y": 1
+        },
+        {
+          "x": 6,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 1
+        },
+        {
+          "x": 7,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 8,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 9,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 10,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 15,
+          "atlas_y": 1
+        },
+        {
+          "x": 6,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 1
+        },
+        {
+          "x": 7,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 8,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 9,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 10,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 15,
+          "atlas_y": 1
+        },
+        {
+          "x": 6,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 1
+        },
+        {
+          "x": 7,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 8,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 9,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 1
+        },
+        {
+          "x": 10,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 15,
+          "atlas_y": 1
+        },
+        {
+          "x": 6,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 2
+        },
+        {
+          "x": 7,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 2
+        },
+        {
+          "x": 8,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 2
+        },
+        {
+          "x": 9,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 2
+        },
+        {
+          "x": 10,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 15,
+          "atlas_y": 2
+        }
+      ]
+    },
+    {
+      "name": "furniture",
+      "tiles": [
+        {
+          "x": 12,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 12,
+          "atlas_y": 3
+        },
+        {
+          "x": 13,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 3
+        },
+        {
+          "x": 14,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 3
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 5
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 5,
+          "atlas_y": 5
+        },
+        {
+          "x": 12,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 12,
+          "atlas_y": 4
+        },
+        {
+          "x": 13,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 4
+        },
+        {
+          "x": 14,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 4
+        },
+        {
+          "x": 12,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 12,
+          "atlas_y": 5
+        },
+        {
+          "x": 13,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 5
+        },
+        {
+          "x": 14,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 5
+        },
+        {
+          "x": 2,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 12,
+          "atlas_y": 3
+        },
+        {
+          "x": 3,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 3
+        },
+        {
+          "x": 4,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 3
+        },
+        {
+          "x": 12,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 12,
+          "atlas_y": 3
+        },
+        {
+          "x": 13,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 3
+        },
+        {
+          "x": 14,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 3
+        },
+        {
+          "x": 2,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 12,
+          "atlas_y": 4
+        },
+        {
+          "x": 3,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 4
+        },
+        {
+          "x": 4,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 4
+        },
+        {
+          "x": 12,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 12,
+          "atlas_y": 4
+        },
+        {
+          "x": 13,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 4
+        },
+        {
+          "x": 14,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 4
+        },
+        {
+          "x": 2,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 12,
+          "atlas_y": 5
+        },
+        {
+          "x": 3,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 5
+        },
+        {
+          "x": 4,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 5
+        },
+        {
+          "x": 12,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 12,
+          "atlas_y": 5
+        },
+        {
+          "x": 13,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 13,
+          "atlas_y": 5
+        },
+        {
+          "x": 14,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 14,
+          "atlas_y": 5
+        }
+      ]
+    },
+    {
+      "name": "wall",
+      "tiles": [
+        {
+          "x": 0,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 16,
+          "y": 0,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 3,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 4,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 1
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 1
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 2
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 2
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 2
+        },
+        {
+          "x": 16,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 9,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 10,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 11,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 12,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 1
+        },
+        {
+          "x": 16,
+          "y": 13,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 0,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 1,
+          "atlas_y": 2
+        },
+        {
+          "x": 1,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 5,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 0
+        },
+        {
+          "x": 16,
+          "y": 14,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 2
+        }
+      ]
+    },
+    {
+      "name": "wall2",
+      "tiles": [
+        {
+          "x": 1,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 1
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 1
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 1
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 5,
+          "atlas_y": 1
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 1
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 1
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 1
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 5,
+          "atlas_y": 1
+        },
+        {
+          "x": 9,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 1
+        },
+        {
+          "x": 10,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 1
+        },
+        {
+          "x": 11,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 1
+        },
+        {
+          "x": 12,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 5,
+          "atlas_y": 1
+        },
+        {
+          "x": 13,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 1
+        },
+        {
+          "x": 14,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 1
+        },
+        {
+          "x": 15,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 5,
+          "atlas_y": 1
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 2
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 2
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 2
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 5,
+          "atlas_y": 2
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 2
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 2
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 2
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 5,
+          "atlas_y": 2
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 2
+        },
+        {
+          "x": 10,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 2
+        },
+        {
+          "x": 11,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 2
+        },
+        {
+          "x": 12,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 5,
+          "atlas_y": 2
+        },
+        {
+          "x": 13,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 3,
+          "atlas_y": 2
+        },
+        {
+          "x": 14,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 4,
+          "atlas_y": 2
+        },
+        {
+          "x": 15,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 5,
+          "atlas_y": 2
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 0
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 9,
+          "atlas_y": 8
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 0,
+          "atlas_y": 8
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 9,
+          "atlas_y": 5
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 9,
+          "atlas_y": 6
+        }
+      ]
+    },
+    {
+      "name": "wall3",
+      "tiles": [
+        {
+          "x": 4,
+          "y": 1,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 10,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 11,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 12,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 13,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 14,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 15,
+          "y": 2,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 2,
+          "atlas_y": 0
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+          "atlas_x": 6,
+          "atlas_y": 1
+        }
+      ]
+    }
+  ],
+  "water": [],
+  "ground": [
+    {
+      "x": 1,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 15,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 1
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 15,
+      "atlas_y": 1
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 2
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 2
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 15,
+      "atlas_y": 2
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 10,
+      "atlas_y": 5
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 15,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 1
+    },
+    {
+      "x": 7,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 10,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 15,
+      "atlas_y": 1
+    },
+    {
+      "x": 6,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 1
+    },
+    {
+      "x": 7,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 8,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 9,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 15,
+      "atlas_y": 1
+    },
+    {
+      "x": 6,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 1
+    },
+    {
+      "x": 7,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 8,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 9,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 10,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 15,
+      "atlas_y": 1
+    },
+    {
+      "x": 6,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 1
+    },
+    {
+      "x": 7,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 8,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 9,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 10,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 15,
+      "atlas_y": 1
+    },
+    {
+      "x": 6,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 1
+    },
+    {
+      "x": 7,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 8,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 9,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 1
+    },
+    {
+      "x": 10,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 15,
+      "atlas_y": 1
+    },
+    {
+      "x": 6,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 2
+    },
+    {
+      "x": 7,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 2
+    },
+    {
+      "x": 8,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 2
+    },
+    {
+      "x": 9,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 2
+    },
+    {
+      "x": 10,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 15,
+      "atlas_y": 2
+    }
+  ],
+  "decorations": [],
+  "obstacles": [
+    {
+      "x": 12,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 12,
+      "atlas_y": 3
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 3
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 3
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 5
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 5,
+      "atlas_y": 5
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 12,
+      "atlas_y": 4
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 4
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 4
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 12,
+      "atlas_y": 5
+    },
+    {
+      "x": 13,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 5
+    },
+    {
+      "x": 14,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 5
+    },
+    {
+      "x": 2,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 12,
+      "atlas_y": 3
+    },
+    {
+      "x": 3,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 3
+    },
+    {
+      "x": 4,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 3
+    },
+    {
+      "x": 12,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 12,
+      "atlas_y": 3
+    },
+    {
+      "x": 13,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 3
+    },
+    {
+      "x": 14,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 3
+    },
+    {
+      "x": 2,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 12,
+      "atlas_y": 4
+    },
+    {
+      "x": 3,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 4
+    },
+    {
+      "x": 4,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 4
+    },
+    {
+      "x": 12,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 12,
+      "atlas_y": 4
+    },
+    {
+      "x": 13,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 4
+    },
+    {
+      "x": 14,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 4
+    },
+    {
+      "x": 2,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 12,
+      "atlas_y": 5
+    },
+    {
+      "x": 3,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 5
+    },
+    {
+      "x": 4,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 5
+    },
+    {
+      "x": 12,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 12,
+      "atlas_y": 5
+    },
+    {
+      "x": 13,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 13,
+      "atlas_y": 5
+    },
+    {
+      "x": 14,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 14,
+      "atlas_y": 5
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 0
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 3,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 4,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 1
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 1
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 1,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 2
+    },
+    {
+      "x": 2,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 2
+    },
+    {
+      "x": 3,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 2
+    },
+    {
+      "x": 16,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 9,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 10,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 11,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 12,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 1
+    },
+    {
+      "x": 16,
+      "y": 13,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 0,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 1,
+      "atlas_y": 2
+    },
+    {
+      "x": 1,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 5,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 0
+    },
+    {
+      "x": 16,
+      "y": 14,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 2
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 1
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 1
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 1
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 5,
+      "atlas_y": 1
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 1
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 1
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 1
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 5,
+      "atlas_y": 1
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 1
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 1
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 1
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 5,
+      "atlas_y": 1
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 1
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 1
+    },
+    {
+      "x": 15,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 5,
+      "atlas_y": 1
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 2
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 2
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 2
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 5,
+      "atlas_y": 2
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 2
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 2
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 2
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 5,
+      "atlas_y": 2
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 2
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 2
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 2
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 5,
+      "atlas_y": 2
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 3,
+      "atlas_y": 2
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 4,
+      "atlas_y": 2
+    },
+    {
+      "x": 15,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 5,
+      "atlas_y": 2
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 0
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 9,
+      "atlas_y": 8
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 0,
+      "atlas_y": 8
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 1,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 9,
+      "atlas_y": 5
+    },
+    {
+      "x": 3,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 2,
+      "y": 8,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 9,
+      "atlas_y": 6
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 15,
+      "y": 2,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 2,
+      "atlas_y": 0
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "src": "tilesets/shop_interior/InteriorTilesLITE.png",
+      "atlas_x": 6,
+      "atlas_y": 1
+    }
+  ],
+  "foliage": {
+    "trees": [],
+    "bushes": [],
+    "flowers": []
+  },
+  "chickens": [],
+  "spawns": {
+    "player": {
+      "grid_x": 8,
+      "grid_y": 13
+    },
+    "chests": []
+  },
+  "shop_poi": {
+    "exit_door": [
+      8,
+      14
+    ],
+    "player_spawn": [
+      8,
+      13
+    ],
+    "storage_point": [
+      2,
+      4
+    ],
+    "cashier_spot": [
+      11,
+      6
+    ],
+    "customer_queue": [
+      [
+        9,
+        7
+      ],
+      [
+        8,
+        8
+      ],
+      [
+        7,
+        9
+      ]
+    ],
+    "display_shelves": [
+      [
+        5,
+        10
+      ],
+      [
+        11,
+        10
+      ],
+      [
+        10,
+        4
+      ]
+    ],
+    "display_rack_slots": [
+      [
+        3,
+        9
+      ],
+      [
+        3,
+        10
+      ],
+      [
+        13,
+        9
+      ],
+      [
+        13,
+        10
+      ],
+      [
+        13,
+        4
+      ],
+      [
+        13,
+        5
+      ]
+    ]
+  }
+}

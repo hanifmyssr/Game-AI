@@ -1,0 +1,29 @@
+{
+  "group_id": "fb47d492-6d5f-4618-bf50-3d60f41ffe41",
+  "objects": [
+    {
+      "id": "769d1102-3055-43ad-8ede-ff4939929be0",
+      "name": "base",
+      "prompt": "Ancient Greek spear with worn bronze tip and marble shaft, mythological artifact",
+      "size": {
+        "width": 24,
+        "height": 24
+      },
+      "directions": 8,
+      "view": "low top-down",
+      "rotations": {
+        "south": "rotations/south.png",
+        "south-east": "rotations/south-east.png",
+        "east": "rotations/east.png",
+        "north-east": "rotations/north-east.png",
+        "north": "rotations/north.png",
+        "north-west": "rotations/north-west.png",
+        "west": "rotations/west.png",
+        "south-west": "rotations/south-west.png"
+      },
+      "animations": {}
+    }
+  ],
+  "export_version": "1.1",
+  "export_date": "2026-12-01T14:33:58.418704"
+}

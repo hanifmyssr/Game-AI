@@ -24,7 +24,7 @@ class AudioManager:
             # Fallback aman jika tidak ada audio device (misal headless test)
             self.enabled = False
 
-        self.sounds_dir = os.path.join(config.ASSET_DIR, "sounds")
+        self.sounds_dir = os.path.join(config.ASSET_DIR, "audio")
 
         # Channels terpisah agar langkah kaki dan SFX tidak saling menimpa
         self.footstep_channel = None

@@ -43,8 +43,18 @@ class TabSettings:
         )
 
         btn_w = self.rect.width - 24
+        self.btn_llm_mode = UIButton(
+            pygame.Rect(self.rect.x + 12, self.rect.y + 190, btn_w, 34),
+            "Mode LLM: OFFLINE FALLBACK",
+            fonts.get("sm") or pygame.font.Font(None, 15),
+            on_click=self._on_toggle_llm_mode,
+            bg_color=(244, 238, 224),
+            hover_color=(255, 250, 236),
+            active_color=(232, 220, 200),
+            border_color=config.COLOR_ACCENT_GOLD,
+        )
         self.btn_reset = UIButton(
-            pygame.Rect(self.rect.x + 12, self.rect.y + 208, btn_w, 38),
+            pygame.Rect(self.rect.x + 12, self.rect.y + 240, btn_w, 38),
             "Reset Status Peti Harta & Hero",
             fonts.get("sm") or pygame.font.Font(None, 16),
             on_click=self._on_reset_clicked,
@@ -71,6 +81,12 @@ class TabSettings:
         elif audio and hasattr(audio, "sfx_volume"):
             audio.sfx_volume = val
 
+    def _on_toggle_llm_mode(self) -> None:
+        pam = getattr(self.app, "persona_manager", None)
+        if pam and hasattr(pam, "llm"):
+            pam.llm.refresh_credentials()
+            pam.llm.toggle_mode()
+
     def _on_reset_clicked(self) -> None:
         if self.app is not None:
             self.app.manual_target_difficulty = None
@@ -94,6 +110,8 @@ class TabSettings:
         if self.slider_bgm.handle_event(event):
             return True
         if self.slider_sfx.handle_event(event):
+            return True
+        if self.btn_llm_mode.handle_event(event):
             return True
         if self.btn_reset.handle_event(event):
             return True
@@ -135,21 +153,32 @@ class TabSettings:
         self.slider_sfx.rect = pygame.Rect(cx + 12, cy + 96, card_w - 24, 38)
         self.slider_sfx.draw(surface)
 
-        # 2. KARTU RESET PERMAINAN
+        # 2. KARTU MODE LLM & RESET PERMAINAN
         cy += card_audio_h + 12
-        card_rst_h = 96
+        card_rst_h = 152
         draw_card(surface, pygame.Rect(cx, cy, card_w, card_rst_h), config.COLOR_CARD_BG,
                   border_color=config.COLOR_CARD_BORDER, border_radius=8)
 
-        lbl_rst = font_sm.render("Manajemen Sesi Game:", True, config.COLOR_TEXT_PRIMARY)
+        lbl_rst = font_sm.render("Engine LLM (M10) & Sesi Game:", True, config.COLOR_TEXT_PRIMARY)
         surface.blit(lbl_rst, (cx + 12, cy + 8))
 
-        self.btn_reset.rect = pygame.Rect(cx + 12, cy + 38, card_w - 24, 38)
+        pam = getattr(self.app, "persona_manager", None)
+        if pam and hasattr(pam, "llm"):
+            m = pam.llm.mode
+            has_k = pam.llm.has_api_key()
+            self.btn_llm_mode.text = f"Mode LLM: {m} ({'API Siap' if has_k else 'Tanpa Key'})"
+        self.btn_llm_mode.rect = pygame.Rect(cx + 12, cy + 34, card_w - 24, 34)
+        self.btn_llm_mode.draw(surface)
+
+        note = pam.llm.last_provider_note if (pam and hasattr(pam, "llm")) else "Offline Fallback"
+        surface.blit(font_tiny.render(note[:48], True, config.COLOR_TEXT_SECONDARY), (cx + 14, cy + 74))
+
+        self.btn_reset.rect = pygame.Rect(cx + 12, cy + 100, card_w - 24, 38)
         self.btn_reset.draw(surface)
 
         # 3. KARTU INFORMASI AKADEMIK
         cy += card_rst_h + 12
-        card_nfo_h = 175
+        card_nfo_h = 192
         draw_card(surface, pygame.Rect(cx, cy, card_w, card_nfo_h), config.COLOR_CARD_BG,
                   border_color=config.COLOR_CARD_BORDER, border_radius=8)
 
@@ -161,8 +190,8 @@ class TabSettings:
             "Kecerdasan Buatan (Ilmu Komputer UPI)",
             "Search (UCS/A*), Minimax & Alpha-Beta,",
             "CSP (C1-C8) & Local Search Optimizer,",
-            "Logic KB (TELL/ASK) & PDDL Planning,",
-            "Decision Uncertainty (Bayes & Expected Cost)",
+            "Logic KB, PDDL Planning & Uncertainty,",
+            "LLM Agent (Persona/RAG) & Multi-Agent Warung",
         ]
         iy = cy + 34
         for line in infos:

@@ -21,7 +21,7 @@ class ExplorationModeMixin:
 
     def _load_visual_effects(self):
         try:
-            biom_path = os.path.join(config.ASSET_DIR, "sprout", "Basic_Grass_Biom_things.png")
+            biom_path = os.path.join(config.ASSET_DIR, "tilesets", "sprout", "Basic_Grass_Biom_things.png")
             biom_sheet = pygame.image.load(biom_path).convert_alpha()
             # Tree canopy: kanopi hijau 2x1 di kolom 1..2, baris 0 (16, 0, 32, 16)
             self.foliage_tree_canopy = biom_sheet.subsurface((16, 0, 32, 16))
@@ -50,7 +50,7 @@ class ExplorationModeMixin:
             self.foliage_flower_yellow = None
 
         try:
-            grass_path = os.path.join(config.ASSET_DIR, "sprout", "Grass.png")
+            grass_path = os.path.join(config.ASSET_DIR, "tilesets", "sprout", "Grass.png")
             grass_sheet = pygame.image.load(grass_path).convert_alpha()
             self.foliage_grass_flower1 = grass_sheet.subsurface((112, 80, 16, 16))
             self.foliage_grass_flower2 = grass_sheet.subsurface((112, 96, 16, 16))
@@ -62,9 +62,9 @@ class ExplorationModeMixin:
 
         # Ayam / Chicken Animation Frames
         try:
-            ch_path = os.path.join(config.ASSET_DIR, "sprout", "Free Chicken Sprites.png")
+            ch_path = os.path.join(config.ASSET_DIR, "tilesets", "sprout", "Free Chicken Sprites.png")
             if not os.path.exists(ch_path):
-                ch_path = os.path.join(config.ASSET_DIR, "Sprout Lands - Sprites - Basic pack", "Sprout Lands - Sprites - Basic pack", "Characters", "Free Chicken Sprites.png")
+                ch_path = os.path.join(config.ASSET_DIR, "tilesets", "sprout_lands_pack", "Sprout Lands - Sprites - Basic pack", "Characters", "Free Chicken Sprites.png")
             ch_sheet = pygame.image.load(ch_path).convert_alpha()
             self.chicken_frames = [
                 ch_sheet.subsurface((0, 0, 16, 16)),    # 0: idle 1
@@ -80,7 +80,7 @@ class ExplorationModeMixin:
             self.chicken_frames = []
 
         try:
-            dust_path = os.path.join(config.ASSET_DIR, "sprout", "Dust_particles.png")
+            dust_path = os.path.join(config.ASSET_DIR, "tilesets", "sprout", "Dust_particles.png")
             dust_sheet = pygame.image.load(dust_path).convert_alpha()
             self.dust_frames = [dust_sheet.subsurface((i * 16, 0, 16, 16)) for i in range(4)]
         except Exception as e:
@@ -88,9 +88,9 @@ class ExplorationModeMixin:
 
         # Peti Harta (Chest _01.png)
         try:
-            chest_path = os.path.join(config.ASSET_DIR, "Shining Fields_free_v1.1", "Shining Fields_free_v1.1", "Sprites", "Objects", "Chest _01.png")
+            chest_path = os.path.join(config.ASSET_DIR, "tilesets", "shining_fields", "Shining Fields_free_v1.1", "Sprites", "Objects", "Chest _01.png")
             if not os.path.exists(chest_path):
-                chest_path = os.path.join(config.ASSET_DIR, "tubes", "Chest.png")
+                chest_path = os.path.join(config.ASSET_DIR, "tilesets", "tubes", "Chest.png")
             chest_sheet = pygame.image.load(chest_path).convert_alpha()
             self.chest_closed_surf = chest_sheet.subsurface((0, 0, 16, 16))
             self.chest_opened_surf = chest_sheet.subsurface((48, 0, 16, 16))
@@ -982,7 +982,7 @@ class ExplorationModeMixin:
             "item_dagger": "item_dagger.png",
         }
         for key, fn in item_files.items():
-            path = os.path.join(config.ASSET_DIR, "items", fn)
+            path = os.path.join(config.ASSET_DIR, "ui", "items", fn)
             if os.path.exists(path):
                 try:
                     img = pygame.image.load(path).convert_alpha()
@@ -1003,7 +1003,7 @@ class ExplorationModeMixin:
             "item_dagger": "item_dagger.png",
         }
         for key, fn in item_files.items():
-            path = os.path.join(config.ASSET_DIR, "items", fn)
+            path = os.path.join(config.ASSET_DIR, "ui", "items", fn)
             if os.path.exists(path):
                 try:
                     img = pygame.image.load(path).convert_alpha()
@@ -1026,7 +1026,7 @@ class ExplorationModeMixin:
             "boss": "battle_boss.png",
         }
         for key, fn in files.items():
-            path = os.path.join(config.ASSET_DIR, "battle_sprites", fn)
+            path = os.path.join(config.ASSET_DIR, "characters", "battle_sprites", fn)
             if os.path.exists(path):
                 try:
                     img = pygame.image.load(path).convert_alpha()
@@ -1468,12 +1468,29 @@ class ExplorationModeMixin:
             sx, sy = self.camera.world_to_screen(ch["x"], ch["y"] + hop)
             self.screen.blit(frame_surf, (int(sx), int(sy)))
 
-    def _draw_sprite(self, sprite, wx, wy, alpha: int = 255):
+    def _draw_sprite(self, sprite, wx, wy, alpha: int = 255, display_height: Optional[int] = None):
         sx, sy = self.camera.world_to_screen(wx, wy)
-        nw = max(1, int(round(sprite.get_width() * self.camera.zoom)))
-        nh = max(1, int(round(sprite.get_height() * self.camera.zoom)))
-        # Nearest-Neighbor scaling untuk sprite karakter (bebas burik & tajam)
-        scaled = pygame.transform.scale(sprite, (nw, nh))
+        cell_scale = float(getattr(self.map, "cell_size", 16)) / 16.0
+        if display_height is not None:
+            nh = max(1, int(round(display_height * cell_scale * self.camera.zoom)))
+            aspect = sprite.get_width() / float(max(1, sprite.get_height()))
+            nw = max(1, int(round(nh * aspect)))
+            cache = getattr(self, "_hd_sprite_cache", None)
+            if cache is None:
+                cache = {}
+                self._hd_sprite_cache = cache
+            ck = (id(sprite), nw, nh)
+            scaled = cache.get(ck)
+            if scaled is None:
+                if len(cache) > 512:
+                    cache.clear()
+                scaled = pygame.transform.smoothscale(sprite, (nw, nh))
+                cache[ck] = scaled
+        else:
+            nw = max(1, int(round(sprite.get_width() * cell_scale * self.camera.zoom)))
+            nh = max(1, int(round(sprite.get_height() * cell_scale * self.camera.zoom)))
+            # Nearest-Neighbor scaling untuk sprite pixel-art asli (bebas burik & tajam)
+            scaled = pygame.transform.scale(sprite, (nw, nh))
         if alpha < 255:
             scaled = scaled.copy()
             scaled.set_alpha(alpha)
@@ -1481,6 +1498,119 @@ class ExplorationModeMixin:
         tile_bottom_sy = sy + (self.map.cell_size * self.camera.zoom) / 2.0
         rect = scaled.get_rect(midbottom=(int(round(sx)), int(round(tile_bottom_sy))))
         self.screen.blit(scaled, rect)
+
+    def enter_shop(self):
+        """Berpindah ke map interior Warung Bolu saat menginjak pintu toko."""
+        if not getattr(self, "shop_map", None) or getattr(self, "active_map_id", "world") == "shop":
+            return False
+        self.world_player_grid = tuple(self.player.grid)
+        self.active_map_id = "shop"
+        self.events.suppress_world_npc_percepts = True
+        for wn in (getattr(self, "npc", None), getattr(self, "npc_kuro", None), getattr(self, "npc_shiro", None)):
+            if wn:
+                wn.chasing = False
+                wn.investigating = False
+                wn.speech_bubble = None
+                wn.speech_timer = 0.0
+                wn.moving = False
+        self.map = self.shop_map
+        self.map_w, self.map_h = self.map.map_px_size()
+        self.player.map = self.map
+        poi = getattr(self.map, "shop_poi", {})
+        spawn = tuple(poi.get("player_spawn", (8, 13)))
+        self.player.grid = self.map.get_valid_spawn_point(spawn)
+        self.player.px, self.player.py = self.map.world_to_px(self.player.grid)
+        self.player.frame_from = (self.player.px, self.player.py)
+        self.player.frame_to = (self.player.px, self.player.py)
+        self.player.moving = False
+        self.player.is_hidden = False
+        self.inspected_tile = None
+        self._shop_warp_lock = True
+        self.map_fade_alpha = 180.0
+        self._apply_viewport()
+        return True
+
+    def exit_shop(self):
+        """Kembali dari map interior Warung Bolu ke world map."""
+        if getattr(self, "active_map_id", "world") != "shop":
+            return False
+        self.active_map_id = "world"
+        self.events.suppress_world_npc_percepts = False
+        self.map = self.world_map
+        self.map_w, self.map_h = self.map.map_px_size()
+        self.player.map = self.map
+        door_cfg = getattr(self.map, "world_shop_door", {"trigger": [15, 43], "return": [15, 44]})
+        ret_pos = tuple(door_cfg.get("return", (15, 44)))
+        self.player.grid = self.map.get_valid_spawn_point(ret_pos)
+        self.player.px, self.player.py = self.map.world_to_px(self.player.grid)
+        self.player.frame_from = (self.player.px, self.player.py)
+        self.player.frame_to = (self.player.px, self.player.py)
+        self.player.moving = False
+        self.inspected_tile = None
+        self._shop_warp_lock = True
+        self.map_fade_alpha = 180.0
+        self._apply_viewport()
+        self.events.emit_player_moved(self.player.grid)
+        return True
+
+    def _check_shop_auto_warp(self):
+        """Mengecek apakah Bolu menginjak ubin pintu masuk/keluar Warung (Auto-Warp tanpa [E])."""
+        if not getattr(self, "shop_map", None) or self.player.moving:
+            return
+        pg = tuple(self.player.grid)
+        if getattr(self, "active_map_id", "world") == "world":
+            door_cfg = getattr(self.map, "world_shop_door", {"trigger": [15, 43], "return": [15, 44]})
+            trig = tuple(door_cfg.get("trigger", (15, 43)))
+            if pg == trig:
+                if not getattr(self, "_shop_warp_lock", False):
+                    self.enter_shop()
+            else:
+                self._shop_warp_lock = False
+        else:
+            poi = getattr(self.map, "shop_poi", {})
+            exit_door = tuple(poi.get("exit_door", (14, 14)))
+            if pg == exit_door:
+                if not getattr(self, "_shop_warp_lock", False):
+                    self.exit_shop()
+            else:
+                self._shop_warp_lock = False
+
+    def _draw_shop_door_markers(self):
+        """Menggambar penanda lembut di pintu Warung Bolu (world) atau pintu keluar (shop)."""
+        if not getattr(self, "shop_map", None):
+            return
+        font_tiny = self.fonts.get("tiny") or pygame.font.Font(None, 12)
+        ticks = pygame.time.get_ticks()
+        pulse = 0.5 + 0.5 * math.sin(ticks * 0.005)
+        if getattr(self, "active_map_id", "world") == "world":
+            door_cfg = getattr(self.map, "world_shop_door", {"trigger": [15, 43]})
+            pos = tuple(door_cfg.get("trigger", (15, 43)))
+            label = "Warung Bolu"
+        else:
+            poi = getattr(self.map, "shop_poi", {})
+            pos = tuple(poi.get("exit_door", (14, 14)))
+            label = "Keluar"
+        wx, wy = self.map.world_to_px(pos)
+        sx, sy = self.camera.world_to_screen(wx, wy)
+        sz = max(8, int(round(self.map.cell_size * self.camera.zoom)))
+        pad_r = pygame.Rect(int(sx - sz // 2), int(sy - sz // 2), sz, sz)
+        glow = pygame.Surface((sz, sz), SRCALPHA)
+        pygame.draw.rect(glow, (245, 195, 75, int(65 + pulse * 55)), glow.get_rect(), border_radius=4)
+        pygame.draw.rect(glow, (215, 145, 35, 190), glow.get_rect(), width=2, border_radius=4)
+        self.screen.blit(glow, pad_r.topleft)
+
+        dist = abs(self.player.grid[0] - pos[0]) + abs(self.player.grid[1] - pos[1])
+        if dist <= 5:
+            lbl_s = font_tiny.render(label, True, (90, 50, 12))
+            bw = lbl_s.get_width() + 12
+            bh = lbl_s.get_height() + 4
+            card = pygame.Surface((bw, bh), SRCALPHA)
+            pygame.draw.rect(card, (255, 250, 236, 230), card.get_rect(), border_radius=4)
+            pygame.draw.rect(card, (205, 145, 50), card.get_rect(), 1, border_radius=4)
+            bx = int(sx - bw // 2)
+            by = int(pad_r.top - bh - 4)
+            self.screen.blit(card, (bx, by))
+            self.screen.blit(lbl_s, (bx + 6, by + 2))
 
     def _draw_call_bubble(self):
         sx, sy = self.camera.world_to_screen(self.player.px, self.player.py)
@@ -1490,7 +1620,7 @@ class ExplorationModeMixin:
         w = surf.get_width() + pad_x * 2
         h = surf.get_height() + pad_y * 2
         rect = pygame.Rect(0, 0, w, h)
-        top_head_sy = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - (32 * self.camera.zoom)
+        top_head_sy = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - (32 * (self.map.cell_size / 16.0) * self.camera.zoom)
         rect.midbottom = (int(sx), int(top_head_sy - 4))
         pygame.draw.rect(self.screen, (255, 255, 255), rect, border_radius=4)
         pygame.draw.rect(self.screen, (30, 30, 40), rect, 1, border_radius=4)
@@ -1506,7 +1636,7 @@ class ExplorationModeMixin:
         w = surf.get_width() + pad_x * 2
         h = surf.get_height() + pad_y * 2
         badge_rect = pygame.Rect(0, 0, w, h)
-        top_head_sy = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - (32 * self.camera.zoom)
+        top_head_sy = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - (32 * (self.map.cell_size / 16.0) * self.camera.zoom)
         badge_rect.midbottom = (int(sx), int(top_head_sy - 4))
         bg_surf = pygame.Surface((w, h), SRCALPHA)
         pygame.draw.rect(bg_surf, (30, 90, 45, 215), bg_surf.get_rect(), border_radius=4)
@@ -1603,7 +1733,7 @@ class ExplorationModeMixin:
                 bw = surf.get_width() + pad_x * 2
                 bh = surf.get_height() + pad_y * 2
                 bx = int(sx - bw // 2)
-                top_head_sy = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - (32 * self.camera.zoom)
+                top_head_sy = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - (32 * (self.map.cell_size / 16.0) * self.camera.zoom)
                 by = int(top_head_sy - 6 - bh)
                 b_surf = pygame.Surface((bw, bh), SRCALPHA)
                 pygame.draw.rect(b_surf, (255, 253, 246, 235), b_surf.get_rect(), border_radius=5)
@@ -2136,6 +2266,37 @@ class ExplorationModeMixin:
             hidden_note = " (Tersembunyi di semak)" if getattr(self.player, "is_hidden", False) else ""
             info = ("PLAYER", f"Bolu (Hero){hidden_note}", "Karakter utama: gerakkan dengan WASD/Panah.", (55, 145, 90))
         else:
+            cand_hit = None
+            if getattr(self, "active_map_id", "world") == "world":
+                for ent in getattr(self, "world_shop_candidates", {}).values():
+                    if ent.visible and ent.grid == grid_pos:
+                        cand_hit = ent
+                        break
+            if cand_hit:
+                if hasattr(self, "persona_manager") and self.persona_manager:
+                    self.persona_manager.active_npc_id = cand_hit.npc_id
+                dist_c = abs(self.player.grid[0] - cand_hit.grid[0]) + abs(self.player.grid[1] - cand_hit.grid[1])
+                if dist_c <= 3:
+                    self.chat_target_npc_id = cand_hit.npc_id
+                    self.chat_input_active = True
+                    self.chat_input_text = ""
+                    self.inspected_tile = None
+                    return
+                info = ("KANDIDAT M10", f"{cand_hit.name} ({cand_hit.role_label})", "Dekati (<=2 ubin) lalu tekan [C] untuk mengobrol & merekrut.", (45, 125, 195))
+                self.inspected_tile = {"pos": grid_pos, "tiles": [grid_pos], "badge": info[0], "title": info[1], "detail": info[2], "color": info[3]}
+                return
+
+            cust_hit = None
+            if getattr(self, "active_map_id", "world") == "world":
+                for ent in getattr(self, "world_shop_customers", {}).values():
+                    if ent.visible and ent.grid == grid_pos:
+                        cust_hit = ent
+                        break
+            if cust_hit:
+                info = ("WARGA / PEMBELI", f"{cust_hit.name} ({cust_hit.role_label})", cust_hit.speech_bubble or "Calon pembeli Warung Bolu.", (42, 138, 76))
+                self.inspected_tile = {"pos": grid_pos, "tiles": [grid_pos], "badge": info[0], "title": info[1], "detail": info[2], "color": info[3]}
+                return
+
             npc_hit = next(
                 (n for n in (getattr(self, "npc", None), getattr(self, "npc_kuro", None), getattr(self, "npc_shiro", None)) if n and n.grid == grid_pos),
                 None,
@@ -2289,3 +2450,294 @@ class ExplorationModeMixin:
         self.screen.blit(b_surf, (card_r.x + pad_x, card_r.y + pad_y))
         self.screen.blit(t_surf, (card_r.x + pad_x + b_surf.get_width() + 6, card_r.y + pad_y - 2))
         self.screen.blit(d_surf, (card_r.x + pad_x, card_r.y + pad_y + 17))
+
+    # =========================================================================
+    # MATERI 10 & 11: KANDIDAT WARGA, BUBBLE CHAT LLM & INTERIOR WARUNG
+    # =========================================================================
+
+    def _spawn_world_shop_candidates(self) -> None:
+        from ..world.shop_npc_entity import ShopNPCEntity
+
+        self.world_shop_candidates = {}
+        self.world_shop_customers = {}
+        pam = getattr(self, "persona_manager", None)
+        if not pam:
+            return
+        door_cfg = getattr(self.world_map, "world_shop_door", {"trigger": [15, 43]})
+        door_trig = tuple(door_cfg.get("trigger", (15, 43)))
+
+        for nid, prof in pam.profiles.items():
+            spawn = tuple(prof.get("spawn_world", (19, 43)))
+            ent = ShopNPCEntity(
+                npc_id=nid,
+                name=prof["name"],
+                role_label=prof.get("title", "Warga"),
+                map_data=self.world_map,
+                spawn_grid=spawn,
+                sprite_rel_dir=prof["sprite_dir"],
+                kind="CANDIDATE",
+                wander_enabled=True,
+                wander_radius=10,
+                roam_anywhere=True,
+            )
+            ent.set_speech(prof.get("greeting", "Halo!"), 9999.0)
+            self.world_shop_candidates[nid] = ent
+
+        for cprof in getattr(pam, "customer_profiles", []):
+            cid = cprof["id"]
+            cspawn = tuple(cprof.get("spawn_world", (26, 44)))
+            cent = ShopNPCEntity(
+                npc_id=cid,
+                name=cprof["name"],
+                role_label=cprof.get("title", "Pembeli"),
+                map_data=self.world_map,
+                spawn_grid=cspawn,
+                sprite_rel_dir=cprof["sprite_dir"],
+                kind="CUSTOMER",
+                wander_enabled=True,
+                wander_radius=12,
+                roam_anywhere=True,
+                shop_door_target=door_trig,
+                visit_shop_chance=0.40,
+            )
+            cent.set_speech(cprof.get("world_chatter", "Sedang melihat-lihat barang Warung Bolu!"), 9999.0)
+            self.world_shop_customers[cid] = cent
+
+        # Arahkan 1 warga selatan (cleric) langsung berjalan ke Warung Bolu agar langsung terlihat hidup
+        cleric_ent = self.world_shop_customers.get("cleric")
+        if cleric_ent and cleric_ent.set_target_grid(door_trig):
+            cleric_ent.heading_to_shop = True
+            cleric_ent.set_speech("Mampir ke Warung Bolu ah!", 8.0)
+
+    def on_npc_recruited(self, npc_id: str, contract: Dict[str, Any]) -> None:
+        cand = getattr(self, "world_shop_candidates", {}).get(npc_id)
+        if cand:
+            cand.visible = False
+        if hasattr(self, "shop_mas") and self.shop_mas:
+            self.shop_mas.spawn_staff(contract["role"], contract)
+        if hasattr(self, "overlay") and hasattr(self.overlay, "nav_rail"):
+            self.overlay.nav_rail.set_badge(7, active=True, color=(42, 138, 76))
+            self.overlay.nav_rail.set_badge(8, active=True, color=(42, 138, 76))
+        self.ai_ticker_info = {
+            "title": f"[M10 REKRUTMEN] {contract['name']} bergabung sebagai {contract['role']}!",
+            "detail": f"Komisi kontrak {int(round(contract['commission']*100))}% aktif. Pegawai siap bertugas di Warung Bolu.",
+            "timer": 4.5,
+        }
+        if getattr(self, "chat_target_npc_id", None) == npc_id:
+            self.chat_input_active = False
+            self.chat_input_text = ""
+
+    def _try_open_nearby_candidate_chat(self) -> None:
+        best_id = None
+        best_dist = 999
+        for nid, ent in getattr(self, "world_shop_candidates", {}).items():
+            if not ent.visible:
+                continue
+            d = max(abs(self.player.grid[0] - ent.grid[0]), abs(self.player.grid[1] - ent.grid[1]))
+            if d <= 2 and d < best_dist:
+                best_dist = d
+                best_id = nid
+        if best_id:
+            if hasattr(self, "persona_manager") and self.persona_manager:
+                self.persona_manager.active_npc_id = best_id
+            self.chat_target_npc_id = best_id
+            self.chat_input_active = True
+            self.chat_input_text = ""
+        else:
+            self.ai_ticker_info = {
+                "title": "[M10 CHAT] Dekati salah satu Warga Kandidat di Desa Selatan lalu tekan [C]!",
+                "detail": "Temui Bram, Sari, Timo, atau Raka di area selatan dekat Warung Bolu.",
+                "timer": 3.0,
+            }
+
+    def _submit_chat_message(self, text: str) -> None:
+        txt = str(text or "").strip()
+        if not txt or not getattr(self, "chat_target_npc_id", None):
+            return
+        pam = getattr(self, "persona_manager", None)
+        if not pam:
+            return
+        if getattr(pam.llm, "pending_count", 0) > 0:
+            return
+        self.chat_input_text = ""
+        trace = pam.send_player_message(self.chat_target_npc_id, txt, sync=(pam.llm.mode == "OFFLINE"))
+        if trace:
+            self._apply_llm_trace_feedback(trace)
+
+    def _apply_llm_trace_feedback(self, trace: Dict[str, Any]) -> None:
+        nid = trace.get("npc_id")
+        reply = trace.get("llm_json", {}).get("reply", "")
+        cand = getattr(self, "world_shop_candidates", {}).get(nid)
+        if cand and reply:
+            cand.set_speech(reply, 9999.0)
+        if hasattr(self, "overlay") and hasattr(self.overlay, "nav_rail"):
+            self.overlay.nav_rail.set_badge(7, active=True, color=config.COLOR_ACCENT_BLUE)
+
+    def _get_viewport_rect(self) -> pygame.Rect:
+        sw, sh = self.screen.get_size()
+        left_w = int(getattr(self.camera, "left_panel_w", config.NAV_RAIL_WIDTH))
+        return pygame.Rect(left_w + 8, 8, max(200, sw - left_w - 16), max(200, sh - 16))
+
+    def _draw_world_candidates_and_bubbles(self) -> None:
+        cands = getattr(self, "world_shop_candidates", {})
+        pam = getattr(self, "persona_manager", None)
+        chat_ui = getattr(self, "shop_chat_ui", None)
+        if not cands or not chat_ui:
+            return
+
+        vp = self._get_viewport_rect()
+        cell_scale = float(getattr(self.map, "cell_size", 16)) / 16.0
+        head_offset = 32.0 * cell_scale * self.camera.zoom
+
+        custs = getattr(self, "world_shop_customers", {})
+
+        # Gambar sprite seluruh kandidat & warga pembeli di world map (HD direct scaling)
+        for ent in cands.values():
+            if ent.visible:
+                self._draw_sprite(ent.sprite.current_image, ent.px, ent.py, display_height=ent.sprite.display_height)
+        for ent in custs.values():
+            if ent.visible:
+                self._draw_sprite(ent.sprite.current_image, ent.px, ent.py, display_height=ent.sprite.display_height)
+
+        # Gambar bubble chat untuk kandidat/warga yang dekat dengan Bolu (<= 4 ubin)
+        placed_bubbles = []
+        for nid, ent in cands.items():
+            if not ent.visible:
+                continue
+            d = max(abs(self.player.grid[0] - ent.grid[0]), abs(self.player.grid[1] - ent.grid[1]))
+            is_target = getattr(self, "chat_input_active", False) and getattr(self, "chat_target_npc_id", None) == nid
+            if d <= 4 or is_target:
+                sx, sy = self.camera.world_to_screen(ent.px, ent.py)
+                head_y = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - head_offset
+                st = pam.states.get(nid, {}) if pam else {}
+                busy = bool(is_target and pam and getattr(pam.llm, "pending_count", 0) > 0)
+                text = st.get("last_reply", ent.speech_bubble) if pam else ent.speech_bubble
+                chat_ui.draw_npc_bubble(
+                    self.screen,
+                    sx,
+                    head_y,
+                    ent.name,
+                    ent.role_label,
+                    text,
+                    self.fonts,
+                    vp,
+                    trust=int(st.get("trust", 0)),
+                    trust_threshold=int(st.get("trust_threshold", 80)),
+                    is_thinking=busy,
+                    hint_c=(d <= 2 and not getattr(self, "chat_input_active", False)),
+                    placed_rects=placed_bubbles,
+                )
+
+        if not getattr(self, "chat_input_active", False):
+            for ent in custs.values():
+                if not ent.visible or not ent.speech_bubble:
+                    continue
+                d = max(abs(self.player.grid[0] - ent.grid[0]), abs(self.player.grid[1] - ent.grid[1]))
+                if d <= 3:
+                    sx, sy = self.camera.world_to_screen(ent.px, ent.py)
+                    head_y = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - head_offset
+                    chat_ui.draw_npc_bubble(
+                        self.screen,
+                        sx,
+                        head_y,
+                        ent.name,
+                        ent.role_label,
+                        ent.speech_bubble,
+                        self.fonts,
+                        vp,
+                        trust=None,
+                        placed_rects=placed_bubbles,
+                    )
+
+    def _get_shop_icon_surface(self, rel_path: str, size_px: int) -> Optional[pygame.Surface]:
+        key = f"{rel_path}:{size_px}"
+        cache = getattr(self, "_shop_icon_cache", {})
+        if key in cache:
+            return cache[key]
+        full = os.path.join(config.ASSET_DIR, rel_path.replace("/", os.sep))
+        if not os.path.exists(full):
+            return None
+        try:
+            raw = pygame.image.load(full)
+            if pygame.display.get_surface() is not None:
+                raw = raw.convert_alpha()
+            surf = pygame.transform.smoothscale(raw, (max(8, size_px), max(8, size_px)))
+            cache[key] = surf
+            return surf
+        except Exception:
+            return None
+
+    def _draw_shop_interior_items_and_npcs(self) -> None:
+        econ = getattr(self, "shop_economy", None)
+        mas = getattr(self, "shop_mas", None)
+        chat_ui = getattr(self, "shop_chat_ui", None)
+        poi = getattr(self.map, "shop_poi", {})
+        cell_scale = float(getattr(self.map, "cell_size", 32)) / 16.0
+        vp = self._get_viewport_rect()
+
+        # 1. Gambar visual barang dagangan di rak etalase toko
+        if econ:
+            rack_coords = [tuple(p) for p in poi.get("display_rack_slots", [(3, 9), (3, 10), (13, 9), (13, 10), (13, 4), (13, 5)])]
+            icon_sz = max(16, int(round(22 * self.camera.zoom)))
+            slot_i = 0
+            for iid, cnt in econ.display_stock.items():
+                info = econ.get_item_info(iid)
+                if not info or cnt <= 0:
+                    continue
+                for _ in range(cnt):
+                    if slot_i >= len(rack_coords):
+                        break
+                    gx, gy = rack_coords[slot_i]
+                    wx, wy = self.map.world_to_px((gx, gy))
+                    sx, sy = self.camera.world_to_screen(wx, wy)
+                    ic = self._get_shop_icon_surface(info["icon_path"], icon_sz)
+                    if ic:
+                        self.screen.blit(ic, ic.get_rect(center=(int(sx), int(sy))))
+                    slot_i += 1
+
+        # 2. Gambar Kasir, Tukang Stok & Pelanggan + status bubble
+        if mas:
+            entities = mas.get_render_entities()
+            for ent in entities:
+                self._draw_sprite(ent.sprite.current_image, ent.px, ent.py, display_height=ent.sprite.display_height)
+            if chat_ui:
+                head_offset = 32.0 * cell_scale * self.camera.zoom
+                placed_bubbles = []
+                for ent in entities:
+                    if ent.speech_bubble:
+                        sx, sy = self.camera.world_to_screen(ent.px, ent.py)
+                        head_y = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - head_offset
+                        chat_ui.draw_npc_bubble(
+                            self.screen,
+                            sx,
+                            head_y,
+                            ent.name,
+                            ent.role_label,
+                            ent.speech_bubble,
+                            self.fonts,
+                            vp,
+                            trust=None,
+                            placed_rects=placed_bubbles,
+                        )
+
+    def _draw_active_chat_bar(self) -> None:
+        nid = getattr(self, "chat_target_npc_id", None)
+        pam = getattr(self, "persona_manager", None)
+        chat_ui = getattr(self, "shop_chat_ui", None)
+        if not nid or not pam or not chat_ui:
+            return
+        prof = pam.profiles.get(nid, {})
+        st = pam.states.get(nid, {})
+        vp = self._get_viewport_rect()
+        busy = getattr(pam.llm, "pending_count", 0) > 0
+        chat_ui.draw_chat_bar(
+            self.screen,
+            vp,
+            prof.get("name", nid),
+            prof.get("title", "Warga"),
+            int(st.get("trust", 0)),
+            int(st.get("trust_threshold", 80)),
+            getattr(self, "chat_input_text", ""),
+            busy,
+            self.fonts,
+        )

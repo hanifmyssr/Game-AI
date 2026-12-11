@@ -31,6 +31,9 @@ from .planning.task_executor import TaskExecutor
 from .ui.logic_overlay import LogicOverlay
 from .ui.planning_overlay import PlanningOverlay
 from .ui.guide_modal import GuideModal
+from .ui.shop_chat_ui import ShopChatBarUI
+from .agents import ShopEconomy, PersonaAgentManager, ShopMultiAgentCoordinator
+from .world.shop_npc_entity import ShopNPCEntity
 from .modes import ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin
 
 MOUSEWHEEL = getattr(pygame, "MOUSEWHEEL", 1027)
@@ -72,8 +75,10 @@ K_LEFT = getattr(pygame, "K_LEFT", 1073741904)
 K_RIGHT = getattr(pygame, "K_RIGHT", 1073741903)
 K_SPACE = getattr(pygame, "K_SPACE", 32)
 K_b = getattr(pygame, "K_b", 98)
+K_c = getattr(pygame, "K_c", 99)
 K_t = getattr(pygame, "K_t", 116)
 K_v = getattr(pygame, "K_v", 118)
+K_BACKSPACE = getattr(pygame, "K_BACKSPACE", 8)
 
 
 class Camera:
@@ -117,14 +122,20 @@ class Camera:
         usable_w_dock = max(100.0, win_w - dock_w)
         self.fit_zoom = min(usable_w_dock / map_w, win_h / map_h) * (1.0 - margin)
 
-        # Hitung zoom kamera standar petualang (2.8x sesuai plan_ui.md)
-        # Menampilkan pemandangan padang rumput & sungai yang nyaman dan proporsional
-        min_overflow_zoom_x = (usable_w_dock + 64.0) / map_w
-        min_overflow_zoom_y = (win_h + 64.0) / map_h
-        self.min_overflow_zoom = max(min_overflow_zoom_x, min_overflow_zoom_y)
+        # Hitung zoom kamera standar petualang (2.8x untuk tile 16px, proporsional untuk interior 32px)
+        cell_sz = 16.0
+        if self._app_ref and getattr(self._app_ref, "map", None):
+            cell_sz = float(getattr(self._app_ref.map, "cell_size", 16))
+        is_interior = bool(self._app_ref and getattr(self._app_ref, "active_map_id", "world") == "shop")
 
-        # Default zoom: 2.8x (pada 1280x800) dan menyesuaikan proporsional pada resolusi tinggi/fullscreen
-        self.base_zoom = max(2.8, self.min_overflow_zoom)
+        if is_interior:
+            self.min_overflow_zoom = max(0.8, self.fit_zoom)
+            self.base_zoom = max(self.fit_zoom, 2.8 * (16.0 / max(16.0, cell_sz)))
+        else:
+            min_overflow_zoom_x = (usable_w_dock + 64.0) / map_w
+            min_overflow_zoom_y = (win_h + 64.0) / map_h
+            self.min_overflow_zoom = max(min_overflow_zoom_x, min_overflow_zoom_y)
+            self.base_zoom = max(2.8, self.min_overflow_zoom)
         self.zoom = self.base_zoom
         self._center_map()
 
@@ -221,7 +232,13 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
 
         self.fonts = self._build_fonts()
 
-        self.map = MapData()
+        self.world_map = MapData()
+        self.shop_map = MapData(config.SHOP_MAP_FILE) if os.path.exists(config.SHOP_MAP_FILE) else None
+        self.active_map_id = "world"
+        self.map = self.world_map
+        self.world_player_grid = None
+        self._shop_warp_lock = False
+        self.map_fade_alpha = 0.0
         self.events = GameManager()
 
         # Sistem Pertarungan Turn-Based (Minimax AI)
@@ -320,6 +337,26 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self.search_focus_mode = "AUTO"
         self._last_focused_npc_id = None
         self.events.get_focused_npc = self.get_focused_search_npc
+        if self.active_map_id != "world":
+            self.active_map_id = "world"
+            self.map = self.world_map
+            self.map_w, self.map_h = self.map.map_px_size()
+            if hasattr(self, "player") and self.player:
+                self.player.map = self.map
+            self._apply_viewport()
+        if hasattr(self, "shop_economy") and self.shop_economy:
+            self.shop_economy.reset()
+        if hasattr(self, "persona_manager") and self.persona_manager:
+            self.persona_manager.reset()
+        if hasattr(self, "shop_mas") and self.shop_mas:
+            self.shop_mas.reset()
+        self._spawn_world_shop_candidates()
+        self.chat_input_active = False
+        self.chat_input_text = ""
+        self.chat_target_npc_id = None
+        self.duel_wins = 0
+        self._shop_warp_lock = False
+        self.map_fade_alpha = 0.0
         self.refresh_search_focus(force=True)
 
         # Audio Manager & BGM (Musik Latar)
@@ -423,6 +460,20 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self.ai_ticker_info = None
         self.is_boss_battle = False
         self._tower_prompted = False
+        self.duel_wins = 0
+
+        # Modul Materi 10 & 11: Warung Senjata & Artefak Bolu
+        self.shop_economy = ShopEconomy()
+        self.persona_manager = PersonaAgentManager(self)
+        self.shop_mas = ShopMultiAgentCoordinator(self)
+        self.world_shop_candidates: Dict[str, ShopNPCEntity] = {}
+        self.world_shop_customers: Dict[str, ShopNPCEntity] = {}
+        self._spawn_world_shop_candidates()
+        self.shop_chat_ui = ShopChatBarUI()
+        self.chat_input_active = False
+        self.chat_input_text = ""
+        self.chat_target_npc_id: Optional[str] = None
+        self._shop_icon_cache: Dict[str, pygame.Surface] = {}
 
         # Rencana awal problem patroli dunia
         s0_init, goal_init, actions_init = create_world_patrol_problem("A")
@@ -510,6 +561,26 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self.is_boss_battle = False
         self._tower_prompted = False
         self.demo_paused = False
+        if self.active_map_id != "world":
+            self.active_map_id = "world"
+            self.map = self.world_map
+            self.map_w, self.map_h = self.map.map_px_size()
+            if hasattr(self, "player") and self.player:
+                self.player.map = self.map
+            self._apply_viewport()
+        if hasattr(self, "shop_economy") and self.shop_economy:
+            self.shop_economy.reset()
+        if hasattr(self, "persona_manager") and self.persona_manager:
+            self.persona_manager.reset()
+        if hasattr(self, "shop_mas") and self.shop_mas:
+            self.shop_mas.reset()
+        self._spawn_world_shop_candidates()
+        self.chat_input_active = False
+        self.chat_input_text = ""
+        self.chat_target_npc_id = None
+        self.duel_wins = 0
+        self._shop_warp_lock = False
+        self.map_fade_alpha = 0.0
         self.refresh_search_focus(force=True)
 
     def _is_world_paused(self) -> bool:
@@ -699,16 +770,68 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             if self.ai_ticker_info["timer"] <= 0:
                 self.ai_ticker_info = None
 
+        if getattr(self, "map_fade_alpha", 0.0) > 0.0:
+            self.map_fade_alpha = max(0.0, self.map_fade_alpha - dt * 1100.0)
+
+        if hasattr(self, "persona_manager") and self.persona_manager:
+            for trace in self.persona_manager.poll_async_replies():
+                self._apply_llm_trace_feedback(trace)
+
         if self.game_mode == "EXPLORATION":
             world_paused = self._is_world_paused()
+            in_shop = (getattr(self, "active_map_id", "world") == "shop")
             if not world_paused:
                 self.player.update(dt)
-                self.npc.update(dt)
-                self.npc_kuro.update(dt)
-                self.npc_shiro.update(dt)
-                if not self.player.moving and not self.gacha_active and not self.gacha_showcase:
+                if in_shop:
+                    if hasattr(self, "shop_mas") and self.shop_mas:
+                        self.shop_mas.update_in_shop(dt)
+                    door_trig = tuple(getattr(self.world_map, "world_shop_door", {}).get("trigger", (15, 43)))
+                    for ent in getattr(self, "world_shop_customers", {}).values():
+                        if ent.visible:
+                            ent.paused_for_chat = False
+                            ent.update(dt)
+                            if not ent.moving and tuple(ent.grid) == door_trig and ent.shop_reentry_cooldown <= 0.0:
+                                mas = getattr(self, "shop_mas", None)
+                                if mas and mas.customer_enter_from_world(ent.npc_id):
+                                    ent.visible = False
+                                    ent.in_shop = True
+                                    ent.heading_to_shop = False
+                                    ent.path = []
+                else:
+                    self.npc.update(dt)
+                    self.npc_kuro.update(dt)
+                    self.npc_shiro.update(dt)
+                    for ent in getattr(self, "world_shop_candidates", {}).values():
+                        if ent.visible:
+                            near_p = max(abs(self.player.grid[0] - ent.grid[0]), abs(self.player.grid[1] - ent.grid[1])) <= 2
+                            is_chat = getattr(self, "chat_input_active", False) and getattr(self, "chat_target_npc_id", None) == ent.npc_id
+                            ent.paused_for_chat = near_p or is_chat
+                            ent.update(dt)
+                    door_trig = tuple(getattr(self.world_map, "world_shop_door", {}).get("trigger", (15, 43)))
+                    for ent in getattr(self, "world_shop_customers", {}).values():
+                        if ent.visible:
+                            # Pembeli tidak berhenti dekat Bolu agar tetap bisa melangkah masuk ke pintu toko
+                            ent.paused_for_chat = False
+                            ent.update(dt)
+                            if not ent.moving and tuple(ent.grid) == door_trig and ent.shop_reentry_cooldown <= 0.0:
+                                mas = getattr(self, "shop_mas", None)
+                                if mas and mas.customer_enter_from_world(ent.npc_id):
+                                    ent.visible = False
+                                    ent.in_shop = True
+                                    ent.heading_to_shop = False
+                                    ent.path = []
+                                elif ent.heading_to_shop:
+                                    # Toko penuh; mundur 1 langkah ke luar pintu dan lanjut berkeliling
+                                    ent.heading_to_shop = False
+                                    ent.set_target_grid(tuple(getattr(self.world_map, "world_shop_door", {}).get("return", (15, 44))))
+                    if hasattr(self, "shop_mas") and self.shop_mas:
+                        self.shop_mas.tick_background(dt)
+                if not self.player.moving and not self.gacha_active and not self.gacha_showcase and not getattr(self, "chat_input_active", False):
                     self._process_continuous_player_movement()
-            self.refresh_search_focus()
+                if hasattr(self, "_check_shop_auto_warp"):
+                    self._check_shop_auto_warp()
+            if not in_shop:
+                self.refresh_search_focus()
 
             # Animasi Gacha / Loot Peti
             if self.gacha_active:
@@ -735,44 +858,45 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                 if hasattr(self, "scaled_maps") and self.scaled_maps:
                     self.scaled_map = self.scaled_maps[self.water_frame % len(self.scaled_maps)]
 
-            # Animasi angin, ayam & partikel kilau padang rumput
+            # Animasi angin, ayam & partikel kilau padang rumput (khusus world map)
             self.wind_timer += dt
-            if not world_paused:
-                self.chicken_timer += dt
-                self._update_chickens(dt)
+            if not in_shop:
+                if not world_paused:
+                    self.chicken_timer += dt
+                    self._update_chickens(dt)
 
-            # Efek suara denting prompt [E] Buka Peti saat pemain mendekat ke peti tertutup
-            near_unopened_chest = False
-            for ch in self.chests:
-                if not ch.get("opened", False):
-                    dx = abs(self.player.grid[0] - ch["pos"][0])
-                    dy = abs(self.player.grid[1] - ch["pos"][1])
-                    if max(dx, dy) <= 1:
-                        near_unopened_chest = True
-                        break
+                # Efek suara denting prompt [E] Buka Peti saat pemain mendekat ke peti tertutup
+                near_unopened_chest = False
+                for ch in self.chests:
+                    if not ch.get("opened", False):
+                        dx = abs(self.player.grid[0] - ch["pos"][0])
+                        dy = abs(self.player.grid[1] - ch["pos"][1])
+                        if max(dx, dy) <= 1:
+                            near_unopened_chest = True
+                            break
 
-            if near_unopened_chest and not getattr(self, "was_near_chest", False):
-                self.audio.play_chest_prompt()
+                if near_unopened_chest and not getattr(self, "was_near_chest", False):
+                    self.audio.play_chest_prompt()
 
-            self.was_near_chest = near_unopened_chest
-            self.sparkle_spawn_timer += dt
-            if self.sparkle_spawn_timer >= 0.35 and len(self.sparkles) < 18:
-                self.sparkle_spawn_timer = 0.0
-                import random
-                gx = random.randint(2, self.map.width - 3)
-                gy = random.randint(3, self.map.height - 3)
-                if self.map.is_walkable((gx, gy)) and not self.map.is_dirt_road((gx, gy)):
-                    self.sparkles.append({
-                        "wx": gx * 16 + 8,
-                        "wy": gy * 16 + 8,
-                        "t": 0.0,
-                        "max_t": random.uniform(1.2, 2.2),
-                        "size": random.choice([3, 4, 5]),
-                    })
-            for sp in self.sparkles[:]:
-                sp["t"] += dt
-                if sp["t"] >= sp["max_t"]:
-                    self.sparkles.remove(sp)
+                self.was_near_chest = near_unopened_chest
+                self.sparkle_spawn_timer += dt
+                if self.sparkle_spawn_timer >= 0.35 and len(self.sparkles) < 18:
+                    self.sparkle_spawn_timer = 0.0
+                    import random
+                    gx = random.randint(2, self.map.width - 3)
+                    gy = random.randint(3, self.map.height - 3)
+                    if self.map.is_walkable((gx, gy)) and not self.map.is_dirt_road((gx, gy)):
+                        self.sparkles.append({
+                            "wx": gx * 16 + 8,
+                            "wy": gy * 16 + 8,
+                            "t": 0.0,
+                            "max_t": random.uniform(1.2, 2.2),
+                            "size": random.choice([3, 4, 5]),
+                        })
+                for sp in self.sparkles[:]:
+                    sp["t"] += dt
+                    if sp["t"] >= sp["max_t"]:
+                        self.sparkles.remove(sp)
 
             # Debu langkah kaki pemain (Footstep Dust)
             if self.player.moving:
@@ -804,9 +928,10 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             camera_target = (self.player.px, self.player.py)
             self.camera.follow(camera_target, smooth=True, dt=dt)
             self._last_camera_target = camera_target
-            self._update_bridge_uncertainty(dt)
+            if not in_shop:
+                self._update_bridge_uncertainty(dt)
 
-            if not world_paused:
+            if not world_paused and not in_shop:
                 # Cek jika pemain tiba di ubin portal Menara Kuno (Abandoned Tower)
                 portal_pos = getattr(self.map, "boss_portal", {"x": 38, "y": 5})
                 pt_x, pt_y = portal_pos.get("x", 38), portal_pos.get("y", 5)
@@ -1119,6 +1244,18 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                     if getattr(self, "btn_guide_pill", None) and self.btn_guide_pill.collidepoint(pos):
                         self.guide_modal.toggle()
                         return
+                    if getattr(self, "chat_input_active", False) and hasattr(self, "shop_chat_ui"):
+                        act = self.shop_chat_ui.handle_click(pos)
+                        if act:
+                            cmd, payload = act
+                            if cmd == "CHIP":
+                                self._submit_chat_message(payload)
+                            elif cmd == "SEND":
+                                self._submit_chat_message(self.chat_input_text)
+                            elif cmd == "CLOSE":
+                                self.chat_input_active = False
+                                self.chat_input_text = ""
+                            return
                     if not self.overlay.handle_event(event) and event.button == 1:
                         self._handle_map_inspect_click(pos)
             elif event.type in (MOUSEBUTTONUP, MOUSEMOTION):
@@ -1133,6 +1270,22 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                 self._handle_key(event.key, event=event)
 
     def _handle_key(self, key, event=None):
+        if getattr(self, "chat_input_active", False):
+            if key == K_ESCAPE:
+                self.chat_input_active = False
+                self.chat_input_text = ""
+                return
+            if key in (K_RETURN, K_KP_ENTER):
+                self._submit_chat_message(self.chat_input_text)
+                return
+            if key == K_BACKSPACE:
+                self.chat_input_text = self.chat_input_text[:-1]
+                return
+            uni = getattr(event, "unicode", "") if event is not None else ""
+            if uni and uni.isprintable() and len(self.chat_input_text) < 200:
+                self.chat_input_text += uni
+            return
+
         if key == K_F11:
             self.toggle_fullscreen()
             return
@@ -1358,8 +1511,10 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             }
             if key in mapping:
                 self.player.try_move(mapping[key])
-            elif key == K_SPACE:
+            elif key == K_SPACE and getattr(self, "active_map_id", "world") == "world":
                 self._trigger_whistle()
+            elif key == K_c and getattr(self, "active_map_id", "world") == "world" and not modal_open:
+                self._try_open_nearby_candidate_chat()
             elif key == K_b:
                 # Tombol pintas untuk masuk fase Pre-Battle
                 self.enter_pre_battle()
@@ -1368,7 +1523,9 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         cur_size = self.screen.get_size()
         if cur_size != getattr(self, "_last_screen_size", None):
             self._on_window_resized(cur_size[0], cur_size[1])
-        self.screen.fill((118, 186, 178) if self.game_mode == "EXPLORATION" else config.BG_COLOR)
+        in_shop_mode = (self.game_mode == "EXPLORATION" and getattr(self, "active_map_id", "world") == "shop")
+        bg_fill = (36, 26, 20) if in_shop_mode else ((118, 186, 178) if self.game_mode == "EXPLORATION" else config.BG_COLOR)
+        self.screen.fill(bg_fill)
 
         # 1. Gambar peta di sisi kanan (khusus mode eksplorasi)
         assert self.scaled_map is not None
@@ -1376,33 +1533,58 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             self.screen.blit(self.scaled_map, (int(self.camera.offset_x), int(self.camera.offset_y)))
 
         if self.game_mode == "EXPLORATION":
-            self.overlay.draw_world(self.screen, self.camera, self.map, self.npc, self.player)
-            self._draw_sparkles()
-            self._draw_dust_particles()
-            self._draw_swaying_ground_foliage()
-            self._draw_chests()
-            self._draw_tower_portal()
-            self._draw_whistle_waves()
-            self._draw_chickens()
-            player_alpha = 150 if getattr(self.player, "is_hidden", False) else 255
+            in_shop = (getattr(self, "active_map_id", "world") == "shop")
+            if not in_shop:
+                self.overlay.draw_world(self.screen, self.camera, self.map, self.npc, self.player)
+                self._draw_sparkles()
+                self._draw_dust_particles()
+                self._draw_swaying_ground_foliage()
+                self._draw_chests()
+                self._draw_tower_portal()
+                self._draw_whistle_waves()
+                self._draw_chickens()
+            else:
+                self._draw_dust_particles()
+
+            if hasattr(self, "_draw_shop_door_markers"):
+                self._draw_shop_door_markers()
+
+            player_alpha = 150 if (not in_shop and getattr(self.player, "is_hidden", False)) else 255
             self._draw_sprite(self.player.sprite.current_image, self.player.px, self.player.py, alpha=player_alpha)
-            if getattr(self.player, "is_hidden", False):
-                self._draw_stealth_badge()
-            self._draw_sprite(self.npc.sprite.current_image, self.npc.px, self.npc.py)
-            self._draw_sprite(self.npc_kuro.sprite.current_image, self.npc_kuro.px, self.npc_kuro.py)
-            self._draw_sprite(self.npc_shiro.sprite.current_image, self.npc_shiro.px, self.npc_shiro.py)
-            self._draw_npc_speech_bubbles()
-            self._draw_swaying_tree_canopies()
-            self._draw_bridge_uncertainty_overlay()
+            if not in_shop:
+                if getattr(self.player, "is_hidden", False):
+                    self._draw_stealth_badge()
+                self._draw_sprite(self.npc.sprite.current_image, self.npc.px, self.npc.py)
+                self._draw_sprite(self.npc_kuro.sprite.current_image, self.npc_kuro.px, self.npc_kuro.py)
+                self._draw_sprite(self.npc_shiro.sprite.current_image, self.npc_shiro.px, self.npc_shiro.py)
+                self._draw_npc_speech_bubbles()
+                self._draw_swaying_tree_canopies()
+                self._draw_bridge_uncertainty_overlay()
+            else:
+                if hasattr(self, "_draw_shop_interior_items_and_npcs"):
+                    self._draw_shop_interior_items_and_npcs()
+
+            if not in_shop and hasattr(self, "_draw_world_candidates_and_bubbles"):
+                self._draw_world_candidates_and_bubbles()
+
             if self.player.call_bubble_visible:
                 self._draw_call_bubble()
-            self._draw_npc_offscreen_indicator()
+            if not in_shop:
+                self._draw_npc_offscreen_indicator()
             self._draw_inspected_tile_popup()
-            self._draw_obtained_items_hud()
+            if not getattr(self, "chat_input_active", False):
+                self._draw_obtained_items_hud()
             self._draw_guide_pill_button()
             self._draw_ai_ticker_banner()
+            if getattr(self, "chat_input_active", False) and hasattr(self, "_draw_active_chat_bar"):
+                self._draw_active_chat_bar()
             if self.gacha_active or getattr(self, "gacha_showcase", None) or self.gacha_message_timer > 0:
                 self._draw_gacha_popup()
+            if getattr(self, "map_fade_alpha", 0.0) > 1.0:
+                fw, fh = self.screen.get_size()
+                fade_s = pygame.Surface((fw, fh), SRCALPHA)
+                fade_s.fill((20, 14, 10, int(min(220, self.map_fade_alpha))))
+                self.screen.blit(fade_s, (0, 0))
         elif self.game_mode == "PRE_BATTLE":
             self._draw_pre_battle_arena()
         else:

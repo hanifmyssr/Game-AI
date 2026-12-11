@@ -89,6 +89,8 @@ class MapData:
         self.width = grid["width"]
         self.height = grid["height"]
         self.ground_asset = doc.get("ground_asset", "tubes/Ext_10a_DEMO.png")
+        self.shop_poi = doc.get("shop_poi", {})
+        self.world_shop_door = doc.get("world_shop_door", {"trigger": [15, 43], "return": [15, 44]})
 
         self.water = {}
         self.ground = {}
@@ -106,31 +108,37 @@ class MapData:
         self.chests_data = doc.get("spawns", {}).get("chests", [])
         self.boss_portal = doc.get("spawns", {}).get("boss_portal", {"x": 38, "y": 5})
 
-        # Identifikasi sel jembatan dari seluruh layer
-        bridge_set = set()
-        for layer_dict in (self.ground, self.decorations, self.water, self.obstacles):
-            for key, cell_info in layer_dict.items():
-                if _is_bridge_cell(cell_info):
-                    bridge_set.add(key)
-        self.bridge_set = bridge_set
-        self.upper_bridge_tiles = sorted([k for k in bridge_set if k[1] <= 8])
-        self.risky_bridges = {
-            "atas": {
-                "label": "Jembatan Atas",
-                "tiles": sorted([k for k in bridge_set if k[1] <= 8]),
-                "safe_exits": ((22, 6), (28, 6)),
-            },
-            "kiri": {
-                "label": "Jembatan Kiri",
-                "tiles": sorted([k for k in bridge_set if k[0] <= 8]),
-                "safe_exits": ((5, 18), (5, 23)),
-            },
-            "bawah": {
-                "label": "Jembatan Bawah",
-                "tiles": sorted([k for k in bridge_set if k[1] >= 33]),
-                "safe_exits": ((21, 36), (28, 36)),
-            },
-        }
+        has_shop_poi = bool(getattr(self, "shop_poi", None))
+        if has_shop_poi:
+            self.bridge_set = set()
+            self.upper_bridge_tiles = []
+            self.risky_bridges = {}
+        else:
+            # Identifikasi sel jembatan dari seluruh layer
+            bridge_set = set()
+            for layer_dict in (self.ground, self.decorations, self.water, self.obstacles):
+                for key, cell_info in layer_dict.items():
+                    if _is_bridge_cell(cell_info):
+                        bridge_set.add(key)
+            self.bridge_set = bridge_set
+            self.upper_bridge_tiles = sorted([k for k in bridge_set if k[1] <= 8])
+            self.risky_bridges = {
+                "atas": {
+                    "label": "Jembatan Atas",
+                    "tiles": sorted([k for k in bridge_set if k[1] <= 8]),
+                    "safe_exits": ((22, 6), (28, 6)),
+                },
+                "kiri": {
+                    "label": "Jembatan Kiri",
+                    "tiles": sorted([k for k in bridge_set if k[0] <= 8]),
+                    "safe_exits": ((5, 18), (5, 23)),
+                },
+                "bawah": {
+                    "label": "Jembatan Bawah",
+                    "tiles": sorted([k for k in bridge_set if k[1] >= 33]),
+                    "safe_exits": ((21, 36), (28, 36)),
+                },
+            }
 
         # Identifikasi seluruh sel jalan tanah & jembatan (bobot langkah 1.0)
         self.dirt_road_set = set()
@@ -138,6 +146,7 @@ class MapData:
             for key, cell_info in layer_dict.items():
                 if _is_dirt_road_cell(cell_info):
                     self.dirt_road_set.add(key)
+        bridge_set = set(self.bridge_set)
 
         # Urutan layer berlapis sesuai Tiled (Layer 1 -> Layer 2 -> Layer 3)
         self.ordered_layers = []

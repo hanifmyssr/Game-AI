@@ -1,0 +1,197 @@
+"""Tab 8 (M11): Multi-Agent System Warung Senjata & Artefak Bolu."""
+
+from typing import Any, Dict
+import pygame
+
+from ...core import config
+from ..components import draw_card, draw_badge_pill, draw_metric_tile, UIButton, render_fitted_text
+
+
+class TabMultiAgent:
+    """Tab 8: Inspektur Materi 11 (Agen Kasir, Agen Tukang Stok A*, Shop Ledger & Message Board)."""
+
+    def __init__(self, rect: pygame.Rect, fonts: Dict[str, pygame.font.Font], app_ref: Any):
+        self.rect = pygame.Rect(rect)
+        self.fonts = fonts
+        self.app = app_ref
+
+        f_sm = fonts.get("sm") or pygame.font.Font(None, 15)
+        self.btn_deposit = UIButton(
+            pygame.Rect(0, 0, 140, 32),
+            "Setor Loot ke Gudang",
+            f_sm,
+            on_click=self._on_deposit_loot,
+            bg_color=(242, 235, 222),
+            hover_color=(255, 252, 245),
+            active_color=(230, 220, 205),
+            border_color=config.COLOR_CARD_BORDER,
+        )
+        self.btn_buy_potion = UIButton(
+            pygame.Rect(0, 0, 140, 32),
+            "Beli Potion (40G)",
+            f_sm,
+            on_click=self._on_buy_potion,
+            bg_color=(232, 248, 236),
+            hover_color=(215, 242, 222),
+            active_color=(195, 232, 206),
+            border_color=config.COLOR_STATUS_SUCCESS,
+        )
+        self.btn_restock = UIButton(
+            pygame.Rect(0, 0, 140, 32),
+            "Picu Restock A*",
+            f_sm,
+            on_click=self._on_trigger_restock,
+            bg_color=(236, 244, 255),
+            hover_color=(218, 234, 252),
+            active_color=(200, 222, 248),
+            border_color=config.COLOR_ACCENT_BLUE,
+        )
+        self.status_msg: str = ""
+        self.status_timer: float = 0.0
+
+    def resize(self, rect: pygame.Rect) -> None:
+        self.rect = pygame.Rect(rect)
+
+    def _on_deposit_loot(self) -> None:
+        econ = getattr(self.app, "shop_economy", None)
+        player = getattr(self.app, "player", None)
+        if not econ:
+            return
+        added = econ.sync_from_player_inventory(player)
+        if added > 0:
+            self.status_msg = f"{added} rampasan baru masuk ke Gudang Warung."
+        else:
+            self.status_msg = "Semua loot non-kunci sudah masuk (Kunci Rune dilindungi)."
+        self.status_timer = 4.0
+
+    def _on_buy_potion(self) -> None:
+        econ = getattr(self.app, "shop_economy", None)
+        player = getattr(self.app, "player", None)
+        if econ:
+            _, msg = econ.buy_potion_with_gold(player)
+            self.status_msg = msg
+            self.status_timer = 4.0
+
+    def _on_trigger_restock(self) -> None:
+        mas = getattr(self.app, "shop_mas", None)
+        if not mas:
+            return
+        tid = mas.request_restock(silent_if_pending=False)
+        self.status_msg = f"Permintaan restock {tid} dikirim ke MessageBoard." if tid else "Etalase penuh atau gudang kosong."
+        self.status_timer = 3.5
+
+    def handle_event(self, event: pygame.event.Event) -> bool:
+        if self.btn_deposit.handle_event(event):
+            return True
+        if self.btn_buy_potion.handle_event(event):
+            return True
+        if self.btn_restock.handle_event(event):
+            return True
+        return False
+
+    def update(self, dt: float) -> None:
+        if self.status_timer > 0:
+            self.status_timer = max(0.0, self.status_timer - dt)
+            if self.status_timer <= 0:
+                self.status_msg = ""
+
+    def draw(self, surface: pygame.Surface) -> None:
+        font_tiny = self.fonts.get("tiny") or pygame.font.Font(None, 12)
+        font_sm = self.fonts.get("sm") or pygame.font.Font(None, 15)
+
+        cx = self.rect.x + 12
+        cy = self.rect.y + 12
+        card_w = self.rect.width - 24
+        econ = getattr(self.app, "shop_economy", None)
+        mas = getattr(self.app, "shop_mas", None)
+        if not econ or not mas:
+            draw_card(surface, pygame.Rect(cx, cy, card_w, 72), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER)
+            surface.blit(font_sm.render("Modul Multi-Agent Warung belum aktif.", True, config.COLOR_TEXT_SECONDARY), (cx + 12, cy + 24))
+            return
+
+        # 1. METRIK GOLD & STOK GUDANG / ETALASE
+        tile_w = (card_w - 10) // 2
+        tile_h = 56
+        draw_metric_tile(surface, pygame.Rect(cx, cy, tile_w, tile_h), "Saldo Gold Warung", f"{econ.gold} G", val_color=config.COLOR_ACCENT_GOLD, font_lbl=font_tiny, font_val=font_sm)
+        draw_metric_tile(surface, pygame.Rect(cx + tile_w + 10, cy, tile_w, tile_h), "Stok (Gudang / Rak)", f"{econ.total_warehouse_count()} / {econ.total_display_count()} ({econ.MAX_DISPLAY_SLOTS} max)", val_color=config.COLOR_ACCENT_BLUE, font_lbl=font_tiny, font_val=font_sm)
+
+        # 2. KARTU PEGAWAI & KONTRAK AKTIF
+        cy += tile_h + 10
+        c2_h = 138
+        draw_card(surface, pygame.Rect(cx, cy, card_w, c2_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
+        surface.blit(font_sm.render("Pegawai Multi-Agent Warung:", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
+
+        if econ.hired_cashier:
+            c = econ.hired_cashier
+            c_txt = f"Kasir: {c['name']} (Komisi {int(round(c['commission']*100))}%) | Status: {mas.cashier_entity.speech_bubble if mas.cashier_entity and mas.cashier_entity.speech_bubble else 'Siaga Meja Kasir'}"
+            c_col = config.COLOR_STATUS_SUCCESS
+        else:
+            c_txt = "Kasir: [Kosong] -> Rekrut Sari / Raka lewat [C]"
+            c_col = config.COLOR_TEXT_MUTED
+        render_fitted_text(surface, font_tiny, c_txt, c_col, (cx + 12, cy + 32), card_w - 24)
+
+        if econ.hired_stocker:
+            s = econ.hired_stocker
+            alen = mas.stocker_entity.last_astar_len if mas.stocker_entity else 0
+            s_txt = f"Tukang Stok: {s['name']} | State: {mas.stocker_state} (A* {alen} langkah)"
+            s_col = config.COLOR_ACCENT_BLUE
+        else:
+            s_txt = "Tukang Stok: [Kosong] -> Rekrut Bram / Timo lewat [C]"
+            s_col = config.COLOR_TEXT_MUTED
+        render_fitted_text(surface, font_tiny, s_txt, s_col, (cx + 12, cy + 52), card_w - 24)
+
+        # Tombol aksi cepat warung
+        bw_half = (card_w - 30) // 2
+        self.btn_deposit.rect = pygame.Rect(cx + 12, cy + 76, bw_half, 26)
+        self.btn_buy_potion.rect = pygame.Rect(cx + 18 + bw_half, cy + 76, bw_half, 26)
+        self.btn_restock.rect = pygame.Rect(cx + 12, cy + 106, card_w - 24, 24)
+        self.btn_deposit.draw(surface)
+        self.btn_buy_potion.draw(surface)
+        self.btn_restock.draw(surface)
+
+        # 3. SHOP LEDGER (LAPORAN PENJUALAN)
+        cy += c2_h + 10
+        c3_h = 152
+        draw_card(surface, pygame.Rect(cx, cy, card_w, c3_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
+        surface.blit(font_sm.render("Shop Ledger (Laporan Penjualan):", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
+        summary = f"Terjual: {econ.total_items_sold}x | Kotor: {econ.total_gross_revenue}G | Komisi: -{econ.total_commission_paid}G"
+        render_fitted_text(surface, font_tiny, summary, config.COLOR_ACCENT_GOLD, (cx + 12, cy + 28), card_w - 24)
+
+        ly = cy + 48
+        if self.status_msg:
+            render_fitted_text(surface, font_tiny, self.status_msg, config.COLOR_ACCENT_BLUE, (cx + 12, ly), card_w - 24)
+            ly += 20
+        for row in econ.sales_ledger[:4]:
+            r_txt = f"• {row['item_name']} -> {row['buyer']} (+{row['net_gold']}G, -{row['commission']}G)"
+            render_fitted_text(surface, font_tiny, r_txt, config.COLOR_TEXT_SECONDARY, (cx + 12, ly), card_w - 24)
+            ly += 20
+        if not econ.sales_ledger and not self.status_msg:
+            render_fitted_text(surface, font_tiny, "Belum ada transaksi penjualan tercatat.", config.COLOR_TEXT_MUTED, (cx + 12, ly), card_w - 24)
+
+        # 4. TASK LEDGER & MESSAGE BOARD
+        cy += c3_h + 10
+        c4_h = 178
+        draw_card(surface, pygame.Rect(cx, cy, card_w, c4_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
+        surface.blit(font_sm.render("Task Ledger & Message Board:", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
+
+        ty = cy + 30
+        if mas.task_ledger:
+            for t in mas.task_ledger[:2]:
+                tcol = config.COLOR_STATUS_SUCCESS if t["status"] == "DONE" else config.COLOR_ACCENT_GOLD
+                render_fitted_text(surface, font_tiny, f"[{t['status']}] {t['task_id']}: {t['item_name']} ({t['assigned_to']})", tcol, (cx + 12, ty), card_w - 24)
+                ty += 18
+        else:
+            render_fitted_text(surface, font_tiny, "[Task] Menunggu tugas restock Gudang -> Etalase.", config.COLOR_TEXT_MUTED, (cx + 12, ty), card_w - 24)
+            ty += 18
+
+        ty += 4
+        if mas.message_board:
+            for m in mas.message_board[:4]:
+                m_txt = f"{m['sender']}->{m['receiver']}: {m['summary']}"
+                render_fitted_text(surface, font_tiny, m_txt, config.COLOR_TEXT_SECONDARY, (cx + 12, ty), card_w - 24)
+                ty += 22
+        else:
+            render_fitted_text(surface, font_tiny, "MessageBoard kosong (rekrut Kasir/Stok untuk mulai).", config.COLOR_TEXT_MUTED, (cx + 12, ty), card_w - 24)
+
+    def draw_popups(self, surface: pygame.Surface) -> None:
+        pass

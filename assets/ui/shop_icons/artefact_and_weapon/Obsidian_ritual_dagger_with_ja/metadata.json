@@ -1,0 +1,29 @@
+{
+  "group_id": "5656912a-7852-436f-b255-b59f22e98e64",
+  "objects": [
+    {
+      "id": "3de504cf-1a51-4862-a391-b0b599e97d5f",
+      "name": "base",
+      "prompt": "Obsidian ritual dagger with jade handle, Aztec style",
+      "size": {
+        "width": 24,
+        "height": 24
+      },
+      "directions": 8,
+      "view": "low top-down",
+      "rotations": {
+        "south": "rotations/south.png",
+        "south-east": "rotations/south-east.png",
+        "east": "rotations/east.png",
+        "north-east": "rotations/north-east.png",
+        "north": "rotations/north.png",
+        "north-west": "rotations/north-west.png",
+        "west": "rotations/west.png",
+        "south-west": "rotations/south-west.png"
+      },
+      "animations": {}
+    }
+  ],
+  "export_version": "1.1",
+  "export_date": "2026-12-01T14:27:17.285022"
+}

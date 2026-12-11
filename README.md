@@ -36,16 +36,18 @@ python main.py
 
 ## 3. Ringkasan Permainan & Sistem AI Utama
 
-**Bakekok** adalah game petualangan 2D berbasis grid (`44 × 40` ubin pada `data/map_tubes.json`) di mana pemain (**Bolu**, spawn awal di `(22, 20)`) harus mengumpulkan **3 Kunci Rune** dari peti harta karun untuk membuka **Portal Menara Kuno** (`(38, 5)`) dan menghadapi **Boss Kage** (*Kage the Shadow Lord*), sambil menghindari atau menghadapi 3 penjaga pulau:
+**Bakekok** adalah game petualangan 2D berbasis grid (`44 × 48` ubin pada `data/map_tubes.json`, spawn awal Bolu di `(22, 23)`) yang terhubung dengan peta interior khusus **Warung Senjata & Artefak Bolu** (`17 × 15` ubin pada `data/map_shop.json` lewat *Auto-Warp* pintu `(15, 43)`). Pemain harus mengumpulkan **3 Kunci Rune** dari peti harta karun untuk membuka **Portal Menara Kuno** (`(38, 5)`) dan menghadapi **Boss Kage** (*Kage the Shadow Lord*), sambil menghindari atau menghadapi 3 penjaga pulau:
 * **Oyen** (*Warrior*): berpatroli di sektor kiri bawah sekitar **Peti B** `(5, 24)`.
 * **Kuro** (*Ranger*): berpatroli di sektor kanan bawah sekitar **Peti C** `(34, 28)`.
 * **Shiro** (*Mage*): berpatroli di sektor kiri atas sekitar **Peti A** `(9, 3)`.
 
-Selain sistem pencarian jalur (*Pathfinding* UCS/A*), pertarungan *turn-based* (*Minimax & Alpha-Beta Pruning*), dan optimasi skuad lawan (*CSP & Local Search*), game ini mengintegrasikan tiga sistem kecerdasan buatan tingkat lanjut:
+Selain sistem pencarian jalur (*Pathfinding* UCS/A*), pertarungan *turn-based* (*Minimax & Alpha-Beta Pruning*), dan optimasi skuad lawan (*CSP & Local Search*), game ini mengintegrasikan lima sistem kecerdasan buatan tingkat lanjut:
 
 1. **Logika Proposisional & Basis Pengetahuan (*Knowledge Representation & Resolution Refutation*)**
 2. **Perencanaan Otomatis (*Automated Classical Planning — PDDL / STRIPS*)**
 3. **Pengambilan Keputusan di Bawah Ketidakpastian (*Decision Under Uncertainty — Bayes' Rule, Shannon Entropy & Expected Cost*)**
+4. **LLM sebagai Agent (*NPCPersona, Read/Write Tools, Harness Guardrails & RAG Katalog*)**
+5. **Sistem Multi-Agent (*CashierAgent, StockerAgent A\*, Message Board & Task Ledger*)**
 
 ```mermaid
 flowchart TD
@@ -54,7 +56,9 @@ flowchart TD
     C --> D["4. Koordinasi Penjaga & Portal<br/>(1 Chaser Mengejar, 2 Guardian Siaga, Cek R6_PORTAL)"]
     D --> E["5. Perencanaan Klasik PDDL / STRIPS<br/>(Forward Progression A* vs Backward Regression)"]
     E --> F["6. Penyeberangan Jembatan Berisiko<br/>(Bayes' Rule, Entropi H(S), & Expected Cost)"]
-    F --> G["7. Inspeksi Interaktif & Demo Pause<br/>(Panel Tab, Overlay [K]/[P], Graf [T], & Pause [V])"]
+    F --> G["7. Wawancara & Rekrutmen LLM [C]<br/>(NPCPersona, Tools, Harness Guardrails & RAG)"]
+    G --> H["8. Operasi Multi-Agent Warung<br/>(Kasir, Tukang Stok A*, Ledger & Background Tick)"]
+    H --> I["9. Inspeksi Interaktif & Demo Pause<br/>(10 Tab, Overlay [K]/[P], Graf [T], & Pause [V])"]
 ```
 
 ---
@@ -95,6 +99,16 @@ flowchart TD
   * Buka **Tab ke-7 (`09: UNCERTAINTY`)** untuk memilih jembatan (`Atas` / `Kiri` / `Bawah`), mengubah cuaca (`Hujan Deras` / `Cerah`), mengatur slider `Prior Hujan` dan `Akurasi Sensor Cek`, melakukan `Cek Jembatan`, serta menggunakan tombol **`Perbaiki Jembatan`** untuk memulihkan jembatan yang ambruk.
   * Klik ubin jembatan di peta untuk melihat popup status, $P(\text{Ambruk})$, Entropi, dan rekomendasi rute.
 
+### D. LLM sebagai Agent — Rekrutmen & RAG (`game/agents/llm_client.py` & `persona_agent.py`)
+* **4 Kandidat `NPCPersona` Tersebar**: *Bram* (`(19, 43)`), *Sari* (`(28, 31)`), *Timo* (`(18, 11)`), dan *Raka* (`(32, 19)`) bebas berkelana di peta dan berhenti saat didekati Bolu. Tekan **`[C]`** (atau klik karakternya) untuk membuka *Bubble Chat* & *Chat Bar* dengan 3 *quick-action chips*.
+* **Grounding Tools & Harness Guardrails**: *Read Tools* memeriksa isi tas, stok gudang, dan rekor kemenangan duel nyata (`duel_wins`), membatasi perubahan *Trust* (`-20..+30` per giliran), serta melindungi **Kunci Rune** agar tidak bisa masuk ke warung.
+* **Mode Hybrid (Online API + Offline Fallback)**: Berjalan *non-blocking* (`Thread` + `Queue`) memakai **Deterministic Offline Fallback** secara default, dan mendukung **Gemini API** / **OpenAI-compatible API** lewat `.env` (`GEMINI_API_KEY` atau `LLM_API_KEY`) melalui tombol *toggle* di **Tab ke-10 (`Settings`)**.
+
+### E. Sistem Multi-Agent Warung (`game/agents/shop_mas.py` & `shop_economy.py`)
+* **Auto-Warp Interior Warung (`world` $\leftrightarrow$ `shop`)**: Menginjak pintu `(15, 43)` di `Workshop House` selatan otomatis masuk ke interior [map_shop.json](data/map_shop.json) (tanpa perlu `[E]`), sementara menginjak `(8, 14)` di dalam toko otomatis keluar ke `(15, 44)`. NPC patroli dunia diisolasi agar tidak mengejar ke dalam toko.
+* **`CashierAgent` & `StockerAgent` (A\*)**: Kasir melayani 6 warga pembeli (`shop_customers`) yang ikut berkelana di world map dan keluar-masuk pintu toko, menghitung komisi kontrak pada **Shop Ledger**, serta mengirim `RESTOCK_REQUEST` ke **Message Board**. Tukang Stok berjalan via **A\*** Gudang $\leftrightarrow$ Etalase untuk mengeksekusi **Task Ledger**.
+* **Inspeksi di Game**: Pantau **Tab ke-8 (`10: LLM AGENT & PERSONA`)** dan **Tab ke-9 (`11: MULTI-AGENT WARUNG`)** beserta saldo **Gold** dan status pegawai pada **Tab ke-1 (`Hero Companion`)**.
+
 ---
 
 ## 5. Kontrol & Pintasan Keyboard Lengkap
@@ -106,9 +120,10 @@ flowchart TD
 | | `H` atau klik **`[H] Buku Panduan`** | Membuka / menutup modal Misi, Panduan Tab, & Metode AI |
 | | `F11` | Masuk / keluar mode layar penuh (*fullscreen*) |
 | | `+` / `-` | Memperbesar / memperkecil zoom kamera peta |
-| **Eksplorasi Peta** | `W, A, S, D` / `Panah` | Menggerakkan Bolu pada grid peta |
+| **Eksplorasi Peta** | `W, A, S, D` / `Panah` | Menggerakkan Bolu & Auto-Warp masuk/keluar Warung Bolu via pintu `(15, 43)` / `(8, 14)` |
 | | `E` | Membuka peti harta (`<= 1` ubin) atau interaksi Portal Menara Kuno (`<= 2` ubin) |
-| | `Spasi` | Membunyikan peluit pemancing NPC ke posisi suara |
+| | `C` / `Klik Warga` | Membuka *Bubble Chat* & *Chat Bar* rekrutmen kandidat Warung (`<= 2–3` ubin) |
+| | `Spasi` | Membunyikan peluit pemancing NPC patroli ke posisi suara (khusus *world map*) |
 | | `V` atau klik **`[V] Pause`** | Menjeda (*Demo Pause*) gerak Bolu, NPC, & pemicu Pre-Battle agar demonstrasi tab/pohon lebih leluasa (data tab tetap *live*) |
 | | `K` | Membuka / menutup overlay Logika Proposisional & Resolusi (mengaktifkan *Auto-Pause*) |
 | | `P` | Membuka / menutup overlay Perencanaan PDDL / STRIPS (mengaktifkan *Auto-Pause*) |
@@ -134,6 +149,11 @@ Game-AI/
 ├── game/
 │   ├── app.py                        # Orkestrator utama (loop, event, resize, Demo Pause)
 │   ├── core/config.py                # Konfigurasi warna, skala UI, & ukuran layar
+│   ├── agents/
+│   │   ├── llm_client.py             # Client API LLM non-blocking (Thread+Queue) & Offline Fallback
+│   │   ├── persona_agent.py          # NPCPersona, Read/Write Tools, Harness Guardrails & RAG
+│   │   ├── shop_economy.py           # State Gudang, Etalase, Gold, Kontrak & Shop Ledger
+│   │   └── shop_mas.py               # CashierAgent, StockerAgent (A*), MessageBoard & TaskLedger
 │   ├── ai/
 │   │   ├── pathfinding.py            # Pencarian rute UCS & A*
 │   │   ├── minimax.py                # AI duel turn-based (Minimax & Alpha-Beta)
@@ -160,10 +180,18 @@ Game-AI/
 │   │   ├── planning_overlay.py       # Overlay rencana PDDL [P]
 │   │   ├── graph_modal.py            # Modal graf pohon resolusi, PDDL, & Minimax
 │   │   ├── guide_modal.py            # Modal Buku Panduan [H]
-│   │   └── tabs/                     # Implementasi Tab 0..7 (Companion hingga Settings)
+│   │   ├── shop_chat_ui.py           # Bubble Chat NPC & Chat Bar terisolasi [C]
+│   │   └── tabs/                     # Implementasi Tab 0..9 (Companion, M01-M11, Settings)
 │   └── world/
-│       ├── mapdata.py                # Peta grid, peti, portal, & dynamic_blocked_set
-│       └── npc.py                    # Agen NPC (Oyen, Kuro, Shiro)
+│       ├── mapdata.py                # Peta world & shop, POI, peti, & dynamic_blocked_set
+│       ├── npc.py                    # Agen NPC patroli (Oyen, Kuro, Shiro)
+│       └── shop_npc_entity.py        # Entitas HD 20-frame (4 kandidat + 6 warga pembeli)
+│
+├── data/
+│   ├── map_tubes.json                # Peta utama (44x48)
+│   ├── map_shop.json                 # Peta interior Warung Bolu (17x15)
+│   ├── npc_profiles.json             # Profil NPCPersona kandidat & pelanggan
+│   └── shop_catalog.json             # Katalog senjata & artefak untuk RAG Kasir
 │
 └── scratch/                          # Skrip pengujian integrasi & verifikasi otomatis
 ```
@@ -175,6 +203,8 @@ Game-AI/
 Seluruh pengujian dapat dijalankan langsung dari folder `Game-AI` menggunakan terminal:
 
 ```bash
+python scratch/verify_shop_m10_m11.py
+python scratch/verify_bridge_and_patrols.py
 python scratch/test_tahap4_integration.py
 python scratch/test_plan_dev_boss_integration.py
 python scratch/test_fullscreen_tab_fix.py

@@ -130,14 +130,38 @@ TAB_GLOSSARY_DATA: Dict[int, Dict[str, object]] = {
         ],
     },
     7: {
+        "title": "PANDUAN: 10 LLM AGENT",
+        "phase": "AKTIF DI EXPLORATION",
+        "purpose": "Mewawancarai 4 kandidat pegawai warung dengan kepribadian unik melalui Bubble Chat [C] dan memantau Harness.",
+        "cards": [
+            ("INFORMASI DI TAB INI", config.COLOR_ACCENT_BLUE, [
+                ("NPCPersona & Trust", "Menampilkan latar belakang, peran pilihan (KASIR/STOK), dan bar Trust menuju batas rekrut."),
+                ("Syarat Nyata (Harness)", "Memastikan klaim pemain (punya senjata, komisi 15-25%, rekor duel) benar ada di state game."),
+                ("Trace & RAG", "Menunjukkan JSON output LLM, Sliding Window 6 pesan, dan potongan deskripsi item RAG."),
+            ]),
+        ],
+    },
+    8: {
+        "title": "PANDUAN: 11 MULTI-AGENT",
+        "phase": "SEMUA FASE (SIMULASI WARUNG)",
+        "purpose": "Mengamati koordinasi Agen Kasir dan Agen Tukang Stok (A*) mengoperasikan Warung Senjata & Artefak Bolu.",
+        "cards": [
+            ("INFORMASI DI TAB INI", config.COLOR_ACCENT_BLUE, [
+                ("Pegawai & A*", "Menampilkan Kasir aktif dan rute A* Tukang Stok dari Gudang ke Etalase toko."),
+                ("Shop Ledger", "Mencatat saldo Gold, penjualan bersih, dan potongan komisi pegawai."),
+                ("Task & Message Board", "Jejak komunikasi pesan RESTOCK_REQUEST dan RESTOCK_DONE antaragen."),
+            ]),
+        ],
+    },
+    9: {
         "title": "PANDUAN: PENGATURAN & AUDIO",
         "phase": "SEMUA FASE",
-        "purpose": "Mengontrol audio permainan, mereset sesi petualangan, dan melihat informasi proyek.",
+        "purpose": "Mengontrol audio permainan, mode LLM (Online/Offline), mereset sesi petualangan, dan melihat informasi proyek.",
         "cards": [
             ("INFORMASI DI TAB INI", config.COLOR_ACCENT_BLUE, [
                 ("Slider BGM & SFX", "Mengatur volume musik latar dan efek suara langkah/pertempuran secara langsung."),
-                ("Reset Status", "Mengembalikan posisi Hero, peti harta, inventaris, dan target adaptif CSP ke awal."),
-                ("Tentang Aplikasi", "Ringkasan daftar materi kecerdasan buatan yang diimplementasikan di Bakekok."),
+                ("Mode LLM", "Memilih Online API (Gemini/OpenAI via .env) atau Deterministic Offline Fallback."),
+                ("Reset Status", "Mengembalikan posisi Hero, peti harta, inventaris, dan warung ke kondisi awal."),
             ]),
         ],
     },

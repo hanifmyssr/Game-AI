@@ -16,6 +16,8 @@ from .tabs import (
     TabLogic,
     TabPlanning,
     TabUncertainty,
+    TabLLMAgent,
+    TabMultiAgent,
     TabSettings,
 )
 
@@ -25,14 +27,16 @@ MOUSEMOTION = getattr(pygame, "MOUSEMOTION", 1024)
 MOUSEWHEEL = getattr(pygame, "MOUSEWHEEL", 1027)
 
 TAB_HEADERS = [
-    ("HERO COMPANION", "Status Hero & Inventaris"),
+    ("HERO COMPANION", "Status Hero, Gold & Inventaris"),
     ("01-03: PATHFINDING", "Pencarian Rute (A*, UCS)"),
     ("04: ADVERSARIAL", "Minimax AI & Alpha-Beta"),
     ("05-06: CSP & LOCAL SEARCH", "Optimasi Skuad Lawan"),
     ("07: LOGIC & REASONING", "Knowledge Base & Resolusi"),
     ("08: AUTOMATED PLANNING", "Perencana Tugas PDDL"),
     ("09: UNCERTAINTY", "Jembatan Antarpulau & Bayes"),
-    ("PENGATURAN & AUDIO", "Volume & Sesi Permainan"),
+    ("10: LLM AGENT & PERSONA", "Rekrutmen NPC, Tools & RAG"),
+    ("11: MULTI-AGENT WARUNG", "Kasir, Stok A* & Shop Ledger"),
+    ("PENGATURAN & AUDIO", "Volume, LLM Mode & Sesi"),
 ]
 
 
@@ -50,7 +54,7 @@ class InspectorDock:
         self.tab_scroll_y = 0.0
         content_rect = pygame.Rect(self.rect.x, self.rect.y + self.header_h, self.rect.width, self.rect.height - self.header_h)
 
-        # Inisialisasi 8 Tab
+        # Inisialisasi 10 Tab
         self.tabs = {
             0: TabCompanion(content_rect, fonts, app_ref),
             1: TabSearch(content_rect, fonts, app_ref),
@@ -59,7 +63,9 @@ class InspectorDock:
             4: TabLogic(content_rect, fonts, app_ref),
             5: TabPlanning(content_rect, fonts, app_ref),
             6: TabUncertainty(content_rect, fonts, app_ref),
-            7: TabSettings(content_rect, fonts, app_ref),
+            7: TabLLMAgent(content_rect, fonts, app_ref),
+            8: TabMultiAgent(content_rect, fonts, app_ref),
+            9: TabSettings(content_rect, fonts, app_ref),
         }
 
         # State drag-resize di tepi kanan dock

@@ -1,0 +1,29 @@
+{
+  "group_id": "45fd0cb5-061e-4734-b475-1e6667b71464",
+  "objects": [
+    {
+      "id": "2934c734-e1ff-497b-87f2-e71f772d87e1",
+      "name": "base",
+      "prompt": "Weathered stone tablet with faint glowing glyphs, lost civilization relic",
+      "size": {
+        "width": 24,
+        "height": 24
+      },
+      "directions": 8,
+      "view": "low top-down",
+      "rotations": {
+        "south": "rotations/south.png",
+        "south-east": "rotations/south-east.png",
+        "east": "rotations/east.png",
+        "north-east": "rotations/north-east.png",
+        "north": "rotations/north.png",
+        "north-west": "rotations/north-west.png",
+        "west": "rotations/west.png",
+        "south-west": "rotations/south-west.png"
+      },
+      "animations": {}
+    }
+  ],
+  "export_version": "1.1",
+  "export_date": "2026-12-01T14:27:15.305688"
+}

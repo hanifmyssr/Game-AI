@@ -35,7 +35,7 @@ class BattleVFXManager:
         self.shake_timers = {"PLAYER": 0.0, "NPC": 0.0}
 
     def _load_sprites(self):
-        items_dir = os.path.join(config.ASSET_DIR, "items")
+        items_dir = os.path.join(config.ASSET_DIR, "ui", "items")
         try:
             sw_path = os.path.join(items_dir, "item_sword.png")
             if os.path.exists(sw_path):

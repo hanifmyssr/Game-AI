@@ -66,8 +66,8 @@ Laporan*.pdf
 *.aseprite
 
 # Aset Tambahan Khusus Laporan
-assets/lampiran_c/
-assets/logo_upi.png
+assets/docs/
+assets/sounds/
 
 # Agent & AI Assistant Workspace Configurations (Internal)
 .gemini/

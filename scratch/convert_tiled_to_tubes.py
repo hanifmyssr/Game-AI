@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 GAME_AI_DIR = os.path.dirname(SCRIPT_DIR)
 TMJ_CANDIDATES = [
-    os.path.join(GAME_AI_DIR, "assets", "new_map2.tmj"),
+    os.path.join(GAME_AI_DIR, "assets", "maps", "new_map2.tmj"),
 ]
 TMJ_PATH = sys.argv[1] if len(sys.argv) > 1 and os.path.exists(sys.argv[1]) else next((p for p in TMJ_CANDIDATES if os.path.exists(p)), None)
 OUT_JSON = sys.argv[2] if len(sys.argv) > 2 else os.path.join(GAME_AI_DIR, "data", "map_tubes.json")
@@ -48,9 +48,10 @@ def convert():
             img_src = img_elem.attrib["source"]
             cols = int(root.attrib.get("columns", 1))
             tile_count = int(root.attrib.get("tilecount", 1))
-            norm_img = img_src.replace("\\", "/").split("assets/")[-1]
+            abs_img = os.path.normpath(os.path.join(os.path.dirname(tsx_path), img_src))
+            norm_img = os.path.relpath(abs_img, os.path.join(GAME_AI_DIR, "assets")).replace("\\", "/")
             # Lewati tileset duplikat/usang jika file gambarnya tidak ada di folder assets/
-            if not os.path.exists(os.path.join(GAME_AI_DIR, "assets", norm_img)):
+            if not os.path.exists(abs_img):
                 continue
 
             ts_list.append((fgid, fgid + tile_count - 1, cols, norm_img, root.attrib.get("name", "")))
@@ -58,7 +59,8 @@ def convert():
             img_src = ts["image"]
             cols = int(ts.get("columns", 1))
             tile_count = int(ts.get("tilecount", 1))
-            norm_img = img_src.replace("\\", "/").split("assets/")[-1]
+            abs_img = os.path.normpath(os.path.join(base_dir, img_src))
+            norm_img = os.path.relpath(abs_img, os.path.join(GAME_AI_DIR, "assets")).replace("\\", "/")
             # Pastikan jika formatnya .aseprite, arahkan ke .png
             if norm_img.endswith(".aseprite"):
                 norm_img = norm_img[:-9] + ".png"
@@ -132,6 +134,7 @@ def convert():
                 # 2. Deteksi elemen hidup yang bergoyang tertiup angin (wind sway)
                 # BATU, KANDANG AYAM, RUMAH, JEMBATAN, PAGAR, & STRUKTUR 100% STATIS (TIDAK DIGOYANGKAN)
                 is_swaying_foliage = False
+                is_base_layer = ("tile layer 1" in lname)
                 img_lower = img.lower()
                 name_lower = name.lower()
 
@@ -140,7 +143,7 @@ def convert():
                     for k in ("house", "hut", "mansion", "tower", "clock", "fence", "bridge", "chest", "floor", "wall")
                 )
 
-                if is_building_or_structure:
+                if is_base_layer or is_building_or_structure:
                     is_swaying_foliage = False
                 elif "basic_grass_biom" in img_lower and lid in (16, 17, 41, 42):
                     # Batu tetap statis di layer tanah
@@ -249,7 +252,7 @@ def convert():
             "width": w,
             "height": h
         },
-        "ground_asset": "sprout/Grass.png",
+        "ground_asset": "tilesets/sprout/Grass.png",
         "layers": ordered_layers,
         "water": water,
         "ground": ground,

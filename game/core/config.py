@@ -6,6 +6,9 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 ASSET_DIR = os.path.join(BASE_DIR, "assets")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 MAP_FILE = os.path.join(DATA_DIR, "map_tubes.json")
+SHOP_MAP_FILE = os.path.join(DATA_DIR, "map_shop.json")
+SHOP_CATALOG_FILE = os.path.join(DATA_DIR, "shop_catalog.json")
+NPC_PROFILES_FILE = os.path.join(DATA_DIR, "npc_profiles.json")
 
 WINDOW_WIDTH = 1280
 WINDOW_HEIGHT = 800
@@ -101,14 +104,14 @@ WALK_FRAME_DURATION = PLAYER_MOVE_DURATION / 4
 NPC_WALK_FRAME_DURATION = NPC_STEP_DURATION / 4
 
 # Sprite Bolu (player): 1 frame idle + 4 frame walk untuk tiap arah
-BOLU_DIR = os.path.join(ASSET_DIR, "bolu")
+BOLU_DIR = os.path.join(ASSET_DIR, "characters", "bolu")
 
 # Sprite Oyen (NPC): 1 frame idle + 4 frame walk untuk tiap arah
-OYEN_DIR = os.path.join(ASSET_DIR, "oyen")
+OYEN_DIR = os.path.join(ASSET_DIR, "characters", "oyen")
 
 # Sprite Kuro & Shiro (NPC patroli / aset kustom terdedikasi)
-KURO_DIR = os.path.join(ASSET_DIR, "kuro")
-SHIRO_DIR = os.path.join(ASSET_DIR, "shiro")
+KURO_DIR = os.path.join(ASSET_DIR, "characters", "kuro")
+SHIRO_DIR = os.path.join(ASSET_DIR, "characters", "shiro")
 
 # Tinggi karakter dalam piksel dunia (2 ubin x 16px)
 CHARACTER_HEIGHT = 32
@@ -191,4 +194,4 @@ SA_MIN_TEMP = 0.1
 GA_POPULATION_SIZE = 20
 GA_GENERATIONS = 30
 GA_MUTATION_RATE = 0.15
-GA_CROSSOVER_RATE = 0.80
+GA_CROSSOVER_RATE = 0.80

@@ -1,0 +1,78 @@
+{
+  "coin_icon": "ui/shop_icons/coin/a_shining_gold_coin_with_a_cat/rotations/south.png",
+  "forbidden_prefixes": ["kunci", "rune"],
+  "items": [
+    {
+      "id": "ancient_bronze_sword",
+      "name": "Pedang Perunggu Kuno",
+      "category": "Senjata",
+      "rarity": "Langka",
+      "base_price": 85,
+      "atk_stat": "+5 ATK",
+      "icon_path": "ui/shop_icons/artefact_and_weapon/Ancient_bronze_sword_with_glow/south.png",
+      "lore_rag": "Pedang perunggu tempaan pandai besi tua dengan ukiran rune hangat yang meningkatkan daya tebas di jarak dekat.",
+      "aliases": ["item_sword", "pedang", "sword", "pedang oyen", "pedang ksatria oyen", "pedang ksatria"],
+      "sellable": true
+    },
+    {
+      "id": "greek_spear",
+      "name": "Tombak Perang Kuno",
+      "category": "Senjata",
+      "rarity": "Langka",
+      "base_price": 90,
+      "atk_stat": "+5 ATK Jarak Menengah",
+      "icon_path": "ui/shop_icons/artefact_and_weapon/Ancient_Greek_spear_with_worn/south.png",
+      "lore_rag": "Tombak gagang kayu ek berlapis perunggu, sangat seimbang untuk menjaga jarak saat melawan petarung cepat.",
+      "aliases": ["item_bow", "busur", "bow", "busur kuro", "tombak", "spear"],
+      "sellable": true
+    },
+    {
+      "id": "golden_amulet",
+      "name": "Amulet Emas Mistis",
+      "category": "Artefak",
+      "rarity": "Epik",
+      "base_price": 120,
+      "atk_stat": "+3 ATK +3 DEF",
+      "icon_path": "ui/shop_icons/artefact_and_weapon/Mystical_golden_amulet_with_a/south.png",
+      "lore_rag": "Liontin emas berinti kristal safir yang memancarkan aura pelindung, cocok untuk penyihir dan tabib.",
+      "aliases": ["mega_potion", "tongkat shiro", "tongkat", "shiro", "amulet", "sihir"],
+      "sellable": true
+    },
+    {
+      "id": "obsidian_dagger",
+      "name": "Belati Ritual Obsidian",
+      "category": "Senjata",
+      "rarity": "Epik",
+      "base_price": 110,
+      "atk_stat": "+5 ATK Crit",
+      "icon_path": "ui/shop_icons/artefact_and_weapon/Obsidian_ritual_dagger_with_ja/south.png",
+      "lore_rag": "Belati batu vulkanik bergerigi tajam warisan penjaga bayangan; sangat diminati para pemburu dan pengintai.",
+      "aliases": ["item_dagger", "belati", "dagger", "kage", "belati bayangan"],
+      "sellable": true
+    },
+    {
+      "id": "ancient_war_hammer",
+      "name": "Palu Perang Berukir",
+      "category": "Senjata",
+      "rarity": "Langka",
+      "base_price": 95,
+      "atk_stat": "+4 DEF +2 ATK",
+      "icon_path": "ui/shop_icons/artefact_and_weapon/Ornate_ancient_war_hammer_carv/south.png",
+      "lore_rag": "Palu perang baja berat berukir lambang benteng tua, mampu meredam benturan perisai lawan.",
+      "aliases": ["item_shield", "perisai", "shield", "palu", "hammer"],
+      "sellable": true
+    },
+    {
+      "id": "weathered_stone_tablet",
+      "name": "Prasasti Batu Kuno",
+      "category": "Artefak",
+      "rarity": "Unik",
+      "base_price": 75,
+      "atk_stat": "+Kelincahan & Koleksi",
+      "icon_path": "ui/shop_icons/artefact_and_weapon/Weathered_stone_tablet_with_fa/south.png",
+      "lore_rag": "Lempengan batu kuno bertuliskan peta perdagangan desa; artefak favorit kolektor sejarah dan cendekiawan.",
+      "aliases": ["item_boots", "boots", "sepatu", "tablet", "prasasti"],
+      "sellable": true
+    }
+  ]
+}

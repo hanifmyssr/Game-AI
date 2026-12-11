@@ -48,7 +48,9 @@ class NavRail:
             NavTabItem(4, "Logic", "🧠", "KB", "Materi 07: Logic & Knowledge Base (TELL->ASK)"),
             NavTabItem(5, "Planning", "📋", "PL", "Materi 08: Automated Planning (PDDL)"),
             NavTabItem(6, "Uncert", "🎲", "M9", "Materi 09: Decision Under Uncertainty (Jembatan Antarpulau & Bayes)"),
-            NavTabItem(7, "Settings", "⚙", "CF", "Pengaturan Game & Audio"),
+            NavTabItem(7, "LLM", "💬", "M10", "Materi 10: LLM Agent (NPCPersona, Rekrutmen & RAG)"),
+            NavTabItem(8, "MultiAgent", "🏪", "M11", "Materi 11: Multi-Agent Warung (Kasir, Stok A*, Ledger)"),
+            NavTabItem(9, "Settings", "⚙", "CF", "Pengaturan Game, Audio & Mode LLM"),
         ]
 
         try:
@@ -85,22 +87,31 @@ class NavRail:
 
     def _recompute_item_rects(self) -> None:
         scale = self.rect.width / float(getattr(config, "BASE_NAV_RAIL_WIDTH", 64))
-        btn_size = int(round(46 * scale))
+        btn_size = int(round(44 * scale))
         pad_x = max(2, (self.rect.width - btn_size) // 2)
-        start_y = int(round(14 * scale))
-        spacing = int(round(54 * scale))
+        start_y = int(round(10 * scale))
+        bottom_margin = int(round(12 * scale))
+        gap_bot = int(round(8 * scale))
+
+        settings_y = self.rect.bottom - btn_size - bottom_margin
+        guide_y = settings_y - btn_size - gap_bot
+        sep_y = guide_y - int(round(10 * scale))
+
+        top_tabs = [it for it in self.tabs if it.tab_id != 9]
+        n_top = max(1, len(top_tabs))
+        avail_top_h = max(180, sep_y - start_y - 6)
+        spacing = min(int(round(50 * scale)), max(34, (avail_top_h - btn_size) // max(1, n_top - 1)))
+        top_btn_size = min(btn_size, max(30, spacing - 4))
+        top_pad_x = max(2, (self.rect.width - top_btn_size) // 2)
 
         for item in self.tabs:
-            if item.tab_id == 7:
-                y = self.rect.bottom - btn_size - int(round(16 * scale))
+            if item.tab_id == 9:
+                self.item_rects[item.tab_id] = pygame.Rect(self.rect.x + pad_x, settings_y, btn_size, btn_size)
             else:
                 y = start_y + item.tab_id * spacing
-            self.item_rects[item.tab_id] = pygame.Rect(self.rect.x + pad_x, y, btn_size, btn_size)
+                self.item_rects[item.tab_id] = pygame.Rect(self.rect.x + top_pad_x, y, top_btn_size, top_btn_size)
 
-        settings_r = self.item_rects.get(7)
-        if settings_r:
-            gy = settings_r.y - btn_size - int(round(10 * scale))
-            self.guide_rect = pygame.Rect(self.rect.x + pad_x, gy, btn_size, btn_size)
+        self.guide_rect = pygame.Rect(self.rect.x + pad_x, guide_y, btn_size, btn_size)
 
     def set_badge(self, tab_id: int, active: bool = True, color: Tuple = config.COLOR_STATUS_DANGER) -> None:
         for item in self.tabs:

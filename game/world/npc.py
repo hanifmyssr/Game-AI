@@ -253,6 +253,9 @@ class NPC:
             self.find_path(target)
 
     def on_player_moved(self, player_grid):
+        # Saat Bolu berada di dalam interior Warung/Toko, hentikan persepsi kejar NPC patroli world map
+        if getattr(self.events, "suppress_world_npc_percepts", False):
+            return
         # Jika pemain berada di radius pandang dan tidak sembunyi di semak, picu kejar
         if not self.chasing and not getattr(self.player, "is_hidden", False) and self.can_detect_player(self.player):
             self.chasing = True

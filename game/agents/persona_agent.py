@@ -28,6 +28,7 @@ class PersonaAgentManager:
         self.profiles: Dict[str, Dict[str, Any]] = {}
         self.customer_profiles: List[Dict[str, Any]] = []
         self.states: Dict[str, Dict[str, Any]] = {}
+        self.model_overrides: Dict[str, str] = {}
         self.active_npc_id: Optional[str] = None
         self.pending_requests: Dict[str, str] = {}
         self.last_trace: Dict[str, Any] = {
@@ -35,9 +36,11 @@ class PersonaAgentManager:
             "npc_name": "-",
             "provider": "Offline Fallback",
             "tokens_est": 0,
+            "latency_ms": 0,
+            "tools_summary": "",
             "read_tools": [],
             "llm_json": {},
-            "harness_verdict": "Menunggu percakapan [C] dengan kandidat NPC.",
+            "harness_verdict": "Belum ada percakapan di sesi ini.",
             "rag_snippets": [],
         }
         self._load_profiles()
@@ -72,6 +75,23 @@ class PersonaAgentManager:
     # ------------------------------------------------------------------ #
     # Read-Only Tools (Grounding ke state nyata Game)
     # ------------------------------------------------------------------ #
+    def get_npc_model(self, npc_id: str) -> str:
+        if npc_id in self.model_overrides and self.model_overrides[npc_id]:
+            return self.model_overrides[npc_id]
+        prof = self.profiles.get(npc_id, {})
+        return self.llm.resolve_model(npc_id, prof.get("llm_model", ""))
+
+    def set_npc_model(self, npc_id: str, model_id: str) -> str:
+        """Mengubah model LLM untuk NPC tertentu secara dinamis dari UI."""
+        cleaned = str(model_id or "").strip()
+        if npc_id in self.profiles and cleaned:
+            self.model_overrides[npc_id] = cleaned
+        return self.get_npc_model(npc_id)
+
+    def get_available_model_options(self) -> List[Tuple[str, str]]:
+        extras = [self.get_npc_model(nid) for nid in self.profiles]
+        return self.llm.get_model_options(extra_models=extras)
+
     def get_candidate_profile(self, npc_id: str) -> Dict[str, Any]:
         prof = self.profiles.get(npc_id, {})
         st = self.states.get(npc_id, {})
@@ -406,11 +426,21 @@ class PersonaAgentManager:
             st["episodic_memory"].append(ep_fact)
             st["episodic_memory"] = st["episodic_memory"][-4:]
 
+        inv_tool = self.get_player_inventory()
+        cbt_tool = self.get_combat_record()
+        shp_tool = self.get_shop_status()
+        tools_summary = (
+            f"Bag={inv_tool.get('bag_count', 0)}, Gudang={shp_tool.get('warehouse_total', 0)}, "
+            f"Duel={cbt_tool.get('duel_wins', 0)}, Gold={shp_tool.get('gold', 0)}G"
+        )
+
         self.last_trace = {
             "npc_id": npc_id,
             "npc_name": prof["name"],
             "provider": raw_result.get("_provider", self.llm.last_provider_note),
             "tokens_est": raw_result.get("_tokens_est", 32),
+            "latency_ms": raw_result.get("_latency_ms", 0),
+            "tools_summary": tools_summary,
             "read_tools": [
                 "get_candidate_profile",
                 "get_player_inventory",
@@ -439,13 +469,14 @@ class PersonaAgentManager:
         def _fb():
             return self._offline_fallback(npc_id, txt)
 
+        npc_model = self.get_npc_model(npc_id)
         if sync or self.llm.mode == "OFFLINE":
-            res = self.llm.run_sync(sys_p, usr_p, _fb, max_output_tokens=160)
+            res = self.llm.run_sync(sys_p, usr_p, _fb, max_output_tokens=160, model_override=npc_model)
             return self._apply_turn_result(npc_id, txt, res, rag_items)
 
         req_id = str(uuid.uuid4())
         self.pending_requests[req_id] = (npc_id, txt, rag_items)  # type: ignore
-        self.llm.submit_async(req_id, npc_id, sys_p, usr_p, _fb, max_output_tokens=160)
+        self.llm.submit_async(req_id, npc_id, sys_p, usr_p, _fb, max_output_tokens=160, model_override=npc_model)
         return None
 
     def poll_async_replies(self) -> List[Dict[str, Any]]:

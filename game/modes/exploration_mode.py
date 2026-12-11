@@ -561,6 +561,14 @@ class ExplorationModeMixin:
                 "desc": "Rampasan perang dari Shiro sang Mage.",
                 "color": (80, 225, 230),
             },
+            "Perisai Tempur Kucing": {
+                "key": "item_shield",
+                "name": "Perisai Tempur Kucing",
+                "badge": "+3 ATK & +2 DEF",
+                "badge_mini": "DEF",
+                "desc": "Rampasan perang Perisai Tempur Kucing.",
+                "color": (255, 215, 60),
+            },
             "Relik Ikan Emas": {
                 "key": "mega_potion",
                 "name": "Relik Ikan Emas",
@@ -1171,6 +1179,27 @@ class ExplorationModeMixin:
         self.gacha_message = f"Mendapatkan {meta['name']}!"
         self.gacha_message_timer = 0.0
         self.audio.play_chest_win()
+
+        if hasattr(self, "shop_economy") and self.shop_economy:
+            self.shop_economy.sync_from_player_inventory(self.player)
+            bonus_map = {
+                "item_sword": "amber_gemstone",
+                "item_shield": "sapphire_pendant",
+                "item_boots": "ancient_spell_scroll",
+                "health_potion": "pure_blue_elixir",
+                "mega_potion": "crimson_orb",
+            }
+            bonus_id = bonus_map.get(item)
+            if bonus_id:
+                added_b = self.shop_economy.add_chest_loot_to_warehouse([bonus_id])
+                if added_b and hasattr(self, "shop_mas") and self.shop_mas:
+                    self.shop_mas.post_message(
+                        "Bolu",
+                        "Gudang",
+                        "WORLD_CHEST",
+                        f"Peti Hutan memberi artefak '{added_b[0]}' ke Gudang Warung.",
+                    )
+                    self.shop_mas.request_restock(silent_if_pending=True)
 
     def _draw_sparkles(self):
         for sp in self.sparkles:
@@ -2509,6 +2538,75 @@ class ExplorationModeMixin:
             cleric_ent.heading_to_shop = True
             cleric_ent.set_speech("Mampir ke Warung Bolu ah!", 8.0)
 
+    def _init_shop_chests(self) -> None:
+        smap = getattr(self, "shop_map", None)
+        poi = getattr(smap, "shop_poi", {}) if smap else {}
+        raw = poi.get("shop_chests", [])
+        self.shop_chests = [
+            {
+                "id": c.get("id", f"shop_chest_{i}"),
+                "name": c.get("name", "Peti Toko"),
+                "kind": c.get("kind", "LOOT"),
+                "pos": tuple(c.get("pos", (15, 3))),
+                "loot": list(c.get("loot", [])),
+                "opened": False,
+            }
+            for i, c in enumerate(raw)
+        ]
+
+    def _open_shop_chest(self, chest: Dict[str, Any]) -> None:
+        econ = getattr(self, "shop_economy", None)
+        mas = getattr(self, "shop_mas", None)
+        if not econ:
+            return
+
+        if chest.get("kind") == "STORAGE":
+            added = econ.sync_from_player_inventory(self.player)
+            if added > 0:
+                if mas:
+                    mas.post_message("Bolu", "Gudang", "DEPOSIT", f"Bolu menyetor {added} rampasan battle ke Peti Gudang.")
+                    mas.request_restock(silent_if_pending=True)
+                    mas.spawn_fx_popup(chest["pos"], f"+{added} Gudang", icon_path="Icons/Icons_01.png", color=(42, 138, 76))
+                self.ai_ticker_info = {
+                    "title": f"[PETI GUDANG] {added} rampasan masuk ke Gudang Warung!",
+                    "detail": f"Gudang: {econ.total_warehouse_count()} barang | Etalase: {econ.total_display_count()}/{econ.MAX_DISPLAY_SLOTS} slot.",
+                    "timer": 4.0,
+                }
+            else:
+                tid = mas.request_restock(silent_if_pending=False) if mas else None
+                self.ai_ticker_info = {
+                    "title": f"[PETI GUDANG] Total Gudang: {econ.total_warehouse_count()} | Etalase: {econ.total_display_count()}/{econ.MAX_DISPLAY_SLOTS}",
+                    "detail": f"Menugaskan Tukang Stok ({tid}) memajang barang ke meja!" if tid else "Semua rampasan battle sudah masuk ke Gudang.",
+                    "timer": 3.5,
+                }
+            if hasattr(self, "overlay") and hasattr(self.overlay, "nav_rail"):
+                self.overlay.nav_rail.set_badge(8, active=True, color=(42, 138, 76))
+            return
+
+        if chest.get("opened", False):
+            return
+        chest["opened"] = True
+        loot_ids = list(chest.get("loot", []))
+        added_names = econ.add_chest_loot_to_warehouse(loot_ids)
+        if mas:
+            mas.post_message(
+                "Bolu",
+                "Gudang",
+                "SHOP_LOOT",
+                f"{chest['name']} dibuka: {', '.join(added_names)} masuk Gudang.",
+            )
+            mas.request_restock(silent_if_pending=True)
+            mas.spawn_fx_popup(chest["pos"], f"+{len(added_names)} Item", icon_path="Icons/Icons_15.png", color=(215, 130, 25))
+        if hasattr(self, "audio") and hasattr(self.audio, "play_chest_win"):
+            self.audio.play_chest_win()
+        if hasattr(self, "overlay") and hasattr(self.overlay, "nav_rail"):
+            self.overlay.nav_rail.set_badge(8, active=True, color=(215, 130, 25))
+        self.ai_ticker_info = {
+            "title": f"[LOOT TOKO] {chest['name']} dibuka (+{len(added_names)} barang)!",
+            "detail": ", ".join(added_names) if added_names else "Tidak ada item baru.",
+            "timer": 4.5,
+        }
+
     def on_npc_recruited(self, npc_id: str, contract: Dict[str, Any]) -> None:
         cand = getattr(self, "world_shop_candidates", {}).get(npc_id)
         if cand:
@@ -2636,25 +2734,87 @@ class ExplorationModeMixin:
         poi = getattr(self.map, "shop_poi", {})
         cell_scale = float(getattr(self.map, "cell_size", 32)) / 16.0
         vp = self._get_viewport_rect()
+        font_tiny = self.fonts.get("tiny") or pygame.font.Font(None, 12)
 
-        # 1. Gambar visual barang dagangan di rak etalase toko
+        # 0. Label zona warung (Gudang & Meja Kasir) + Chest Interaktif Map Toko
+        for z_lbl, z_pos in [("GUDANG", poi.get("storage_point", (2, 4))), ("MEJA KASIR", poi.get("cashier_spot", (11, 6)))]:
+            wx, wy = self.map.world_to_px(tuple(z_pos))
+            sx, sy = self.camera.world_to_screen(wx, wy)
+            ls = font_tiny.render(z_lbl, True, (255, 248, 232))
+            pill = pygame.Rect(int(sx - ls.get_width() // 2 - 6), int(sy - 30 * self.camera.zoom), ls.get_width() + 12, ls.get_height() + 4)
+            pill_s = pygame.Surface((pill.width, pill.height), SRCALPHA)
+            pygame.draw.rect(pill_s, (38, 28, 20, 175), pill_s.get_rect(), border_radius=4)
+            self.screen.blit(pill_s, pill.topleft)
+            self.screen.blit(ls, (pill.x + 6, pill.y + 2))
+
+        closed_raw = getattr(self, "chest_closed_surf", None)
+        opened_raw = getattr(self, "chest_opened_surf", None)
+        chest_px = max(20, int(round(30 * self.camera.zoom)))
+        for ch in getattr(self, "shop_chests", []):
+            wx, wy = self.map.world_to_px(ch["pos"])
+            sx, sy = self.camera.world_to_screen(wx, wy)
+            is_open = bool(ch.get("opened", False))
+            raw_img = opened_raw if is_open else closed_raw
+            crect = pygame.Rect(int(sx - chest_px // 2), int(sy - chest_px // 2), chest_px, chest_px)
+            if raw_img:
+                self.screen.blit(pygame.transform.scale(raw_img, (chest_px, chest_px)), crect.topleft)
+            else:
+                col = (100, 90, 80) if is_open else ((75, 130, 195) if ch.get("kind") == "STORAGE" else (180, 110, 35))
+                pygame.draw.rect(self.screen, col, crect, border_radius=4)
+            if ch.get("kind") == "STORAGE":
+                tag = font_tiny.render("PETI GUDANG", True, (255, 248, 230))
+                tr = tag.get_rect(center=(crect.centerx, crect.top - 7))
+                bg = pygame.Surface((tr.width + 8, tr.height + 2), SRCALPHA)
+                pygame.draw.rect(bg, (32, 72, 128, 210), bg.get_rect(), border_radius=4)
+                self.screen.blit(bg, (tr.x - 4, tr.y - 1))
+                self.screen.blit(tag, tr.topleft)
+
+            dx = abs(self.player.grid[0] - ch["pos"][0])
+            dy = abs(self.player.grid[1] - ch["pos"][1])
+            if max(dx, dy) <= 1 and (ch.get("kind") == "STORAGE" or not is_open):
+                p_txt = f"[E] Setor/Cek Gudang" if ch.get("kind") == "STORAGE" else f"[E] Buka {ch.get('name', 'Peti')}"
+                ps = font_tiny.render(p_txt, True, (135, 65, 15))
+                pr = ps.get_rect(center=(crect.centerx, crect.top - 22))
+                card = pygame.Surface((pr.width + 12, pr.height + 6), SRCALPHA)
+                pygame.draw.rect(card, (255, 252, 244, 245), card.get_rect(), border_radius=5)
+                pygame.draw.rect(card, (205, 165, 95), card.get_rect(), 1, border_radius=5)
+                self.screen.blit(card, (pr.x - 6, pr.y - 3))
+                self.screen.blit(ps, pr.topleft)
+
+        # 1. Gambar visual barang dagangan di 3 meja etalase (maks 3 barang per meja = 9 slot)
         if econ:
-            rack_coords = [tuple(p) for p in poi.get("display_rack_slots", [(3, 9), (3, 10), (13, 9), (13, 10), (13, 4), (13, 5)])]
-            icon_sz = max(16, int(round(22 * self.camera.zoom)))
+            tables = poi.get("display_tables")
+            if tables:
+                rack_coords = [tuple(slot) for tbl in tables for slot in tbl[:3]]
+            else:
+                rack_coords = [tuple(p) for p in poi.get("display_rack_slots", [(2, 10), (3, 10), (4, 10), (12, 10), (13, 10), (14, 10), (12, 5), (13, 5), (14, 5)])]
+            icon_sz = max(18, int(round(24 * self.camera.zoom)))
             slot_i = 0
             for iid, cnt in econ.display_stock.items():
                 info = econ.get_item_info(iid)
                 if not info or cnt <= 0:
                     continue
+                price_txt = f"{econ.get_sell_price(iid)}G"
                 for _ in range(cnt):
                     if slot_i >= len(rack_coords):
                         break
                     gx, gy = rack_coords[slot_i]
                     wx, wy = self.map.world_to_px((gx, gy))
                     sx, sy = self.camera.world_to_screen(wx, wy)
+                    pad_r = max(11, icon_sz // 2 + 2)
+                    pad_surf = pygame.Surface((pad_r * 2, pad_r * 2), SRCALPHA)
+                    pygame.draw.circle(pad_surf, (252, 244, 224, 185), (pad_r, pad_r), pad_r)
+                    pygame.draw.circle(pad_surf, (175, 138, 88, 220), (pad_r, pad_r), pad_r, 1)
+                    self.screen.blit(pad_surf, pad_surf.get_rect(center=(int(sx), int(sy) - 2)))
                     ic = self._get_shop_icon_surface(info["icon_path"], icon_sz)
                     if ic:
-                        self.screen.blit(ic, ic.get_rect(center=(int(sx), int(sy))))
+                        self.screen.blit(ic, ic.get_rect(center=(int(sx), int(sy) - 2)))
+                    pt = font_tiny.render(price_txt, True, (255, 240, 175))
+                    pr = pt.get_rect(center=(int(sx), int(sy) + icon_sz // 2 + 5))
+                    pbg = pygame.Surface((pr.width + 6, pr.height + 2), SRCALPHA)
+                    pygame.draw.rect(pbg, (42, 28, 18, 200), pbg.get_rect(), border_radius=3)
+                    self.screen.blit(pbg, (pr.x - 3, pr.y - 1))
+                    self.screen.blit(pt, pr.topleft)
                     slot_i += 1
 
         # 2. Gambar Kasir, Tukang Stok & Pelanggan + status bubble
@@ -2681,6 +2841,29 @@ class ExplorationModeMixin:
                             trust=None,
                             placed_rects=placed_bubbles,
                         )
+
+            # 3. Efek transaksi koin / restok melayang (+XX G)
+            for fx in getattr(mas, "shop_fx_popups", []):
+                wx, wy = self.map.world_to_px(fx["pos"])
+                sx, sy = self.camera.world_to_screen(wx, wy)
+                rise = fx.get("elapsed", 0.0) * 26.0 * self.camera.zoom
+                alpha = int(max(0, min(255, 255 * (1.0 - fx.get("elapsed", 0.0) / max(0.1, fx.get("duration", 2.2))))))
+                lbl = self.fonts.get("sm", font_tiny).render(fx["text"], True, fx.get("color", (255, 225, 85)))
+                lbl.set_alpha(alpha)
+                tx = int(sx - lbl.get_width() // 2)
+                ty = int(sy - 38 * self.camera.zoom - rise)
+                ic = self._get_shop_icon_surface(fx.get("icon_path", "Icons/Icons_01.png"), 18) if fx.get("icon_path") else None
+                pill_w = lbl.get_width() + (26 if ic else 14)
+                pill_h = max(lbl.get_height() + 8, 24)
+                pill = pygame.Surface((pill_w, pill_h), SRCALPHA)
+                pygame.draw.rect(pill, (36, 26, 18, int(alpha * 0.85)), pill.get_rect(), border_radius=7)
+                pygame.draw.rect(pill, (235, 190, 80, alpha), pill.get_rect(), 1, border_radius=7)
+                self.screen.blit(pill, (tx - (20 if ic else 7), ty - 4))
+                if ic:
+                    ic_c = ic.copy()
+                    ic_c.set_alpha(alpha)
+                    self.screen.blit(ic_c, (tx - 15, ty - 1))
+                self.screen.blit(lbl, (tx + (6 if ic else 0), ty))
 
     def _draw_active_chat_bar(self) -> None:
         nid = getattr(self, "chat_target_npc_id", None)

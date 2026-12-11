@@ -48,6 +48,11 @@ class LLMClient:
         ("oc/hy4-flash-free", "HY4 Flash (oc)"),
         ("oc/big-pickle", "Big Pickle (oc)"),
     ]
+    DIRECT_GEMINI_OPTIONS: List[Tuple[str, str]] = [
+        ("gemini-2.5-flash", "Gemini 2.5 Flash (Direct)"),
+        ("gemini-3-flash-preview", "Gemini 3 Flash (Direct)"),
+        ("gemini-2.5-flash-lite", "Gemini 2.5 Flash Lite (Direct)"),
+    ]
 
     def __init__(self):
         self._result_queue: "queue.Queue[Dict[str, Any]]" = queue.Queue()
@@ -71,22 +76,41 @@ class LLMClient:
             or dotenv.get("LLM_API_BASE")
             or "https://api.openai.com/v1"
         ).rstrip("/")
-        self.model_name = (
+        raw_model = (
             os.environ.get("LLM_MODEL")
             or dotenv.get("LLM_MODEL")
             or ("gemini-2.5-flash" if self.gemini_key else "gpt-4o-mini")
         )
+        if self.gemini_key and not self.openai_key:
+            raw_model = self._normalize_direct_gemini(raw_model)
+        self.model_name = raw_model
+
+    def _is_direct_gemini_only(self) -> bool:
+        return bool(self.gemini_key and not self.openai_key)
+
+    def _normalize_direct_gemini(self, model_id: str) -> str:
+        m = str(model_id or "").strip()
+        if m.startswith("gemini/"):
+            return m.split("/", 1)[1]
+        if "/" in m or not m:
+            return "gemini-2.5-flash"
+        return m
 
     def resolve_model(self, npc_id: str = "", profile_model: str = "") -> str:
         """Menentukan model LLM per NPC: env LLM_MODEL_<NPC> -> profil NPC -> LLM_MODEL global."""
+        chosen = ""
         if npc_id:
             env_key = f"LLM_MODEL_{npc_id.strip().upper()}"
             override = os.environ.get(env_key) or getattr(self, "_dotenv", {}).get(env_key, "")
             if override:
-                return override.strip()
-        if profile_model and str(profile_model).strip():
-            return str(profile_model).strip()
-        return self.model_name
+                chosen = override.strip()
+        if not chosen and profile_model and str(profile_model).strip():
+            chosen = str(profile_model).strip()
+        if not chosen:
+            chosen = self.model_name
+        if self._is_direct_gemini_only():
+            return self._normalize_direct_gemini(chosen)
+        return chosen
 
     @classmethod
     def format_model_label(cls, model_id: str) -> str:
@@ -100,9 +124,10 @@ class LLMClient:
 
     def get_model_options(self, extra_models: Optional[Iterable[str]] = None) -> List[Tuple[str, str]]:
         """Daftar opsi (model_id, label) rapi untuk UI dropdown tanpa duplikasi."""
+        base_list = self.DIRECT_GEMINI_OPTIONS if self._is_direct_gemini_only() else self.CURATED_MODEL_OPTIONS
         seen = set()
         options: List[Tuple[str, str]] = []
-        for mid, lbl in self.CURATED_MODEL_OPTIONS:
+        for mid, lbl in base_list:
             seen.add(mid)
             options.append((mid, lbl))
         extras: List[str] = []
@@ -111,6 +136,8 @@ class LLMClient:
         if extra_models:
             extras.extend(str(m).strip() for m in extra_models if m)
         for mid in extras:
+            if self._is_direct_gemini_only():
+                mid = self._normalize_direct_gemini(mid)
             if mid and mid not in seen:
                 seen.add(mid)
                 options.append((mid, self.format_model_label(mid)))
@@ -165,6 +192,8 @@ class LLMClient:
         model_override: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         active_model = (model_override or "").strip() or self.model_name
+        if self._is_direct_gemini_only():
+            active_model = self._normalize_direct_gemini(active_model)
         if self.gemini_key and "/" not in active_model:
             url = (
                 f"https://generativelanguage.googleapis.com/v1beta/models/"

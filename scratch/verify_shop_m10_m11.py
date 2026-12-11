@@ -35,7 +35,28 @@ def main() -> None:
     bram.paused_for_chat = False
     print("  10 NPC baru aktif & tersebar di world map (HD, diam tenang tanpa jalan di tempat)")
 
-    # 1. Verifikasi Auto-Warp Pintu Toko ("world" <-> "shop")
+    # 1b. Verifikasi Sinkronisasi Item Battle & Katalog Assets/Icons (No Double-Count!)
+    from game.core import config as gcfg
+    for iid, info in app.shop_economy.catalog.items():
+        ip = os.path.join(gcfg.ASSET_DIR, info["icon_path"].replace("/", os.sep))
+        assert os.path.exists(ip), f"Missing catalog icon for {iid}: {ip}"
+    app.shop_economy.reset()
+    app.player.inventory = ["Pedang Ksatria Oyen", "Busur Presisi Kuro", "Kunci Rune A"]
+    app.player._shop_synced_items = set()
+    synced = app.shop_economy.sync_from_player_inventory(app.player)
+    assert synced == 2, f"Expected exactly 2 synced items (Rune excluded), got {synced}"
+    assert app.shop_economy.warehouse_stock.get("sword_warrior", 0) == 1
+    assert app.shop_economy.warehouse_stock.get("bow_ranger", 0) == 1
+
+    # Verifikasi 3 Shop Chests (2 Loot + 1 Storage)
+    assert len(app.shop_chests) == 3, f"Expected 3 shop chests, got {len(app.shop_chests)}"
+    for ch in app.shop_chests:
+        app._open_shop_chest(ch)
+    assert app.shop_economy.warehouse_stock.get("iron_battle_axe", 0) >= 1
+    assert app.shop_economy.warehouse_stock.get("amber_gemstone", 0) >= 1
+    app.reset_game_state()
+
+    # 2. Verifikasi Auto-Warp Pintu Toko ("world" <-> "shop")
     app.player.grid = (15, 43)
     app.player.moving = False
     app._shop_warp_lock = False
@@ -183,8 +204,12 @@ def main() -> None:
     app.chat_input_active = False
     app.enter_shop()
     app.map_fade_alpha = 0.0
-    app.shop_economy.display_stock["ancient_bronze_sword"] = 1
-    app.shop_economy.display_stock["golden_amulet"] = 1
+    app.shop_economy.display_stock["sword_warrior"] = 1
+    app.shop_economy.display_stock["bow_ranger"] = 1
+    app.shop_economy.display_stock["iron_battle_axe"] = 1
+    app.shop_economy.display_stock["amber_gemstone"] = 1
+    app.shop_economy.display_stock["horned_knight_helm"] = 1
+    mas.spawn_fx_popup((11, 6), "+96G", icon_path="Icons/Icons_01.png")
     mas.update_in_shop(0.2)
     app.overlay.nav_rail.set_active_tab(8)
     app.camera.follow((app.player.px, app.player.py), smooth=False)

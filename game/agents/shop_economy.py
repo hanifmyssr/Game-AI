@@ -11,8 +11,16 @@ from ..core import config
 class ShopEconomy:
     """Mesin ekonomi mikro Warung Senjata & Artefak Bolu."""
 
-    MAX_DISPLAY_SLOTS = 6
+    MAX_ITEMS_PER_TABLE = 3
+    MAX_DISPLAY_SLOTS = 9
     POTION_COST_GOLD = 40
+    BATTLE_NAME_TO_IMAGE_KEY = {
+        "Pedang Ksatria Oyen": "item_sword",
+        "Busur Presisi Kuro": "item_bow",
+        "Belati Bayangan Kage": "item_dagger",
+        "Tongkat Sihir Shiro": "mega_potion",
+        "Perisai Tempur Kucing": "item_shield",
+    }
 
     def __init__(self, catalog_path: Optional[str] = None):
         self.catalog_path = catalog_path or getattr(
@@ -116,7 +124,7 @@ class ShopEconomy:
         return True, f"{info['name']} x{qty} masuk ke Gudang Warung."
 
     def sync_from_player_inventory(self, player: Any) -> int:
-        """Menyetor item rampasan yang kompatibel dari inventory Bolu ke gudang (tanpa mengambil Kunci Rune)."""
+        """Menyetor item rampasan yang kompatibel dari inventory Bolu ke gudang tanpa mengambil Kunci Rune."""
         if not player or not hasattr(player, "inventory"):
             return 0
         added = 0
@@ -124,6 +132,7 @@ class ShopEconomy:
         if synced_keys is None:
             synced_keys = set()
             player._shop_synced_items = synced_keys
+
         for raw in list(player.inventory):
             key_str = str(raw)
             if key_str in synced_keys or self.is_forbidden_item(key_str):
@@ -135,6 +144,17 @@ class ShopEconomy:
                     synced_keys.add(key_str)
                     added += 1
         return added
+
+    def add_chest_loot_to_warehouse(self, item_ids: List[str]) -> List[str]:
+        """Menambahkan hasil loot Chest (toko / world map) langsung ke Gudang Warung."""
+        added_names: List[str] = []
+        for raw_id in item_ids:
+            ok, _ = self.deposit_spoils(raw_id, qty=1)
+            if ok:
+                iid = self.resolve_item_id(raw_id)
+                info = self.get_item_info(iid) if iid else None
+                added_names.append(info["name"] if info else str(raw_id))
+        return added_names
 
     def total_warehouse_count(self) -> int:
         return sum(max(0, v) for v in self.warehouse_stock.values())

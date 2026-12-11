@@ -123,7 +123,8 @@ class TabMultiAgent:
 
         if econ.hired_cashier:
             c = econ.hired_cashier
-            c_txt = f"Kasir: {c['name']} (Komisi {int(round(c['commission']*100))}%) | Status: {mas.cashier_entity.speech_bubble if mas.cashier_entity and mas.cashier_entity.speech_bubble else 'Siaga Meja Kasir'}"
+            cust_info = f"{mas.active_customers[0]['profile']['name']} [{mas.active_customers[0]['state']}]" if mas.active_customers else (mas.cashier_entity.speech_bubble if mas.cashier_entity and mas.cashier_entity.speech_bubble else 'Siaga Meja Kasir')
+            c_txt = f"Kasir: {c['name']} ({int(round(c['commission']*100))}%) | {cust_info}"
             c_col = config.COLOR_STATUS_SUCCESS
         else:
             c_txt = "Kasir: [Kosong] -> Rekrut Sari / Raka lewat [C]"

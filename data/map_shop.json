@@ -5617,35 +5617,60 @@
         10
       ],
       [
-        10,
-        4
+        11,
+        5
+      ]
+    ],
+    "display_tables": [
+      [
+        [2, 10],
+        [3, 10],
+        [4, 10]
+      ],
+      [
+        [12, 10],
+        [13, 10],
+        [14, 10]
+      ],
+      [
+        [12, 5],
+        [13, 5],
+        [14, 5]
       ]
     ],
     "display_rack_slots": [
-      [
-        3,
-        9
-      ],
-      [
-        3,
-        10
-      ],
-      [
-        13,
-        9
-      ],
-      [
-        13,
-        10
-      ],
-      [
-        13,
-        4
-      ],
-      [
-        13,
-        5
-      ]
+      [2, 10],
+      [3, 10],
+      [4, 10],
+      [12, 10],
+      [13, 10],
+      [14, 10],
+      [12, 5],
+      [13, 5],
+      [14, 5]
+    ],
+    "shop_chests": [
+      {
+        "id": "supply_weapons",
+        "name": "Peti Suplai Senjata",
+        "kind": "LOOT",
+        "pos": [15, 3],
+        "loot": ["iron_battle_axe", "steel_kite_shield", "horned_knight_helm"]
+      },
+      {
+        "id": "supply_artefacts",
+        "name": "Peti Artefak Kolektor",
+        "kind": "LOOT",
+        "pos": [15, 13],
+        "loot": ["amber_gemstone", "crimson_orb", "sapphire_pendant", "ancient_spell_scroll", "pure_blue_elixir"]
+      },
+      {
+        "id": "storage_vault",
+        "name": "Peti Gudang Warung",
+        "kind": "STORAGE",
+        "pos": [1, 4],
+        "loot": []
+      }
     ]
   }
 }

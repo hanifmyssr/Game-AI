@@ -1,7 +1,127 @@
 {
-  "coin_icon": "ui/shop_icons/coin/a_shining_gold_coin_with_a_cat/rotations/south.png",
+  "coin_icon": "Icons/Icons_01.png",
   "forbidden_prefixes": ["kunci", "rune"],
   "items": [
+    {
+      "id": "sword_warrior",
+      "name": "Pedang Ksatria Oyen",
+      "category": "Senjata",
+      "rarity": "Langka",
+      "base_price": 90,
+      "atk_stat": "+4 ATK, +1 DEF",
+      "icon_path": "ui/items/item_sword.png",
+      "lore_rag": "Pedang tempaan Ksatria Oyen dengan keseimbangan tebasan tajam untuk petarung garis depan.",
+      "aliases": ["pedang ksatria oyen", "pedang oyen", "sword_warrior"],
+      "sellable": true
+    },
+    {
+      "id": "bow_ranger",
+      "name": "Busur Presisi Kuro",
+      "category": "Senjata",
+      "rarity": "Langka",
+      "base_price": 95,
+      "atk_stat": "+3 ATK Jarak Jauh",
+      "icon_path": "ui/items/item_bow.png",
+      "lore_rag": "Busur pemburu milik Kuro sang Ranger yang akurat menembus pertahanan lawan dari kejauhan.",
+      "aliases": ["busur presisi kuro", "busur kuro", "bow_ranger"],
+      "sellable": true
+    },
+    {
+      "id": "dagger_assassin",
+      "name": "Belati Bayangan Kage",
+      "category": "Senjata",
+      "rarity": "Epik",
+      "base_price": 115,
+      "atk_stat": "+5 ATK Kritikal",
+      "icon_path": "ui/items/item_dagger.png",
+      "lore_rag": "Belati bayangan ramping warisan Kage; ringan dan mematikan untuk serangan kritis cepat.",
+      "aliases": ["belati bayangan kage", "belati kage", "dagger_assassin"],
+      "sellable": true
+    },
+    {
+      "id": "staff_mage",
+      "name": "Tongkat Sihir Shiro",
+      "category": "Artefak",
+      "rarity": "Epik",
+      "base_price": 120,
+      "atk_stat": "+3 ATK, +2 DEF Sihir",
+      "icon_path": "ui/items/mega_potion.png",
+      "lore_rag": "Pusaka magis milik Shiro sang Mage yang memancarkan energi kristal pelindung.",
+      "aliases": ["tongkat sihir shiro", "tongkat shiro", "staff_mage"],
+      "sellable": true
+    },
+    {
+      "id": "shield_tank",
+      "name": "Perisai Tempur Kucing",
+      "category": "Zirah",
+      "rarity": "Langka",
+      "base_price": 100,
+      "atk_stat": "+3 ATK, +2 DEF",
+      "icon_path": "ui/items/item_shield.png",
+      "lore_rag": "Perisai baja tebal berlambang penjaga desa yang kokoh menahan benturan keras.",
+      "aliases": ["perisai tempur kucing", "shield_tank"],
+      "sellable": true
+    },
+    {
+      "id": "item_sword",
+      "name": "Pedang Ksatria",
+      "category": "Senjata",
+      "rarity": "Langka",
+      "base_price": 85,
+      "atk_stat": "+5 ATK",
+      "icon_path": "ui/items/item_sword.png",
+      "lore_rag": "Pedang baja tempaan peti harta yang meningkatkan daya serang petualang.",
+      "aliases": ["pedang ksatria", "item_sword"],
+      "sellable": true
+    },
+    {
+      "id": "item_shield",
+      "name": "Perisai Baja",
+      "category": "Zirah",
+      "rarity": "Langka",
+      "base_price": 90,
+      "atk_stat": "+4 DEF Flat",
+      "icon_path": "ui/items/item_shield.png",
+      "lore_rag": "Perisai baja kokoh dari peti harta yang memangkas damage serangan musuh.",
+      "aliases": ["perisai baja", "item_shield"],
+      "sellable": true
+    },
+    {
+      "id": "item_boots",
+      "name": "Boots Lincah",
+      "category": "Artefak",
+      "rarity": "Unik",
+      "base_price": 80,
+      "atk_stat": "+Kelincahan",
+      "icon_path": "ui/items/item_boots.png",
+      "lore_rag": "Sepatu pengembara ringan yang membantu gerakan cepat di medan petualangan.",
+      "aliases": ["boots lincah", "item_boots", "sepatu"],
+      "sellable": true
+    },
+    {
+      "id": "item_bow",
+      "name": "Busur Pemburu",
+      "category": "Senjata",
+      "rarity": "Langka",
+      "base_price": 90,
+      "atk_stat": "+4 ATK",
+      "icon_path": "ui/items/item_bow.png",
+      "lore_rag": "Busur kayu elastis dari peti hutan dengan akurasi tinggi.",
+      "aliases": ["busur pemburu", "item_bow"],
+      "sellable": true
+    },
+    {
+      "id": "item_dagger",
+      "name": "Belati Bayangan",
+      "category": "Senjata",
+      "rarity": "Langka",
+      "base_price": 100,
+      "atk_stat": "+Crit Rate",
+      "icon_path": "ui/items/item_dagger.png",
+      "lore_rag": "Belati tajam ringan untuk menembus celah pertahanan lawan.",
+      "aliases": ["belati bayangan", "item_dagger"],
+      "sellable": true
+    },
     {
       "id": "ancient_bronze_sword",
       "name": "Pedang Perunggu Kuno",
@@ -10,8 +130,8 @@
       "base_price": 85,
       "atk_stat": "+5 ATK",
       "icon_path": "ui/shop_icons/artefact_and_weapon/Ancient_bronze_sword_with_glow/south.png",
-      "lore_rag": "Pedang perunggu tempaan pandai besi tua dengan ukiran rune hangat yang meningkatkan daya tebas di jarak dekat.",
-      "aliases": ["item_sword", "pedang", "sword", "pedang oyen", "pedang ksatria oyen", "pedang ksatria"],
+      "lore_rag": "Pedang perunggu tempaan pandai besi tua dengan ukiran rune hangat di gagangnya.",
+      "aliases": ["pedang perunggu kuno", "pedang perunggu", "ancient_bronze_sword"],
       "sellable": true
     },
     {
@@ -22,8 +142,8 @@
       "base_price": 90,
       "atk_stat": "+5 ATK Jarak Menengah",
       "icon_path": "ui/shop_icons/artefact_and_weapon/Ancient_Greek_spear_with_worn/south.png",
-      "lore_rag": "Tombak gagang kayu ek berlapis perunggu, sangat seimbang untuk menjaga jarak saat melawan petarung cepat.",
-      "aliases": ["item_bow", "busur", "bow", "busur kuro", "tombak", "spear"],
+      "lore_rag": "Tombak gagang kayu ek berlapis perunggu untuk menjaga jarak di medan duel.",
+      "aliases": ["tombak perang kuno", "tombak", "greek_spear"],
       "sellable": true
     },
     {
@@ -34,8 +154,8 @@
       "base_price": 120,
       "atk_stat": "+3 ATK +3 DEF",
       "icon_path": "ui/shop_icons/artefact_and_weapon/Mystical_golden_amulet_with_a/south.png",
-      "lore_rag": "Liontin emas berinti kristal safir yang memancarkan aura pelindung, cocok untuk penyihir dan tabib.",
-      "aliases": ["mega_potion", "tongkat shiro", "tongkat", "shiro", "amulet", "sihir"],
+      "lore_rag": "Liontin emas berinti kristal yang memancarkan aura pelindung bagi tabib dan penyihir.",
+      "aliases": ["amulet emas mistis", "amulet emas", "golden_amulet"],
       "sellable": true
     },
     {
@@ -46,8 +166,8 @@
       "base_price": 110,
       "atk_stat": "+5 ATK Crit",
       "icon_path": "ui/shop_icons/artefact_and_weapon/Obsidian_ritual_dagger_with_ja/south.png",
-      "lore_rag": "Belati batu vulkanik bergerigi tajam warisan penjaga bayangan; sangat diminati para pemburu dan pengintai.",
-      "aliases": ["item_dagger", "belati", "dagger", "kage", "belati bayangan"],
+      "lore_rag": "Belati batu vulkanik bergerigi tajam favorit para pemburu dan pengintai.",
+      "aliases": ["belati ritual obsidian", "belati obsidian", "obsidian_dagger"],
       "sellable": true
     },
     {
@@ -58,8 +178,8 @@
       "base_price": 95,
       "atk_stat": "+4 DEF +2 ATK",
       "icon_path": "ui/shop_icons/artefact_and_weapon/Ornate_ancient_war_hammer_carv/south.png",
-      "lore_rag": "Palu perang baja berat berukir lambang benteng tua, mampu meredam benturan perisai lawan.",
-      "aliases": ["item_shield", "perisai", "shield", "palu", "hammer"],
+      "lore_rag": "Palu perang baja berat berukir lambang benteng tua yang mampu memecah perisai.",
+      "aliases": ["palu perang berukir", "palu perang", "ancient_war_hammer"],
       "sellable": true
     },
     {
@@ -68,10 +188,106 @@
       "category": "Artefak",
       "rarity": "Unik",
       "base_price": 75,
-      "atk_stat": "+Kelincahan & Koleksi",
+      "atk_stat": "+Koleksi Sejarah",
       "icon_path": "ui/shop_icons/artefact_and_weapon/Weathered_stone_tablet_with_fa/south.png",
-      "lore_rag": "Lempengan batu kuno bertuliskan peta perdagangan desa; artefak favorit kolektor sejarah dan cendekiawan.",
-      "aliases": ["item_boots", "boots", "sepatu", "tablet", "prasasti"],
+      "lore_rag": "Lempengan batu bertuliskan peta jalur perdagangan desa; artefak favorit cendekiawan.",
+      "aliases": ["prasasti batu kuno", "prasasti", "weathered_stone_tablet"],
+      "sellable": true
+    },
+    {
+      "id": "iron_battle_axe",
+      "name": "Kapak Perang Besi",
+      "category": "Senjata",
+      "rarity": "Langka",
+      "base_price": 88,
+      "atk_stat": "+5 ATK Tebasan",
+      "icon_path": "Icons/Icons_09.png",
+      "lore_rag": "Kapak bermata baja tempaan bengkel selatan untuk menembus zirah berat.",
+      "aliases": ["kapak perang besi", "kapak", "iron_battle_axe"],
+      "sellable": true
+    },
+    {
+      "id": "steel_kite_shield",
+      "name": "Perisai Baja Penjaga",
+      "category": "Zirah",
+      "rarity": "Langka",
+      "base_price": 95,
+      "atk_stat": "+5 DEF",
+      "icon_path": "Icons/Icons_21.png",
+      "lore_rag": "Perisai baja tebal berlapis perak yang menjaga barisan depan tetap kokoh.",
+      "aliases": ["perisai baja penjaga", "steel_kite_shield"],
+      "sellable": true
+    },
+    {
+      "id": "horned_knight_helm",
+      "name": "Helm Ksatria Bertanduk",
+      "category": "Zirah",
+      "rarity": "Epik",
+      "base_price": 105,
+      "atk_stat": "+4 DEF +1 ATK",
+      "icon_path": "Icons/Icons_40.png",
+      "lore_rag": "Helm besi bertanduk emas kehormatan pemimpin pasukan penjaga desa.",
+      "aliases": ["helm ksatria bertanduk", "helm ksatria", "horned_knight_helm"],
+      "sellable": true
+    },
+    {
+      "id": "amber_gemstone",
+      "name": "Permata Amber Kuno",
+      "category": "Artefak",
+      "rarity": "Langka",
+      "base_price": 110,
+      "atk_stat": "+Koleksi Langka",
+      "icon_path": "Icons/Icons_15.png",
+      "lore_rag": "Batu amber berkilau keemasan dari tambang tua yang memancarkan kehangatan.",
+      "aliases": ["permata amber kuno", "amber", "amber_gemstone"],
+      "sellable": true
+    },
+    {
+      "id": "crimson_orb",
+      "name": "Orb Kristal Merah",
+      "category": "Artefak",
+      "rarity": "Epik",
+      "base_price": 125,
+      "atk_stat": "+4 ATK Magis",
+      "icon_path": "Icons/Icons_22.png",
+      "lore_rag": "Bola kristal merah penyimpan energi sihir tinggi buruan para penyihir menara.",
+      "aliases": ["orb kristal merah", "orb merah", "crimson_orb"],
+      "sellable": true
+    },
+    {
+      "id": "sapphire_pendant",
+      "name": "Liontin Safir Mistis",
+      "category": "Artefak",
+      "rarity": "Epik",
+      "base_price": 115,
+      "atk_stat": "+3 DEF +Aura",
+      "icon_path": "Icons/Icons_26.png",
+      "lore_rag": "Kalung safir biru jernih yang menenangkan pikiran dan memperkuat konsentrasi sihir.",
+      "aliases": ["liontin safir mistis", "liontin safir", "sapphire_pendant"],
+      "sellable": true
+    },
+    {
+      "id": "ancient_spell_scroll",
+      "name": "Gulungan Mantra Kuno",
+      "category": "Artefak",
+      "rarity": "Unik",
+      "base_price": 80,
+      "atk_stat": "+Pengetahuan Sihir",
+      "icon_path": "Icons/Icons_29.png",
+      "lore_rag": "Naskah perkamen bertuliskan mantra kuno pelindung desa yang dicari para sarjana.",
+      "aliases": ["gulungan mantra kuno", "gulungan mantra", "ancient_spell_scroll"],
+      "sellable": true
+    },
+    {
+      "id": "pure_blue_elixir",
+      "name": "Eliksir Biru Murni",
+      "category": "Ramuan",
+      "rarity": "Unik",
+      "base_price": 70,
+      "atk_stat": "+Pemulihan Mana",
+      "icon_path": "Icons/Icons_30.png",
+      "lore_rag": "Ramuan kristal biru jernih racikan tabib desa untuk memulihkan stamina bertualang.",
+      "aliases": ["eliksir biru murni", "eliksir biru", "pure_blue_elixir"],
       "sellable": true
     }
   ]

@@ -384,6 +384,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self.battle_sprites = self._load_battle_sprites()
 
         # State Animasi Gacha / Loot Peti
+        if hasattr(self, "_init_shop_chests"):
+            self._init_shop_chests()
         self.active_gacha_chest = None
         self.gacha_active = False
         self.gacha_timer = 0.0
@@ -468,6 +470,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self.shop_mas = ShopMultiAgentCoordinator(self)
         self.world_shop_candidates: Dict[str, ShopNPCEntity] = {}
         self.world_shop_customers: Dict[str, ShopNPCEntity] = {}
+        self.shop_chests: List[Dict[str, Any]] = []
+        self._init_shop_chests()
         self._spawn_world_shop_candidates()
         self.shop_chat_ui = ShopChatBarUI()
         self.chat_input_active = False
@@ -500,6 +504,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                 {"pos": (41, 24), "opened": False, "item": "item_shield"},
                 {"pos": (10, 28), "opened": False, "item": "health_potion"},
             ]
+        if hasattr(self, "_init_shop_chests"):
+            self._init_shop_chests()
         self.active_gacha_chest = None
         self.gacha_active = False
         self.gacha_showcase = None
@@ -514,6 +520,7 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             self.player.def_bonus = 0
             if hasattr(self.player, "inventory"):
                 self.player.inventory.clear()
+            self.player._shop_synced_items = set()
             if hasattr(self.player, "rune_keys"):
                 self.player.rune_keys.clear()
             self.player.is_hidden = False
@@ -892,6 +899,18 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                             "max_t": random.uniform(1.2, 2.2),
                             "size": random.choice([3, 4, 5]),
                         })
+            else:
+                near_shop_chest = False
+                for ch in getattr(self, "shop_chests", []):
+                    if not ch.get("opened", False) and ch.get("kind") == "LOOT":
+                        dx = abs(self.player.grid[0] - ch["pos"][0])
+                        dy = abs(self.player.grid[1] - ch["pos"][1])
+                        if max(dx, dy) <= 1:
+                            near_shop_chest = True
+                            break
+                if near_shop_chest and not getattr(self, "was_near_chest", False):
+                    self.audio.play_chest_prompt()
+                self.was_near_chest = near_shop_chest
                 for sp in self.sparkles[:]:
                     sp["t"] += dt
                     if sp["t"] >= sp["max_t"]:
@@ -1020,8 +1039,16 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                         if hasattr(self.player, "inventory") and isinstance(self.player.inventory, list):
                             if loot_data["name"] not in self.player.inventory:
                                 self.player.inventory.append(loot_data["name"])
-                            if loot_data.get("image_key") and loot_data["image_key"] not in self.player.inventory:
-                                self.player.inventory.append(loot_data["image_key"])
+                        if hasattr(self, "shop_economy") and self.shop_economy:
+                            self.shop_economy.sync_from_player_inventory(self.player)
+                            if hasattr(self, "shop_mas") and self.shop_mas:
+                                self.shop_mas.post_message(
+                                    "Bolu",
+                                    "Gudang",
+                                    "BATTLE_SPOILS",
+                                    f"Rampasan battle '{loot_data['name']}' masuk ke Gudang Warung.",
+                                )
+                                self.shop_mas.request_restock(silent_if_pending=True)
                         self.loot_modal = {
                             "loot": loot_data,
                             "old_npc": anim["npc"],
@@ -1479,6 +1506,15 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                 or (getattr(self, "overlay", None) and getattr(self.overlay, "graph_modal", None) and self.overlay.graph_modal.visible)
             )
             if key == K_e and not modal_open:
+                if getattr(self, "active_map_id", "world") == "shop":
+                    for ch in getattr(self, "shop_chests", []):
+                        dx = abs(self.player.grid[0] - ch["pos"][0])
+                        dy = abs(self.player.grid[1] - ch["pos"][1])
+                        if max(dx, dy) <= 1 and (ch.get("kind") == "STORAGE" or not ch.get("opened", False)):
+                            if hasattr(self, "_open_shop_chest"):
+                                self._open_shop_chest(ch)
+                            return
+                    return
                 # Buka peti harta jika berjarak <= 1 langkah ubin (termasuk diagonal)
                 for ch in self.chests:
                     if not ch["opened"]:

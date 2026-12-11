@@ -5589,6 +5589,10 @@
       2,
       4
     ],
+    "orchestrator_spot": [
+      8,
+      5
+    ],
     "cashier_spot": [
       11,
       6

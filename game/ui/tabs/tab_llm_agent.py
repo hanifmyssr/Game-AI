@@ -1,5 +1,6 @@
 """Tab 7 (M10): LLM Agent & NPCPersona Inspector (Cozy Adventurer Journal Theme)."""
 
+import time
 from typing import Any, Dict, List
 import pygame
 
@@ -36,8 +37,23 @@ class TabLLMAgent:
             active_color=(195, 232, 206),
             border_color=config.COLOR_STATUS_SUCCESS,
         )
+        self.btn_inspect_trace = UIButton(
+            pygame.Rect(self.rect.x + 12, self.rect.y + 460, self.rect.width - 24, 26),
+            "Inspect Prompt & Trace",
+            fonts.get("tiny") or pygame.font.Font(None, 12),
+            on_click=self._on_open_trace,
+            bg_color=(236, 244, 255),
+            hover_color=(218, 234, 252),
+            active_color=(200, 222, 248),
+            border_color=config.COLOR_ACCENT_BLUE,
+        )
         self.feedback_msg: str = ""
         self.feedback_timer: float = 0.0
+
+    def _on_open_trace(self) -> None:
+        modal = getattr(self.app, "llm_trace_modal", None)
+        if modal:
+            modal.open()
 
     def resize(self, rect: pygame.Rect) -> None:
         self.rect = pygame.Rect(rect)
@@ -68,6 +84,8 @@ class TabLLMAgent:
         if self.dropdown_model.handle_event(event):
             return True
         if self.btn_recruit.handle_event(event):
+            return True
+        if self.btn_inspect_trace.handle_event(event):
             return True
         if event.type == getattr(pygame, "MOUSEBUTTONDOWN", 1025) and event.button == 1 and hasattr(event, "pos"):
             pam = getattr(self.app, "persona_manager", None)
@@ -122,11 +140,11 @@ class TabLLMAgent:
         tok_txt = f"Provider: {prov_shown} | ~{trace.get('tokens_est', 0)} tok | {lat_ms}ms"
         render_fitted_text(surface, font_tiny, tok_txt, config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 34), card_w - 24)
 
-        # Baris tombol 4 kandidat
+        # Baris tombol 5 kandidat (Bram, Sari, Timo, Raka, Kiki)
         self.cand_buttons = []
-        ids = list(pam.profiles.keys())[:4]
+        ids = list(pam.profiles.keys())[:5]
         if ids:
-            btn_gap = 6
+            btn_gap = 4
             btn_w = (card_w - 24 - btn_gap * (len(ids) - 1)) // len(ids)
             bx = cx + 12
             by = cy + 62
@@ -138,10 +156,10 @@ class TabLLMAgent:
                 bg = (255, 248, 224) if is_sel else (246, 240, 230)
                 bd = config.COLOR_ACCENT_GOLD if is_sel else config.COLOR_CARD_BORDER
                 draw_card(surface, r, bg, border_color=bd, border_radius=6)
-                tag = f"{prof['name']}"
+                tag = prof["name"].split()[-1] if len(ids) >= 5 else prof["name"]
                 sub = "OK" if st.get("recruited") else f"{st.get('trust', 0)}%"
-                render_fitted_text(surface, font_tiny, tag, config.COLOR_TEXT_PRIMARY, (r.x + 6, r.y + 3), r.width - 12)
-                render_fitted_text(surface, font_tiny, sub, config.COLOR_STATUS_SUCCESS if st.get("recruited") else config.COLOR_ACCENT_BLUE, (r.x + 6, r.y + 18), r.width - 12)
+                render_fitted_text(surface, font_tiny, tag, config.COLOR_TEXT_PRIMARY, (r.x + 5, r.y + 3), r.width - 10)
+                render_fitted_text(surface, font_tiny, sub, config.COLOR_STATUS_SUCCESS if st.get("recruited") else config.COLOR_ACCENT_BLUE, (r.x + 5, r.y + 18), r.width - 10)
                 self.cand_buttons.append((r, nid))
                 bx += btn_w + btn_gap
 
@@ -192,32 +210,64 @@ class TabLLMAgent:
             self.btn_recruit.text = f"Rekrut {prof.get('name', 'NPC')} Sekarang"
         self.btn_recruit.draw(surface)
 
-        # 3. LIVE EXECUTION TRACE & SLIDING WINDOW
+        # 3. LIVE EXECUTION PIPELINE & SLIDING WINDOW
         cy += c2_h + 8
-        c3_h = 166
+        c3_h = 202
         draw_card(surface, pygame.Rect(cx, cy, card_w, c3_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
-        surface.blit(font_sm.render("Live Trace & Sliding Window (Max 6):", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
+        surface.blit(font_sm.render("Live Execution Pipeline (M10):", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
 
-        tools_sum = trace.get("tools_summary")
-        if not tools_sum:
-            inv_t = pam.get_player_inventory()
-            cbt_t = pam.get_combat_record()
-            shp_t = pam.get_shop_status()
-            tools_sum = f"Bag={inv_t.get('bag_count', 0)}, Gudang={shp_t.get('warehouse_total', 0)}, Duel={cbt_t.get('duel_wins', 0)}, Gold={shp_t.get('gold', 0)}G"
-        render_fitted_text(surface, font_tiny, f"Tools: {tools_sum}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 28), card_w - 24)
+        # 5-Step Pipeline Pills: 1.Tools -> 2.RAG -> 3.Prompt -> 4.LLM -> 5.Harness
+        pipe = getattr(pam, "live_pipeline", {})
+        p_stage = pipe.get("stage", "IDLE")
+        if busy:
+            p_stage = "CALLING_LLM"
+        step_defs = [("1.Tools", 1), ("2.RAG", 2), ("3.Prompt", 3), ("4.LLM", 4), ("5.Harness", 5)]
+        done_up_to = 5 if p_stage == "HARNESS_OK" else (3 if p_stage == "CALLING_LLM" else (5 if trace.get("npc_id") else 0))
+        running_step = 4 if p_stage == "CALLING_LLM" else 0
+        px_step = cx + 12
+        pw_step = max(44, (card_w - 24 - 16) // 5)
+        for s_lbl, s_idx in step_defs:
+            sr = pygame.Rect(px_step, cy + 28, pw_step, 18)
+            if s_idx == running_step:
+                s_bg, s_fg = (255, 244, 212), config.COLOR_ACCENT_GOLD
+            elif s_idx <= done_up_to:
+                s_bg, s_fg = (232, 248, 236), config.COLOR_STATUS_SUCCESS
+            else:
+                s_bg, s_fg = (242, 236, 228), config.COLOR_TEXT_MUTED
+            draw_badge_pill(surface, sr, s_lbl, s_bg, s_fg, font_tiny, border_color=s_fg)
+            px_step += pw_step + 4
 
-        verdict = self.feedback_msg or trace.get("harness_verdict", "-")
-        render_fitted_text(surface, font_tiny, f"Harness: {verdict}", config.COLOR_ACCENT_BLUE, (cx + 12, cy + 46), card_w - 24)
+        live_llm = getattr(pam.llm, "live_status", {})
+        if busy:
+            elapsed_s = max(0.0, time.perf_counter() - float(pipe.get("started_at", time.perf_counter())))
+            r_prev = live_llm.get("reasoning_preview") or live_llm.get("stream_preview") or f"Menunggu stream {pipe.get('model', '')}..."
+            render_fitted_text(surface, font_tiny, f"[RUN {elapsed_s:.1f}s] {r_prev}", config.COLOR_ACCENT_GOLD, (cx + 12, cy + 52), card_w - 24)
+            render_fitted_text(surface, font_tiny, f"Tools: {pipe.get('tools_summary', '-')}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 70), card_w - 24)
+        else:
+            tools_sum = trace.get("tools_summary")
+            if not tools_sum:
+                inv_t = pam.get_player_inventory()
+                cbt_t = pam.get_combat_record()
+                shp_t = pam.get_shop_status()
+                tools_sum = f"Bag={inv_t.get('bag_count', 0)}, Gudang={shp_t.get('warehouse_total', 0)}, Duel={cbt_t.get('duel_wins', 0)}, Gold={shp_t.get('gold', 0)}G"
+            render_fitted_text(surface, font_tiny, f"Tools: {tools_sum}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 52), card_w - 24)
+            verdict = self.feedback_msg or trace.get("harness_verdict", "-")
+            render_fitted_text(surface, font_tiny, f"Harness: {verdict}", config.COLOR_ACCENT_BLUE, (cx + 12, cy + 70), card_w - 24)
+
         llm_j = trace.get("llm_json", {})
-        j_str = f"JSON -> delta={llm_j.get('trust_delta', 0)}, intent={llm_j.get('intent', '-')}"
-        render_fitted_text(surface, font_tiny, j_str, config.COLOR_ACCENT_GOLD, (cx + 12, cy + 64), card_w - 24)
+        rtok = trace.get("reasoning_tokens", 0)
+        j_str = f"JSON -> d={llm_j.get('trust_delta', 0)}, {llm_j.get('intent', '-')} | ThinkTok: {rtok}"
+        render_fitted_text(surface, font_tiny, j_str, config.COLOR_ACCENT_GOLD, (cx + 12, cy + 88), card_w - 24)
 
-        hist = st.get("history", [])[-3:]
-        hy = cy + 86
+        hist = st.get("history", [])[-2:]
+        hy = cy + 108
         for msg in hist:
             line = f"{msg.get('sender', '?')}: {msg.get('text', '')}"
             render_fitted_text(surface, font_tiny, line, config.COLOR_TEXT_SECONDARY, (cx + 12, hy), card_w - 24)
-            hy += 22
+            hy += 20
+
+        self.btn_inspect_trace.rect = pygame.Rect(cx + 12, cy + c3_h - 34, card_w - 24, 26)
+        self.btn_inspect_trace.draw(surface)
 
         # 4. MEMORY & RAG INSPECTOR
         cy += c3_h + 8

@@ -2566,7 +2566,7 @@ class ExplorationModeMixin:
                 if mas:
                     mas.post_message("Bolu", "Gudang", "DEPOSIT", f"Bolu menyetor {added} rampasan battle ke Peti Gudang.")
                     mas.request_restock(silent_if_pending=True)
-                    mas.spawn_fx_popup(chest["pos"], f"+{added} Gudang", icon_path="Icons/Icons_01.png", color=(42, 138, 76))
+                    mas.spawn_fx_popup(chest["pos"], f"+{added} Gudang", icon_path=econ.COIN_ICON_PATH, color=(42, 138, 76))
                 self.ai_ticker_info = {
                     "title": f"[PETI GUDANG] {added} rampasan masuk ke Gudang Warung!",
                     "detail": f"Gudang: {econ.total_warehouse_count()} barang | Etalase: {econ.total_display_count()}/{econ.MAX_DISPLAY_SLOTS} slot.",
@@ -2644,7 +2644,7 @@ class ExplorationModeMixin:
         else:
             self.ai_ticker_info = {
                 "title": "[M10 CHAT] Dekati salah satu Warga Kandidat di Desa Selatan lalu tekan [C]!",
-                "detail": "Temui Bram, Sari, Timo, atau Raka di area selatan dekat Warung Bolu.",
+                "detail": "Temui Bram, Sari, Timo, Raka, atau Mandor Kiki di area selatan dekat Warung Bolu.",
                 "timer": 3.0,
             }
 
@@ -2736,8 +2736,9 @@ class ExplorationModeMixin:
         vp = self._get_viewport_rect()
         font_tiny = self.fonts.get("tiny") or pygame.font.Font(None, 12)
 
-        # 0. Label zona warung (Gudang & Meja Kasir) + Chest Interaktif Map Toko
-        for z_lbl, z_pos in [("GUDANG", poi.get("storage_point", (2, 4))), ("MEJA KASIR", poi.get("cashier_spot", (11, 6)))]:
+        # 0. Label zona warung (Gudang & Meja Kasir + Level Warung) + Chest Interaktif Map Toko
+        shop_lv = econ.get_shop_overall_level() if econ else 1
+        for z_lbl, z_pos in [("GUDANG", poi.get("storage_point", (2, 4))), (f"MEJA KASIR • Lv.{shop_lv}", poi.get("cashier_spot", (11, 6)))]:
             wx, wy = self.map.world_to_px(tuple(z_pos))
             sx, sy = self.camera.world_to_screen(wx, wy)
             ls = font_tiny.render(z_lbl, True, (255, 248, 232))
@@ -2781,13 +2782,16 @@ class ExplorationModeMixin:
                 self.screen.blit(card, (pr.x - 6, pr.y - 3))
                 self.screen.blit(ps, pr.topleft)
 
-        # 1. Gambar visual barang dagangan di 3 meja etalase (maks 3 barang per meja = 9 slot)
+        # 1. Gambar visual barang dagangan di meja etalase yang terbuka (Lv.1=1 meja/3 slot, Lv.2=2 meja/6 slot, Lv.3=3 meja/9 slot)
         if econ:
-            tables = poi.get("display_tables")
-            if tables:
-                rack_coords = [tuple(slot) for tbl in tables for slot in tbl[:3]]
-            else:
-                rack_coords = [tuple(p) for p in poi.get("display_rack_slots", [(2, 10), (3, 10), (4, 10), (12, 10), (13, 10), (14, 10), (12, 5), (13, 5), (14, 5)])]
+            tables = poi.get("display_tables") or [
+                [[2, 10], [3, 10], [4, 10]],
+                [[12, 10], [13, 10], [14, 10]],
+                [[12, 5], [13, 5], [14, 5]],
+            ]
+            unlocked_tables = econ.get_unlocked_table_count()
+            is_gold_tier = econ.get_upgrade_level("table_tier") >= 3
+            rack_coords = [tuple(slot) for tbl in tables[:unlocked_tables] for slot in tbl[:3]]
             icon_sz = max(18, int(round(24 * self.camera.zoom)))
             slot_i = 0
             for iid, cnt in econ.display_stock.items():
@@ -2803,8 +2807,10 @@ class ExplorationModeMixin:
                     sx, sy = self.camera.world_to_screen(wx, wy)
                     pad_r = max(11, icon_sz // 2 + 2)
                     pad_surf = pygame.Surface((pad_r * 2, pad_r * 2), SRCALPHA)
-                    pygame.draw.circle(pad_surf, (252, 244, 224, 185), (pad_r, pad_r), pad_r)
-                    pygame.draw.circle(pad_surf, (175, 138, 88, 220), (pad_r, pad_r), pad_r, 1)
+                    pad_fill = (255, 246, 206, 215) if is_gold_tier else (252, 244, 224, 185)
+                    pad_bd = (232, 178, 48, 245) if is_gold_tier else (175, 138, 88, 220)
+                    pygame.draw.circle(pad_surf, pad_fill, (pad_r, pad_r), pad_r)
+                    pygame.draw.circle(pad_surf, pad_bd, (pad_r, pad_r), pad_r, 2 if is_gold_tier else 1)
                     self.screen.blit(pad_surf, pad_surf.get_rect(center=(int(sx), int(sy) - 2)))
                     ic = self._get_shop_icon_surface(info["icon_path"], icon_sz)
                     if ic:
@@ -2817,11 +2823,33 @@ class ExplorationModeMixin:
                     self.screen.blit(pt, pr.topleft)
                     slot_i += 1
 
+            # Tampilkan label terkunci di atas meja yang belum di-upgrade
+            for tbl_idx in range(unlocked_tables, len(tables)):
+                mid_slot = tables[tbl_idx][1] if len(tables[tbl_idx]) >= 2 else tables[tbl_idx][0]
+                wx, wy = self.map.world_to_px(tuple(mid_slot))
+                sx, sy = self.camera.world_to_screen(wx, wy)
+                lk_txt = f"Terkunci (Upgrade Lv.{tbl_idx + 1})"
+                ls = font_tiny.render(lk_txt, True, (245, 228, 198))
+                lr = ls.get_rect(center=(int(sx), int(sy)))
+                lbg = pygame.Surface((lr.width + 12, lr.height + 6), SRCALPHA)
+                pygame.draw.rect(lbg, (48, 36, 28, 195), lbg.get_rect(), border_radius=5)
+                pygame.draw.rect(lbg, (185, 148, 95, 220), lbg.get_rect(), 1, border_radius=5)
+                self.screen.blit(lbg, (lr.x - 6, lr.y - 3))
+                self.screen.blit(ls, lr.topleft)
+
         # 2. Gambar Kasir, Tukang Stok & Pelanggan + status bubble
         if mas:
             entities = mas.get_render_entities()
             for ent in entities:
                 self._draw_sprite(ent.sprite.current_image, ent.px, ent.py, display_height=ent.sprite.display_height)
+                if getattr(ent, "kind", "") == "ORCHESTRATOR":
+                    sx, sy = self.camera.world_to_screen(ent.px, ent.py)
+                    badge_s = font_tiny.render("ORCHESTRATOR", True, (62, 36, 8))
+                    br = badge_s.get_rect(center=(int(sx), int(sy - 30 * cell_scale * self.camera.zoom)))
+                    pill = pygame.Rect(br.x - 6, br.y - 2, br.width + 12, br.height + 4)
+                    pygame.draw.rect(self.screen, (255, 232, 148), pill, border_radius=5)
+                    pygame.draw.rect(self.screen, config.COLOR_ACCENT_GOLD, pill, width=1, border_radius=5)
+                    self.screen.blit(badge_s, br.topleft)
             if chat_ui:
                 head_offset = 32.0 * cell_scale * self.camera.zoom
                 placed_bubbles = []

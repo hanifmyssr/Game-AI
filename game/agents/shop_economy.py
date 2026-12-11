@@ -2,6 +2,7 @@
 
 import json
 import os
+import random
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -14,6 +15,54 @@ class ShopEconomy:
     MAX_ITEMS_PER_TABLE = 3
     MAX_DISPLAY_SLOTS = 9
     POTION_COST_GOLD = 40
+    SUPPLY_CRATE_COST_GOLD = 100
+    COIN_ICON_PATH = "ui/shop_icons/coin/a_shining_gold_coin_with_a_cat/rotations/south.png"
+    UPGRADE_DEFS: Dict[str, Dict[str, Any]] = {
+        "table_tier": {
+            "name": "Meja & Etalase",
+            "max_level": 3,
+            "costs": {1: 150, 2: 300},
+            "levels": {
+                1: {"slots": 3, "tables": 1, "price_bonus": 0.0, "desc": "1 meja aktif (3 slot)."},
+                2: {"slots": 6, "tables": 2, "price_bonus": 0.05, "desc": "Buka Meja 2 (6 slot) +5% harga jual."},
+                3: {"slots": 9, "tables": 3, "price_bonus": 0.12, "desc": "Buka Meja 3 (9 slot) + bingkai emas +12% harga."},
+            },
+        },
+        "stocker_tier": {
+            "name": "Logistik Tukang Stok A*",
+            "max_level": 3,
+            "costs": {1: 120, 2: 260},
+            "levels": {
+                1: {"carry": 1, "step_duration": 0.24, "wait_sec": 0.9, "desc": "Angkut 1 item/trip, kecepatan normal."},
+                2: {"carry": 2, "step_duration": 0.18, "wait_sec": 0.6, "desc": "Angkut 2 item/trip, jalan A* +25% lebih cepat."},
+                3: {"carry": 3, "step_duration": 0.14, "wait_sec": 0.4, "desc": "Angkut 3 item/trip (1 meja penuh), jalan +40% cepat."},
+            },
+        },
+        "cashier_tier": {
+            "name": "Layanan Kasir & Reputasi",
+            "max_level": 3,
+            "costs": {1: 160, 2: 320},
+            "levels": {
+                1: {"max_customers": 2, "serve_sec": 2.4, "price_bonus": 0.0, "vip_boost": False, "desc": "Maks 2 pelanggan, margin standar."},
+                2: {"max_customers": 3, "serve_sec": 1.8, "price_bonus": 0.10, "vip_boost": False, "desc": "Antrean 3 pelanggan, layanan lebih sigap +10% harga."},
+                3: {"max_customers": 3, "serve_sec": 1.4, "price_bonus": 0.20, "vip_boost": True, "desc": "VIP Special Customer (LLM RAG) lebih sering +20% harga."},
+            },
+        },
+    }
+    SUPPLY_CRATE_POOL: List[str] = [
+        "iron_battle_axe",
+        "steel_kite_shield",
+        "horned_knight_helm",
+        "amber_gemstone",
+        "crimson_orb",
+        "sapphire_pendant",
+        "ancient_spell_scroll",
+        "pure_blue_elixir",
+        "ancient_bronze_sword",
+        "golden_amulet",
+        "obsidian_dagger",
+        "ancient_war_hammer",
+    ]
     BATTLE_NAME_TO_IMAGE_KEY = {
         "Pedang Ksatria Oyen": "item_sword",
         "Busur Presisi Kuro": "item_bow",
@@ -39,6 +88,7 @@ class ShopEconomy:
         # Kontrak Pegawai (diisi lewat Materi 10 recruit_npc)
         self.hired_cashier: Optional[Dict[str, Any]] = None
         self.hired_stocker: Optional[Dict[str, Any]] = None
+        self.hired_orchestrator: Optional[Dict[str, Any]] = None
 
         # Laporan Keuangan (Shop Ledger)
         self.total_gross_revenue: int = 0
@@ -76,10 +126,16 @@ class ShopEconomy:
         }
         self.hired_cashier = None
         self.hired_stocker = None
+        self.hired_orchestrator = None
         self.total_gross_revenue = 0
         self.total_commission_paid = 0
         self.total_items_sold = 0
         self.sales_ledger = []
+        self.upgrades: Dict[str, int] = {
+            "table_tier": 1,
+            "stocker_tier": 1,
+            "cashier_tier": 1,
+        }
 
     def is_forbidden_item(self, raw_name: str) -> bool:
         low = str(raw_name).lower()
@@ -99,16 +155,90 @@ class ShopEconomy:
     def get_item_info(self, item_id: str) -> Optional[Dict[str, Any]]:
         return self.catalog.get(item_id)
 
+    def get_upgrade_level(self, key: str) -> int:
+        return int(self.upgrades.get(key, 1))
+
+    def get_shop_overall_level(self) -> int:
+        vals = [self.get_upgrade_level(k) for k in ("table_tier", "stocker_tier", "cashier_tier")]
+        return max(1, sum(vals) // 3)
+
+    def get_next_upgrade_cost(self, key: str) -> Optional[int]:
+        u = self.UPGRADE_DEFS.get(key)
+        if not u:
+            return None
+        lv = self.get_upgrade_level(key)
+        return u["costs"].get(lv)
+
+    def get_unlocked_table_count(self) -> int:
+        lv = self.get_upgrade_level("table_tier")
+        return int(self.UPGRADE_DEFS["table_tier"]["levels"][lv]["tables"])
+
+    def get_max_display_slots(self) -> int:
+        lv = self.get_upgrade_level("table_tier")
+        return int(self.UPGRADE_DEFS["table_tier"]["levels"][lv]["slots"])
+
+    def get_stocker_stats(self) -> Dict[str, Any]:
+        lv = self.get_upgrade_level("stocker_tier")
+        return dict(self.UPGRADE_DEFS["stocker_tier"]["levels"][lv])
+
+    def get_cashier_stats(self) -> Dict[str, Any]:
+        lv = self.get_upgrade_level("cashier_tier")
+        return dict(self.UPGRADE_DEFS["cashier_tier"]["levels"][lv])
+
+    def purchase_upgrade(self, key: str) -> Tuple[bool, str]:
+        u = self.UPGRADE_DEFS.get(key)
+        if not u:
+            return False, "Upgrade tidak ditemukan."
+        lv = self.get_upgrade_level(key)
+        if lv >= u["max_level"]:
+            return False, f"{u['name']} sudah mencapai level maksimal (Lv.{lv})."
+        cost = u["costs"].get(lv)
+        if cost is None:
+            return False, f"{u['name']} sudah maksimal."
+        if self.gold < cost:
+            return False, f"Gold tidak cukup (butuh {cost}G, saldo {self.gold}G)."
+        self.gold -= cost
+        new_lv = lv + 1
+        self.upgrades[key] = new_lv
+        eff = u["levels"][new_lv]["desc"]
+        return True, f"{u['name']} naik ke Lv.{new_lv}! {eff}"
+
+    def buy_supply_crate(self, shop_chests: Optional[List[Dict[str, Any]]] = None) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        """Membeli Peti Suplai Pedagang (100G) untuk mengisi ulang chest loot di map toko (atau langsung masuk gudang)."""
+        if self.gold < self.SUPPLY_CRATE_COST_GOLD:
+            return False, f"Gold tidak cukup untuk Peti Suplai (butuh {self.SUPPLY_CRATE_COST_GOLD}G, saldo {self.gold}G).", None
+        valid_pool = [iid for iid in self.SUPPLY_CRATE_POOL if iid in self.catalog]
+        if not valid_pool:
+            return False, "Katalog suplai kosong.", None
+        picks = random.sample(valid_pool, k=min(3, len(valid_pool)))
+        self.gold -= self.SUPPLY_CRATE_COST_GOLD
+
+        refilled_chest = None
+        if shop_chests:
+            opened_loot = [c for c in shop_chests if c.get("kind") == "LOOT" and c.get("opened", False)]
+            if opened_loot:
+                refilled_chest = opened_loot[0]
+                refilled_chest["loot"] = picks
+                refilled_chest["opened"] = False
+                return True, f"Peti Suplai tiba! {refilled_chest['name']} terisi ulang (+{len(picks)} item). Buka dengan [E]!", refilled_chest
+
+        names = self.add_chest_loot_to_warehouse(picks)
+        return True, f"Peti Suplai (-{self.SUPPLY_CRATE_COST_GOLD}G) langsung masuk Gudang: {', '.join(names)}.", None
+
     def get_sell_price(self, item_id: str) -> int:
         info = self.catalog.get(item_id)
         if not info:
             return 50
-        base = int(info.get("base_price", 60))
+        base = float(info.get("base_price", 60))
         # Bonus Mantan Blacksmith (+15% harga taksir senjata) jika Bram direkrut
         if self.hired_stocker and self.hired_stocker.get("npc_id") == "bram":
             if info.get("category") == "Senjata":
-                base = int(round(base * 1.15))
-        return base
+                base *= 1.15
+        # Bonus harga dari Upgrade Meja Etalase & Reputasi Kasir
+        tbl_bonus = float(self.UPGRADE_DEFS["table_tier"]["levels"][self.get_upgrade_level("table_tier")]["price_bonus"])
+        csh_bonus = float(self.UPGRADE_DEFS["cashier_tier"]["levels"][self.get_upgrade_level("cashier_tier")]["price_bonus"])
+        base *= (1.0 + tbl_bonus + csh_bonus)
+        return int(round(base))
 
     def deposit_spoils(self, raw_item_name: str, qty: int = 1) -> Tuple[bool, str]:
         """Menyetor rampasan perang / item non-kunci ke Gudang Warung (Guardrail: tolak Kunci Rune)."""
@@ -163,8 +293,9 @@ class ShopEconomy:
         return sum(max(0, v) for v in self.display_stock.values())
 
     def move_warehouse_to_display(self, item_id: Optional[str] = None, qty: int = 1) -> Optional[str]:
-        """Memindahkan 1 barang dari Gudang ke Etalase jika slot masih tersedia."""
-        if self.total_display_count() >= self.MAX_DISPLAY_SLOTS:
+        """Memindahkan barang dari Gudang ke Etalase jika slot meja yang terbuka masih tersedia."""
+        max_slots = self.get_max_display_slots()
+        if self.total_display_count() >= max_slots:
             return None
         target_id = item_id
         if target_id and self.warehouse_stock.get(target_id, 0) <= 0:
@@ -177,7 +308,7 @@ class ShopEconomy:
             avail.sort(key=lambda k: self.display_stock.get(k, 0))
             target_id = avail[0]
 
-        actual = min(qty, self.warehouse_stock.get(target_id, 0), self.MAX_DISPLAY_SLOTS - self.total_display_count())
+        actual = min(qty, self.warehouse_stock.get(target_id, 0), max_slots - self.total_display_count())
         if actual <= 0:
             return None
         self.warehouse_stock[target_id] -= actual
@@ -192,6 +323,8 @@ class ShopEconomy:
         buyer_name: str,
         price_multiplier: float = 1.0,
         cashier_name: Optional[str] = None,
+        final_price_override: Optional[int] = None,
+        negotiation_note: str = "",
     ) -> Optional[Dict[str, Any]]:
         """Mencatat transaksi penjualan dari etalase beserta potongan komisi kontrak Kasir."""
         if self.display_stock.get(item_id, 0) <= 0:
@@ -204,7 +337,10 @@ class ShopEconomy:
         if self.display_stock[item_id] <= 0:
             del self.display_stock[item_id]
 
-        gross = max(10, int(round(self.get_sell_price(item_id) * price_multiplier)))
+        if final_price_override is not None and final_price_override > 0:
+            gross = max(10, int(final_price_override))
+        else:
+            gross = max(10, int(round(self.get_sell_price(item_id) * price_multiplier)))
         comm_rate = float(self.hired_cashier.get("commission", 0.15)) if self.hired_cashier else 0.0
         commission = int(round(gross * comm_rate))
         net = max(1, gross - commission)
@@ -222,6 +358,7 @@ class ShopEconomy:
             "commission": commission,
             "commission_pct": int(round(comm_rate * 100)),
             "net_gold": net,
+            "note": negotiation_note,
             "cashier": cashier_name or (self.hired_cashier["name"] if self.hired_cashier else "Bolu"),
             "timestamp": time.strftime("%H:%M:%S"),
         }

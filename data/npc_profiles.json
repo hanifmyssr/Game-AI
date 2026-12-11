@@ -79,6 +79,26 @@
       "greeting": "Aku Raka. Warung senjata harus dipimpin pejuang sejati. Sudah pernah menang duel?",
       "liked_keywords": ["menang", "duel", "oyen", "kuro", "shiro", "juara", "kalahkan", "jaga", "aman", "komisi", "kasir"],
       "disliked_keywords": ["kabur", "takut", "kalah", "lemah"]
+    },
+    {
+      "id": "kiki",
+      "name": "Mandor Kiki",
+      "title": "Manajer Orkestrasi",
+      "llm_model": "oc/hy4-flash-free",
+      "role_label": "Kandidat Orchestrator",
+      "preferred_role": "ORCHESTRATOR",
+      "spawn_world": [13, 44],
+      "zone_label": "Depan Warung Bolu (Selatan)",
+      "sprite_dir": "characters/shop_candidates/Pixel_Merchant_Adventure_Sprite_Sheet_frames",
+      "tone": "Terstruktur, visioner, dan fokus pada koordinasi tim Kasir serta Tukang Stok.",
+      "initial_trust": 35,
+      "trust_threshold": 75,
+      "default_commission": 0.10,
+      "requirement_key": "has_at_least_one_staff",
+      "requirement_label": "Minimal 1 pegawai (Kasir atau Tukang Stok) sudah direkrut.",
+      "greeting": "Aku Mandor Kiki! Kalau warungmu sudah punya pegawai, aku bisa mengorkestrasi restok dan antrean otomatis.",
+      "liked_keywords": ["kelola", "atur", "orkestrasi", "otomatis", "manajer", "mandor", "stok", "kasir", "tim", "warung", "koordinasi"],
+      "disliked_keywords": ["kacau", "sendiri", "malas", "pecat"]
     }
   ],
   "customers": [
@@ -90,8 +110,12 @@
       "world_chatter": "Sedang mencari Pedang Perunggu bermutu di Warung Bolu!",
       "sprite_dir": "characters/shop_customers/Medieval_Knight_Sprite_Sheet_frames",
       "is_special_llm": false,
-      "preferred_categories": ["Senjata"],
-      "max_price_ratio": 1.1
+      "preferred_categories": ["Senjata", "Zirah"],
+      "personality": "ksatria tegas yang menghargai kehormatan namun tetap menawar sewajarnya",
+      "min_budget_ratio": 0.88,
+      "max_price_ratio": 1.12,
+      "haggle_chance": 0.55,
+      "llm_model": "oc/deepseek-v4.1-flash-free"
     },
     {
       "id": "elf",
@@ -102,7 +126,11 @@
       "sprite_dir": "characters/shop_customers/Pixel-Art_Elf_Ranger_Sprite_Sheet_frames",
       "is_special_llm": false,
       "preferred_categories": ["Senjata", "Artefak"],
-      "max_price_ratio": 1.05
+      "personality": "pemanah elf yang cermat dan gemar menawar harga",
+      "min_budget_ratio": 0.82,
+      "max_price_ratio": 1.04,
+      "haggle_chance": 0.70,
+      "llm_model": "oc/mimo-v2.6-flash-free"
     },
     {
       "id": "dwarf",
@@ -112,8 +140,12 @@
       "world_chatter": "Palu Perang Berukir di Warung Bolu kedengarannya kokoh!",
       "sprite_dir": "characters/shop_customers/Pixel_Art_Dwarf_Miner_Sprite_Sheet_frames",
       "is_special_llm": false,
-      "preferred_categories": ["Senjata"],
-      "max_price_ratio": 1.0
+      "preferred_categories": ["Senjata", "Zirah"],
+      "personality": "kurcaci hemat dan keras kepala soal harga logam",
+      "min_budget_ratio": 0.78,
+      "max_price_ratio": 0.98,
+      "haggle_chance": 0.75,
+      "llm_model": "oc/nemotron-3.5-lightning-free"
     },
     {
       "id": "wizard",
@@ -123,8 +155,12 @@
       "world_chatter": "Aku tertarik membeli Amulet Emas dan artefak sihir kuno.",
       "sprite_dir": "characters/shop_customers/Pixel_Art_Wizard_Sprite_Sheet_frames",
       "is_special_llm": true,
-      "preferred_categories": ["Artefak"],
-      "max_price_ratio": 1.25
+      "preferred_categories": ["Artefak", "Ramuan"],
+      "personality": "penyihir kolektor elit yang kritis soal lore namun berani membayar tinggi",
+      "min_budget_ratio": 0.95,
+      "max_price_ratio": 1.28,
+      "haggle_chance": 0.45,
+      "llm_model": "oc/deepseek-v4.1-flash-free"
     },
     {
       "id": "cleric",
@@ -134,8 +170,12 @@
       "world_chatter": "Semoga Warung Bolu punya Artefak pelindung untuk perjalanan.",
       "sprite_dir": "characters/shop_customers/Pixel_Cleric_Sprite_Sheet_in_White_and_Gold_frames",
       "is_special_llm": false,
-      "preferred_categories": ["Artefak"],
-      "max_price_ratio": 1.05
+      "preferred_categories": ["Artefak", "Ramuan"],
+      "personality": "tabib sopan yang mencari barang bermanfaat dengan dana terbatas",
+      "min_budget_ratio": 0.85,
+      "max_price_ratio": 1.05,
+      "haggle_chance": 0.50,
+      "llm_model": "oc/hy4-flash-free"
     },
     {
       "id": "orc",
@@ -146,7 +186,11 @@
       "sprite_dir": "characters/shop_customers/Pixel_Orc_Warrior_Sprite_Sheet_frames",
       "is_special_llm": true,
       "preferred_categories": ["Senjata"],
-      "max_price_ratio": 1.15
+      "personality": "pejuang blak-blakan yang mudah terpancing menawar maupun langsung beli",
+      "min_budget_ratio": 0.86,
+      "max_price_ratio": 1.18,
+      "haggle_chance": 0.55,
+      "llm_model": "oc/big-pickle"
     }
   ]
 }

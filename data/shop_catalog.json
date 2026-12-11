@@ -1,5 +1,5 @@
 {
-  "coin_icon": "Icons/Icons_01.png",
+  "coin_icon": "ui/shop_icons/coin/a_shining_gold_coin_with_a_cat/rotations/south.png",
   "forbidden_prefixes": ["kunci", "rune"],
   "items": [
     {

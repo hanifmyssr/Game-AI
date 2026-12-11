@@ -19,7 +19,7 @@ def main() -> None:
     artifact_dir = os.environ.get("AGY_ARTIFACT_DIR", "")
     app = App()
     print("[1/5] App initialized OK (world map:", app.map.width, "x", app.map.height, ")")
-    assert len(app.world_shop_candidates) == 4, "Expected 4 candidate NPCs on world map"
+    assert len(app.world_shop_candidates) == 5, "Expected 5 candidate NPCs (incl. Kiki) on world map"
     assert len(app.world_shop_customers) == 6, "Expected 6 customer NPCs on world map"
     bram = app.world_shop_candidates["bram"]
     assert bram.sprite.frames["right"][0].get_height() > 100, "HD sprite resolution should be preserved!"
@@ -111,10 +111,14 @@ def main() -> None:
     assert synced >= 1, "Expected weapon synced to warehouse"
     assert len(app.player.rune_keys) == 1, "Kunci Rune must remain untouched"
 
-    # Raka butuh duel_wins >= 1 -> Harness menolak jika duel_wins == 0
+    # Raka butuh duel_wins >= 1, Kiki butuh >= 1 staf -> Harness menolak keduanya
     pam = app.persona_manager
     ok_raka, msg_raka = pam.recruit_npc("raka", "KASIR", 0.18)
     assert not ok_raka, f"Expected Harness block for Raka, got: {msg_raka}"
+    ok_kiki_early, msg_kiki_early = pam.recruit_npc("kiki", "ORCHESTRATOR", 0.05)
+    assert not ok_kiki_early, f"Expected Harness block for Kiki before 1st staff, got: {msg_kiki_early}"
+    assert app.shop_mas.orchestrator_entity is None
+    assert app.shop_mas.orchestrator_state == "OFFLINE_MANUAL"
 
     # 3. Verifikasi Isolasi Ketik Chat Bar [C] & Rekrutmen Bram (STOK) + Sari (KASIR)
     bram_pos = app.world_shop_candidates["bram"].grid
@@ -140,6 +144,8 @@ def main() -> None:
     pam.send_player_message("bram", "Ayo resmi bergabung rekrut sekarang di warung!", sync=True)
     assert pam.states["bram"]["recruited"], f"Bram should be recruited: {pam.last_trace}"
     assert app.shop_economy.hired_stocker["npc_id"] == "bram"
+    assert pam.last_trace.get("system_prompt") and pam.last_trace.get("user_prompt"), "Trace must capture full prompts"
+    assert "raw_delta" in pam.last_trace and "clamped_delta" in pam.last_trace
 
     # Rekrut Sari sebagai Kasir dengan komisi 20%
     pam.send_player_message("sari", "Saya tawarkan kontrak komisi 20% untuk posisi kasir.", sync=True)
@@ -147,28 +153,90 @@ def main() -> None:
     pam.send_player_message("sari", "Ayo gabung dan rekrut sekarang juga!", sync=True)
     assert pam.states["sari"]["recruited"], f"Sari should be recruited: {pam.last_trace}"
     assert app.shop_economy.hired_cashier["npc_id"] == "sari"
-    print("[3/5] Materi 10 (LLM, Guardrails, Chat Isolation, Recruit Bram & Sari) PASSED")
 
-    # 4. Verifikasi Materi 11 (Stocker A*, Cashier, Shop Ledger, Background Tick)
+    # Sebelum Mandor Kiki direkrut: Stocker IDLE tidak auto-restock & tick_background nonaktif
     mas = app.shop_mas
+    app.shop_economy.warehouse_stock["sword_warrior"] = max(2, app.shop_economy.warehouse_stock.get("sword_warrior", 0))
+    app.shop_economy.display_stock.clear()
+    mas.task_ledger.clear()
+    mas._process_stocker_fsm(0.2)
+    assert len(mas.task_ledger) == 0, "Before Mandor Kiki recruited, Stocker must NOT auto-enqueue restock!"
+    sales_before_bg = app.shop_economy.total_items_sold
+    mas.tick_background(6.0)
+    assert app.shop_economy.total_items_sold == sales_before_bg, "Before Mandor Kiki recruited, tick_background must stay off!"
+
+    # Rekrut Mandor Kiki sebagai ORCHESTRATOR (syarat has_at_least_one_staff sudah terpenuhi)
+    pam.send_player_message("kiki", "Sudah ada staf Bram dan Sari di warung, mari koordinasi tim!", sync=True)
+    pam.send_player_message("kiki", "Bantu orkestrasi task restock otomatis di ledger toko.", sync=True)
+    pam.send_player_message("kiki", "Ayo resmi gabung rekrut sebagai mandor warung!", sync=True)
+    assert pam.states["kiki"]["recruited"], f"Mandor Kiki should be recruited: {pam.last_trace}"
+    assert app.shop_economy.hired_orchestrator and app.shop_economy.hired_orchestrator["npc_id"] == "kiki"
+    assert not app.world_shop_candidates["kiki"].visible, "Recruited Kiki on world map must hide"
+    print("[3/5] Materi 10 (LLM, Guardrails, Chat Isolation, Recruit Bram, Sari & Mandor Kiki) PASSED")
+
+    # 4. Verifikasi Materi 11 (Orchestrator Mandor, Stocker A*, Cashier A2A Haggling, Window Shop, Background Tick)
+    assert mas.orchestrator_entity is not None and mas.orchestrator_entity.kind == "ORCHESTRATOR"
+    assert mas.orchestrator_state != "OFFLINE_MANUAL"
     assert mas.stocker_entity is not None and mas.cashier_entity is not None
+    # Pastikan tas pribadi Bolu tidak diambil otomatis oleh Orchestrator
+    app.player.inventory = ["item_bow"]
     tid = mas.request_restock(silent_if_pending=False)
     assert tid is not None, "Restock request should create TaskLedger task"
-    # Jalankan update_in_shop cukup lama agar Stocker berjalan A* dan pelanggan bertransaksi
+    assert mas.orchestrator_state in ("DISPATCH_STOCKER", "DISPATCH_CASHIER", "COORDINATING")
+
+    # Selesaikan restock A* terlebih dahulu
+    for _ in range(90):
+        mas.update_in_shop(0.1)
+    assert any(t["status"] == "DONE" for t in mas.task_ledger), "Stocker A* should finish >= 1 restock task"
+    assert app.shop_economy.total_display_count() >= 1, "Display shelves must be stocked"
+    assert app.player.inventory == ["item_bow"], "Orchestrator must NEVER take items from player personal inventory!"
+
+    # 4a. Test WINDOW_SHOP (lihat-lihat lalu pergi tanpa transaksi)
+    mas.active_customers.clear()
+    sales_pre_ws = app.shop_economy.total_items_sold
+    assert mas.customer_enter_from_world("cleric", intent_override="WINDOW_SHOP")
+    for _ in range(140):
+        mas.update_in_shop(0.1)
+        if not any(c["profile"]["id"] == "cleric" for c in mas.active_customers):
+            break
+    assert app.shop_economy.total_items_sold == sales_pre_ws, "WINDOW_SHOP visitor must leave without buying"
+    assert any(m["type"] == "WINDOW_SHOP" for m in mas.message_board), "Expected WINDOW_SHOP log on MessageBoard"
+
+    # 4b. Test BARGAIN DEAL (negosiasi 2 ronde berhasil)
+    app.shop_economy.display_stock["sword_warrior"] = max(2, app.shop_economy.display_stock.get("sword_warrior", 0))
+    mas._service_cooldown = 0.0
+    sales_pre_deal = app.shop_economy.total_items_sold
+    assert mas.customer_enter_from_world("wizard", intent_override="BARGAIN", budget_override=300)
     for _ in range(180):
         mas.update_in_shop(0.1)
-    assert app.shop_economy.total_items_sold >= 1, "Cashier should have completed >= 1 sale in shop simulation"
-    assert len(app.shop_economy.sales_ledger) >= 1
-    assert any(t["status"] == "DONE" for t in mas.task_ledger), "Stocker A* should finish >= 1 restock task"
+        if app.shop_economy.total_items_sold > sales_pre_deal:
+            break
+    assert app.shop_economy.total_items_sold > sales_pre_deal, "BARGAIN with sufficient budget should complete DEAL"
+    assert any(m["type"] == "BARGAIN_OFFER" for m in mas.message_board)
+    assert any(m["type"] == "BARGAIN_COUNTER" for m in mas.message_board)
+    assert app.shop_economy.sales_ledger[0].get("note", "").startswith("Tawar "), f"Expected haggle note in ledger: {app.shop_economy.sales_ledger[0]}"
 
-    # Test background tick saat Bolu di world map
+    # 4c. Test BARGAIN WALK_AWAY (budget rendah < floor modal -> batal)
+    app.shop_economy.display_stock["sword_warrior"] = max(2, app.shop_economy.display_stock.get("sword_warrior", 0))
+    mas.active_customers.clear()
+    mas._service_cooldown = 0.0
+    sales_pre_wa = app.shop_economy.total_items_sold
+    assert mas.customer_enter_from_world("orc", intent_override="BARGAIN", budget_override=5)
+    for _ in range(160):
+        mas.update_in_shop(0.1)
+        if not any(c["profile"]["id"] == "orc" for c in mas.active_customers):
+            break
+    assert app.shop_economy.total_items_sold == sales_pre_wa, "Low-budget BARGAIN must WALK_AWAY without sale"
+    assert any(m["type"] == "WALK_AWAY" for m in mas.message_board), "Expected WALK_AWAY log on MessageBoard"
+
+    # Test background tick saat Bolu di world map (aktif setelah Kiki direkrut)
     prev_sales = app.shop_economy.total_items_sold
     app.shop_economy.warehouse_stock["golden_amulet"] = 2
     mas.tick_background(5.5)
     assert app.shop_economy.total_items_sold >= prev_sales
     ok_pot, _ = app.shop_economy.buy_potion_with_gold(app.player)
     assert ok_pot, "Player should be able to buy potion with shop gold"
-    print("[4/5] Materi 11 (Stocker A*, Cashier Sales, Shop Ledger, Background Tick) PASSED")
+    print("[4/5] Materi 11 (Recruitable Orchestrator, Stocker A*, A2A Haggling, Window Shop, Background Tick) PASSED")
 
     # 5. Verifikasi UI Rendering (10 Tab NavRail + 1280x800 & 1024x640 + Screenshot)
     for w, h in [(1280, 800), (1024, 640)]:
@@ -179,6 +247,13 @@ def main() -> None:
         for i in range(len(rects)):
             for j in range(i + 1, len(rects)):
                 assert not rects[i].colliderect(rects[j]), f"NavRail overlap at {w}x{h}: {i} vs {j}"
+        app.overlay.nav_rail.set_active_tab(7)
+        app._draw()
+        tab7 = app.overlay.tabs[7]
+        assert len(tab7.cand_buttons) == 5, f"Expected 5 candidate buttons in Tab 7, got {len(tab7.cand_buttons)}"
+        for i in range(len(tab7.cand_buttons)):
+            for j in range(i + 1, len(tab7.cand_buttons)):
+                assert not tab7.cand_buttons[i][0].colliderect(tab7.cand_buttons[j][0]), f"Tab 7 button overlap at {w}x{h}"
 
     app.screen = pygame.display.set_mode((1280, 800), pygame.RESIZABLE)
     app._on_window_resized(1280, 800)
@@ -199,6 +274,10 @@ def main() -> None:
     app._draw()
     if artifact_dir:
         pygame.image.save(app.screen, os.path.join(artifact_dir, "verify_world_chat_tab7.png"))
+        app.llm_trace_modal.open()
+        app._draw()
+        pygame.image.save(app.screen, os.path.join(artifact_dir, "verify_llm_trace_modal.png"))
+        app.llm_trace_modal.close()
 
     # Render screenshot Interior Shop + Tab 8 (M11)
     app.chat_input_active = False
@@ -209,13 +288,32 @@ def main() -> None:
     app.shop_economy.display_stock["iron_battle_axe"] = 1
     app.shop_economy.display_stock["amber_gemstone"] = 1
     app.shop_economy.display_stock["horned_knight_helm"] = 1
-    mas.spawn_fx_popup((11, 6), "+96G", icon_path="Icons/Icons_01.png")
+    # Verifikasi Upgrade Warung (table_tier, stocker_tier, cashier_tier, supply_crate)
+    assert app.shop_economy.get_max_display_slots() == 3
+    app.shop_economy.gold = 2000
+    ok_u1, _ = app.shop_economy.purchase_upgrade("table_tier")
+    assert ok_u1 and app.shop_economy.get_max_display_slots() == 6
+    ok_u2, _ = app.shop_economy.purchase_upgrade("stocker_tier")
+    assert ok_u2 and app.shop_economy.get_stocker_stats()["carry"] == 2
+    ok_u3, _ = app.shop_economy.purchase_upgrade("cashier_tier")
+    assert ok_u3 and app.shop_economy.get_cashier_stats()["max_customers"] == 3
+    # Buka 1 chest lalu isi ulang lewat Pesan Peti Suplai (100G)
+    app._open_shop_chest(app.shop_chests[0])
+    assert app.shop_chests[0]["opened"]
+    ok_sup, _, refilled = app.shop_economy.buy_supply_crate(app.shop_chests)
+    assert ok_sup and refilled is app.shop_chests[0] and not app.shop_chests[0]["opened"]
+
+    mas.spawn_fx_popup((11, 6), "+96G", icon_path=app.shop_economy.COIN_ICON_PATH)
     mas.update_in_shop(0.2)
     app.overlay.nav_rail.set_active_tab(8)
     app.camera.follow((app.player.px, app.player.py), smooth=False)
     app._draw()
     if artifact_dir:
         pygame.image.save(app.screen, os.path.join(artifact_dir, "verify_shop_interior_tab8.png"))
+        app.shop_upgrade_modal.open()
+        app._draw()
+        pygame.image.save(app.screen, os.path.join(artifact_dir, "verify_shop_upgrade_modal.png"))
+        app.shop_upgrade_modal.close()
 
     print("[5/5] UI Rendering & 10-Tab Layout (1280x800 & 1024x640) PASSED")
     print("ALL VERIFICATION CHECKS PASSED!")

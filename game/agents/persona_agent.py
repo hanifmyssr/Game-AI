@@ -7,6 +7,7 @@ dan validasi nyata via Harness agar LLM tidak berhalusinasi.
 import json
 import os
 import re
+import time
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -34,14 +35,33 @@ class PersonaAgentManager:
         self.last_trace: Dict[str, Any] = {
             "npc_id": None,
             "npc_name": "-",
+            "model": "-",
             "provider": "Offline Fallback",
             "tokens_est": 0,
+            "reasoning_tokens": 0,
             "latency_ms": 0,
             "tools_summary": "",
             "read_tools": [],
             "llm_json": {},
+            "raw_delta": 0,
+            "clamped_delta": 0,
+            "window_count": 0,
+            "system_prompt": "",
+            "user_prompt": "",
+            "raw_text": "",
+            "reasoning_text": "",
             "harness_verdict": "Belum ada percakapan di sesi ini.",
             "rag_snippets": [],
+        }
+        self.live_pipeline: Dict[str, Any] = {
+            "npc_id": None,
+            "npc_name": "-",
+            "model": "-",
+            "stage": "IDLE",
+            "tools_summary": "",
+            "rag_count": 0,
+            "window_count": 0,
+            "started_at": 0.0,
         }
         self._load_profiles()
         self.reset()
@@ -138,11 +158,12 @@ class PersonaAgentManager:
     def get_shop_status(self) -> Dict[str, Any]:
         econ = getattr(self.app, "shop_economy", None)
         if not econ:
-            return {"cashier_filled": False, "stocker_filled": False, "gold": 0}
+            return {"cashier_filled": False, "stocker_filled": False, "orchestrator_filled": False, "gold": 0}
         return {
             "gold": econ.gold,
             "cashier_filled": econ.hired_cashier is not None,
             "stocker_filled": econ.hired_stocker is not None,
+            "orchestrator_filled": getattr(econ, "hired_orchestrator", None) is not None,
             "warehouse_total": econ.total_warehouse_count(),
             "display_total": econ.total_display_count(),
         }
@@ -170,6 +191,11 @@ class PersonaAgentManager:
             if rec["has_duel_win"]:
                 return True, f"Rekor menang duel: {rec['duel_wins']}x (Terverifikasi)"
             return False, "Butuh minimal 1 kemenangan duel melawan Oyen/Kuro/Shiro"
+        if req_key == "has_at_least_one_staff":
+            shp = self.get_shop_status()
+            if shp.get("cashier_filled") or shp.get("stocker_filled"):
+                return True, "Warung sudah punya pegawai aktif untuk diorkestrasi!"
+            return False, "Rekrut minimal 1 Kasir atau Tukang Stok lebih dulu"
         return True, "Terpenuhi"
 
     # ------------------------------------------------------------------ #
@@ -184,7 +210,7 @@ class PersonaAgentManager:
             return False, f"{prof['name']} sudah bekerja di Warung Bolu ({st['assigned_role']})."
 
         target_role = (role or prof.get("preferred_role", "KASIR")).upper()
-        if target_role not in ("KASIR", "STOK"):
+        if target_role not in ("KASIR", "STOK", "ORCHESTRATOR"):
             target_role = prof.get("preferred_role", "KASIR")
 
         econ = getattr(self.app, "shop_economy", None)
@@ -193,6 +219,8 @@ class PersonaAgentManager:
                 return False, f"HARNESS: Slot Kasir sudah diisi {econ.hired_cashier['name']}."
             if target_role == "STOK" and econ.hired_stocker is not None:
                 return False, f"HARNESS: Slot Tukang Stok sudah diisi {econ.hired_stocker['name']}."
+            if target_role == "ORCHESTRATOR" and getattr(econ, "hired_orchestrator", None) is not None:
+                return False, f"HARNESS: Slot Orchestrator sudah diisi {econ.hired_orchestrator['name']}."
 
         if st["trust"] < st["trust_threshold"]:
             return False, f"HARNESS: Trust {prof['name']} baru {st['trust']}/{st['trust_threshold']}."
@@ -219,6 +247,8 @@ class PersonaAgentManager:
         if econ:
             if target_role == "KASIR":
                 econ.hired_cashier = contract
+            elif target_role == "ORCHESTRATOR":
+                econ.hired_orchestrator = contract
             else:
                 econ.hired_stocker = contract
 
@@ -349,6 +379,15 @@ class PersonaAgentManager:
                 delta = 16
                 intent = "INTERESTED"
                 reply = "Semangat petualangmu bagus, tinggal buktikan dengan satu kemenangan duel di peta."
+        elif req_key == "has_at_least_one_staff":
+            shp = self.get_shop_status()
+            if shp.get("cashier_filled") or shp.get("stocker_filled"):
+                delta = 26
+                intent = "INTERESTED"
+                reply = "Kulihat warungmu sudah punya pegawai! Dengan orkestrasiku, Task Ledger & restok bakal otomatis rapi."
+            elif any(k in low for k in prof.get("liked_keywords", [])):
+                delta = 14
+                reply = "Ide koordinasimu bagus, rekrut dulu 1 Kasir atau Tukang Stok supaya ada tim yang kuorkestrasi."
 
         if any(k in low for k in ("rekrut", "gabung", "kerja", "ayo", "ikut")):
             intent = "OFFER_RECRUIT"
@@ -372,7 +411,15 @@ class PersonaAgentManager:
             "agreed_commission": comm_offer,
         }
 
-    def _apply_turn_result(self, npc_id: str, player_text: str, raw_result: Dict[str, Any], rag_items: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def _apply_turn_result(
+        self,
+        npc_id: str,
+        player_text: str,
+        raw_result: Dict[str, Any],
+        rag_items: List[Dict[str, Any]],
+        sys_prompt: str = "",
+        usr_prompt: str = "",
+    ) -> Dict[str, Any]:
         prof = self.profiles[npc_id]
         st = self.states[npc_id]
 
@@ -437,8 +484,10 @@ class PersonaAgentManager:
         self.last_trace = {
             "npc_id": npc_id,
             "npc_name": prof["name"],
+            "model": self.get_npc_model(npc_id),
             "provider": raw_result.get("_provider", self.llm.last_provider_note),
             "tokens_est": raw_result.get("_tokens_est", 32),
+            "reasoning_tokens": raw_result.get("_reasoning_tokens", 0),
             "latency_ms": raw_result.get("_latency_ms", 0),
             "tools_summary": tools_summary,
             "read_tools": [
@@ -453,10 +502,26 @@ class PersonaAgentManager:
                 "intent": intent,
                 "agreed_commission": st.get("agreed_commission"),
             },
+            "raw_delta": raw_delta,
+            "clamped_delta": clamped_delta,
+            "window_count": len(st.get("history", [])),
+            "system_prompt": sys_prompt,
+            "user_prompt": usr_prompt,
+            "raw_text": str(raw_result.get("_raw_text", "")),
+            "reasoning_text": str(raw_result.get("_reasoning_text", "")),
             "harness_verdict": harness_verdict,
             "recruited_now": recruited_now,
             "rag_snippets": [f"{it['name']}: {it['lore_rag'][:64]}..." for it in rag_items],
         }
+        self.live_pipeline.update({
+            "npc_id": npc_id,
+            "npc_name": prof["name"],
+            "model": self.get_npc_model(npc_id),
+            "stage": "HARNESS_OK",
+            "tools_summary": tools_summary,
+            "rag_count": len(rag_items),
+            "window_count": len(st.get("history", [])),
+        })
         return self.last_trace
 
     def send_player_message(self, npc_id: str, player_text: str, sync: bool = False) -> Optional[Dict[str, Any]]:
@@ -465,17 +530,30 @@ class PersonaAgentManager:
             return None
         self.active_npc_id = npc_id
         sys_p, usr_p, rag_items = self._build_prompts(npc_id, txt)
+        inv_tool = self.get_player_inventory()
+        cbt_tool = self.get_combat_record()
+        shp_tool = self.get_shop_status()
+        npc_model = self.get_npc_model(npc_id)
+        self.live_pipeline = {
+            "npc_id": npc_id,
+            "npc_name": self.profiles[npc_id]["name"],
+            "model": npc_model,
+            "stage": "CALLING_LLM",
+            "tools_summary": f"Bag={inv_tool.get('bag_count', 0)}, Gudang={shp_tool.get('warehouse_total', 0)}, Duel={cbt_tool.get('duel_wins', 0)}, Gold={shp_tool.get('gold', 0)}G",
+            "rag_count": len(rag_items),
+            "window_count": len(self.states.get(npc_id, {}).get("history", [])),
+            "started_at": time.perf_counter(),
+        }
 
         def _fb():
             return self._offline_fallback(npc_id, txt)
 
-        npc_model = self.get_npc_model(npc_id)
         if sync or self.llm.mode == "OFFLINE":
             res = self.llm.run_sync(sys_p, usr_p, _fb, max_output_tokens=160, model_override=npc_model)
-            return self._apply_turn_result(npc_id, txt, res, rag_items)
+            return self._apply_turn_result(npc_id, txt, res, rag_items, sys_prompt=sys_p, usr_prompt=usr_p)
 
         req_id = str(uuid.uuid4())
-        self.pending_requests[req_id] = (npc_id, txt, rag_items)  # type: ignore
+        self.pending_requests[req_id] = (npc_id, txt, rag_items, sys_p, usr_p)  # type: ignore
         self.llm.submit_async(req_id, npc_id, sys_p, usr_p, _fb, max_output_tokens=160, model_override=npc_model)
         return None
 
@@ -485,7 +563,7 @@ class PersonaAgentManager:
             req_id = item["request_id"]
             meta = self.pending_requests.pop(req_id, None)
             if meta:
-                npc_id, txt, rag_items = meta  # type: ignore
-                trace = self._apply_turn_result(npc_id, txt, item["result"], rag_items)
+                npc_id, txt, rag_items, sys_p, usr_p = meta  # type: ignore
+                trace = self._apply_turn_result(npc_id, txt, item["result"], rag_items, sys_prompt=sys_p, usr_prompt=usr_p)
                 completed.append(trace)
         return completed

@@ -32,6 +32,8 @@ from .ui.logic_overlay import LogicOverlay
 from .ui.planning_overlay import PlanningOverlay
 from .ui.guide_modal import GuideModal
 from .ui.shop_chat_ui import ShopChatBarUI
+from .ui.shop_upgrade_modal import ShopUpgradeModal
+from .ui.llm_trace_modal import LLMTraceModal
 from .agents import ShopEconomy, PersonaAgentManager, ShopMultiAgentCoordinator
 from .world.shop_npc_entity import ShopNPCEntity
 from .modes import ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin
@@ -474,6 +476,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self._init_shop_chests()
         self._spawn_world_shop_candidates()
         self.shop_chat_ui = ShopChatBarUI()
+        self.shop_upgrade_modal = ShopUpgradeModal(self.fonts, self)
+        self.llm_trace_modal = LLMTraceModal(self.fonts, self)
         self.chat_input_active = False
         self.chat_input_text = ""
         self.chat_target_npc_id: Optional[str] = None
@@ -1124,6 +1128,12 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             if getattr(self, "guide_modal", None) and self.guide_modal.is_open:
                 if self.guide_modal.handle_event(event):
                     continue
+            if getattr(self, "shop_upgrade_modal", None) and self.shop_upgrade_modal.is_open:
+                if self.shop_upgrade_modal.handle_event(event):
+                    continue
+            if getattr(self, "llm_trace_modal", None) and self.llm_trace_modal.is_open:
+                if self.llm_trace_modal.handle_event(event):
+                    continue
             # Modal Visualizer Pohon AI Universal (Full-Screen)
             if hasattr(self, "overlay") and hasattr(self.overlay, "tree_overlay") and self.overlay.tree_overlay.visible:
                 if self.overlay.tree_overlay.handle_event(event):
@@ -1642,6 +1652,10 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         # 6. Gambar modal visualizer Logic Overlay [K] jika aktif
         if hasattr(self, "logic_overlay") and self.logic_overlay.visible:
             self.logic_overlay.draw(self.screen)
+        if getattr(self, "shop_upgrade_modal", None) and self.shop_upgrade_modal.is_open:
+            self.shop_upgrade_modal.draw(self.screen)
+        if getattr(self, "llm_trace_modal", None) and self.llm_trace_modal.is_open:
+            self.llm_trace_modal.draw(self.screen)
 
         # 7. Gambar modal visualizer Planning Overlay [P] jika aktif
         if hasattr(self, "planning_overlay") and self.planning_overlay.visible:

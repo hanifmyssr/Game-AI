@@ -145,8 +145,12 @@ class TabCompanion:
         grid_pos = getattr(self.app.player, "grid", (0, 0))
         econ = getattr(self.app, "shop_economy", None)
         gold_val = econ.gold if econ else 0
-        staff_cnt = (1 if econ and econ.hired_cashier else 0) + (1 if econ and econ.hired_stocker else 0)
-        sub_info = f"Ramuan: {potions}x  |  Gold: {gold_val}G  |  Pegawai: {staff_cnt}/2"
+        staff_cnt = (
+            (1 if econ and econ.hired_cashier else 0)
+            + (1 if econ and econ.hired_stocker else 0)
+            + (1 if econ and getattr(econ, "hired_orchestrator", None) else 0)
+        )
+        sub_info = f"Ramuan: {potions}x  |  Gold: {gold_val}G  |  Pegawai: {staff_cnt}/3"
         sub_surf = font_tiny.render(sub_info, True, config.COLOR_TEXT_SECONDARY)
 
         pad_y = 12

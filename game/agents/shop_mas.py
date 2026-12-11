@@ -7,10 +7,13 @@ Mencakup:
 - Simulasi background (tetap berjalan saat Bolu bertualang di world map)
 """
 
+import os
+import random
 import threading
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
+from ..core import config
 from ..world.shop_npc_entity import ShopNPCEntity
 
 
@@ -25,6 +28,7 @@ class ShopMultiAgentCoordinator:
 
         self.cashier_entity: Optional[ShopNPCEntity] = None
         self.stocker_entity: Optional[ShopNPCEntity] = None
+        self.orchestrator_entity: Optional[ShopNPCEntity] = None
         self.active_customers: List[Dict[str, Any]] = []
         self._customer_cursor = 0
 
@@ -32,13 +36,51 @@ class ShopMultiAgentCoordinator:
         self.stocker_target_item: Optional[str] = None
         self.stocker_active_task_id: Optional[str] = None
         self.stocker_timer: float = 0.0
+        self.orchestrator_state = "OFFLINE_MANUAL"  # OFFLINE_MANUAL, MONITORING, DISPATCH_STOCKER, DISPATCH_CASHIER, COORDINATING
+        self.last_orchestrator_decision = "Mandor Kiki belum direkrut. Rekrut via [C] setelah ada >=1 staf (Restock manual via Tab 8)."
+        self.orchestrator_pulse_timer: float = 0.0
         self._shelf_idx = 0
 
         self._bg_timer = 0.0
-        self._customer_spawn_timer = 1.5
+        self._customer_spawn_timer = 2.0
         self._service_cooldown = 0.0
         self.last_rag_pitch: str = ""
         self.shop_fx_popups: List[Dict[str, Any]] = []
+
+    def _ensure_orchestrator_entity(self, contract: Optional[Dict[str, Any]] = None) -> None:
+        smap = getattr(self.app, "shop_map", None)
+        if not smap:
+            return
+        poi = self._shop_poi()
+        spot = tuple(poi.get("orchestrator_spot", (8, 5)))
+        custom_dir = os.path.join(config.ASSET_DIR, "characters", "shop_orchestrator")
+        default_dir = (
+            "characters/shop_orchestrator"
+            if os.path.isdir(custom_dir)
+            else "characters/shop_candidates/Pixel_Merchant_Adventure_Sprite_Sheet_frames"
+        )
+        npc_id = contract.get("npc_id", "kiki") if contract else "mandor_orchestrator"
+        npc_name = contract.get("name", "Mandor Kiki") if contract else "Mandor Kiki"
+        rel_dir = default_dir if os.path.isdir(custom_dir) else (contract.get("sprite_dir", default_dir) if contract else default_dir)
+        ent = ShopNPCEntity(
+            npc_id=npc_id,
+            name=npc_name,
+            role_label="Orchestrator",
+            map_data=smap,
+            spawn_grid=spot,
+            sprite_rel_dir=rel_dir,
+            kind="ORCHESTRATOR",
+        )
+        ent.set_speech("Memantau stok & antrean...", 4.0)
+        self.orchestrator_entity = ent
+
+    def _set_orchestrator_event(self, state: str, decision: str, bubble: Optional[str] = None) -> None:
+        if not self.orchestrator_entity:
+            return
+        self.orchestrator_state = state
+        self.last_orchestrator_decision = decision
+        self.orchestrator_pulse_timer = 2.6
+        self.orchestrator_entity.set_speech(bubble or decision[:58], 3.8)
 
     def reset(self) -> None:
         self.message_board = []
@@ -46,14 +88,18 @@ class ShopMultiAgentCoordinator:
         self._task_seq = 0
         self.cashier_entity = None
         self.stocker_entity = None
+        self.orchestrator_entity = None
         self.active_customers = []
         self._customer_cursor = 0
         self.stocker_state = "IDLE"
         self.stocker_target_item = None
         self.stocker_active_task_id = None
         self.stocker_timer = 0.0
+        self.orchestrator_state = "OFFLINE_MANUAL"
+        self.last_orchestrator_decision = "Mandor Kiki belum direkrut. Rekrut via [C] setelah ada >=1 staf (Restock manual via Tab 8)."
+        self.orchestrator_pulse_timer = 0.0
         self._bg_timer = 0.0
-        self._customer_spawn_timer = 1.5
+        self._customer_spawn_timer = 2.0
         self._service_cooldown = 0.0
         self.last_rag_pitch = ""
         self.shop_fx_popups = []
@@ -62,7 +108,7 @@ class ShopMultiAgentCoordinator:
         self,
         pos: Tuple[int, int],
         text: str,
-        icon_path: str = "Icons/Icons_01.png",
+        icon_path: str = "ui/shop_icons/coin/a_shining_gold_coin_with_a_cat/rotations/south.png",
         color: Tuple[int, int, int] = (255, 225, 85),
         duration: float = 2.2,
     ) -> None:
@@ -114,6 +160,11 @@ class ShopMultiAgentCoordinator:
             ent.set_speech("Siap melayani pelanggan!", 5.0)
             self.cashier_entity = ent
             self.post_message("Sistem", contract["name"], "HIRED", f"{contract['name']} bertugas sebagai Agen Kasir.")
+        elif role == "ORCHESTRATOR":
+            self._ensure_orchestrator_entity(contract)
+            self.orchestrator_state = "MONITORING"
+            self.last_orchestrator_decision = f"{contract['name']} aktif! Auto-restock TaskLedger & simulasi background menyala."
+            self.post_message("Sistem", contract["name"], "HIRED", f"{contract['name']} bertugas sebagai Orchestrator Warung.")
         else:
             spot = tuple(poi.get("storage_point", (8, 4)))
             ent = ShopNPCEntity(
@@ -133,7 +184,7 @@ class ShopMultiAgentCoordinator:
         econ = getattr(self.app, "shop_economy", None)
         if not econ or econ.total_warehouse_count() <= 0:
             return None
-        if econ.total_display_count() >= econ.MAX_DISPLAY_SLOTS:
+        if econ.total_display_count() >= econ.get_max_display_slots():
             return None
         if silent_if_pending and any(t["status"] in ("PENDING", "IN_PROGRESS") for t in self.task_ledger):
             return None
@@ -173,6 +224,11 @@ class ShopMultiAgentCoordinator:
         )
         if self.cashier_entity:
             self.cashier_entity.set_speech(f"Tolong restock {item_name}!", 4.0)
+        self._set_orchestrator_event(
+            "DISPATCH_STOCKER",
+            f"Buat {tid}: tugaskan {stocker_name} ambil {item_name} (A*).",
+            bubble=f"Tugas {tid}: isi {item_name}!",
+        )
         return tid
 
     def _next_customer_profile(self) -> Optional[Dict[str, Any]]:
@@ -180,14 +236,67 @@ class ShopMultiAgentCoordinator:
         profs = getattr(pam, "customer_profiles", []) if pam else []
         if not profs:
             return None
+        econ = getattr(self.app, "shop_economy", None)
+        if econ and econ.get_cashier_stats().get("vip_boost") and (self._customer_cursor % 2 == 1):
+            vips = [p for p in profs if p.get("is_special_llm")]
+            if vips:
+                prof = vips[(self._customer_cursor // 2) % len(vips)]
+                self._customer_cursor += 1
+                return prof
         prof = profs[self._customer_cursor % len(profs)]
         self._customer_cursor += 1
         return prof
 
+    def _choose_visit_intent(self, prof: Dict[str, Any], intent_override: Optional[str] = None) -> str:
+        if intent_override in ("WINDOW_SHOP", "BARGAIN", "DIRECT"):
+            return intent_override
+        haggle_chance = float(prof.get("haggle_chance", 0.45))
+        bargain_span = min(0.55, max(0.35, haggle_chance * 0.78))
+        roll = random.random()
+        if roll < 0.25:
+            return "WINDOW_SHOP"
+        if roll < 0.25 + bargain_span:
+            return "BARGAIN"
+        return "DIRECT"
+
+    def _create_customer_record(
+        self,
+        ent: ShopNPCEntity,
+        prof: Dict[str, Any],
+        shelf_target: Tuple[int, int],
+        unlocked_shelves: List[Tuple[int, int]],
+        intent_override: Optional[str] = None,
+        budget_override: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        intent = self._choose_visit_intent(prof, intent_override=intent_override)
+        browse_left = 2 if (intent == "WINDOW_SHOP" and len(unlocked_shelves) > 1) else 1
+        return {
+            "entity": ent,
+            "profile": prof,
+            "state": "TO_SHELF",
+            "target": shelf_target,
+            "phase_timer": 0.0,
+            "visit_intent": intent,
+            "browse_left": browse_left,
+            "chosen_id": None,
+            "base_price": 0,
+            "buyer_offer": 0,
+            "buyer_max_budget": 0,
+            "budget_override": budget_override,
+            "offer_msg": "",
+            "haggle_res": None,
+            "llm_pitch_res": None,
+        }
+
+    def _send_customer_to_exit(self, cust: Dict[str, Any]) -> None:
+        cust["state"] = "LEAVING"
+        exit_door = tuple(self._shop_poi().get("exit_door", (8, 14)))
+        cust["entity"].set_target_grid(exit_door)
+
     def _spawn_customer_if_needed(self) -> None:
         econ = getattr(self.app, "shop_economy", None)
         smap = getattr(self.app, "shop_map", None)
-        max_cust = 2 if (econ and econ.hired_cashier is not None) else 1
+        max_cust = econ.get_cashier_stats()["max_customers"] if (econ and econ.hired_cashier is not None) else 1
         if not econ or not smap or len(self.active_customers) >= max_cust:
             return
         prof = self._next_customer_profile()
@@ -205,7 +314,9 @@ class ShopMultiAgentCoordinator:
         poi = self._shop_poi()
         entry = tuple(poi.get("exit_door", (8, 14)))
         shelves = [tuple(p) for p in poi.get("display_shelves", [[5, 10], [11, 10], [11, 5]])]
-        shelf_target = shelves[self._shelf_idx % len(shelves)]
+        unlocked_shelves = shelves[: max(1, econ.get_unlocked_table_count())]
+        shelf_target = unlocked_shelves[self._shelf_idx % len(unlocked_shelves)]
+        self._shelf_idx += 1
 
         ent = ShopNPCEntity(
             npc_id=prof["id"],
@@ -218,20 +329,19 @@ class ShopMultiAgentCoordinator:
         )
         ent.set_target_grid(shelf_target)
         ent.set_speech("Melihat meja etalase...", 3.5)
-        self.active_customers.append(
-            {
-                "entity": ent,
-                "profile": prof,
-                "state": "TO_SHELF",
-                "target": shelf_target,
-                "phase_timer": 0.0,
-            }
-        )
+        self.active_customers.append(self._create_customer_record(ent, prof, shelf_target, unlocked_shelves))
 
-    def customer_enter_from_world(self, customer_id: str) -> bool:
+    def customer_enter_from_world(
+        self,
+        customer_id: str,
+        intent_override: Optional[str] = None,
+        budget_override: Optional[int] = None,
+    ) -> bool:
         """Memindahkan pelanggan yang masuk lewat pintu Warung di world map ke interior shop_map."""
         smap = getattr(self.app, "shop_map", None)
-        if not smap or len(self.active_customers) >= 2:
+        econ = getattr(self.app, "shop_economy", None)
+        max_cust = econ.get_cashier_stats()["max_customers"] if (econ and econ.hired_cashier is not None) else 2
+        if not smap or len(self.active_customers) >= max_cust:
             return False
         if any(c["profile"]["id"] == customer_id for c in self.active_customers):
             return False
@@ -244,7 +354,9 @@ class ShopMultiAgentCoordinator:
         poi = self._shop_poi()
         entry = tuple(poi.get("exit_door", (8, 14)))
         shelves = [tuple(p) for p in poi.get("display_shelves", [[5, 10], [11, 10], [11, 5]])]
-        shelf_target = shelves[self._shelf_idx % len(shelves)]
+        unlocked_shelves = shelves[: max(1, econ.get_unlocked_table_count())] if econ else shelves
+        shelf_target = unlocked_shelves[self._shelf_idx % len(unlocked_shelves)]
+        self._shelf_idx += 1
 
         ent = ShopNPCEntity(
             npc_id=prof["id"],
@@ -258,13 +370,14 @@ class ShopMultiAgentCoordinator:
         ent.set_target_grid(shelf_target)
         ent.set_speech("Halo! Mau lihat barang dulu...", 4.0)
         self.active_customers.append(
-            {
-                "entity": ent,
-                "profile": prof,
-                "state": "TO_SHELF",
-                "target": shelf_target,
-                "phase_timer": 0.0,
-            }
+            self._create_customer_record(
+                ent,
+                prof,
+                shelf_target,
+                unlocked_shelves,
+                intent_override=intent_override,
+                budget_override=budget_override,
+            )
         )
         self.post_message(prof["name"], "Kasir", "CUSTOMER_ARRIVED", f"{prof['name']} masuk ke Warung menuju etalase.")
         return True
@@ -290,14 +403,20 @@ class ShopMultiAgentCoordinator:
         econ = getattr(self.app, "shop_economy", None)
         if not self.stocker_entity or not econ:
             return
+        s_stats = econ.get_stocker_stats()
+        self.stocker_entity.step_duration = float(s_stats["step_duration"])
+        wait_sec = float(s_stats["wait_sec"])
+        carry_cap = int(s_stats["carry"])
         self.stocker_entity.update(dt)
         poi = self._shop_poi()
         storage_pt = tuple(poi.get("storage_point", (2, 4)))
         shelves = [tuple(p) for p in poi.get("display_shelves", [[5, 10], [11, 10], [11, 5]])]
+        unlocked_shelves = shelves[: max(1, econ.get_unlocked_table_count())]
+        max_slots = econ.get_max_display_slots()
 
         if self.stocker_state == "IDLE":
-            # Otomatis isi etalase jika masih di bawah 3 barang dan gudang punya stok
-            if econ.total_display_count() < 3 and econ.total_warehouse_count() > 0:
+            # Otomatis isi etalase hanya jika Mandor Kiki (Orchestrator) sudah direkrut
+            if econ.hired_orchestrator is not None and econ.total_display_count() < max_slots and econ.total_warehouse_count() > 0:
                 self.request_restock(silent_if_pending=True)
 
             pending = next((t for t in reversed(self.task_ledger) if t["status"] == "PENDING"), None)
@@ -305,14 +424,14 @@ class ShopMultiAgentCoordinator:
                 pending["status"] = "IN_PROGRESS"
                 self.stocker_active_task_id = pending["task_id"]
                 self.stocker_target_item = pending["item_id"]
-                self.stocker_timer = 0.9
+                self.stocker_timer = wait_sec
                 self.stocker_entity.set_speech(f"Ambil {pending['item_name']} dari gudang...", 2.5)
                 self.stocker_state = "PICKING"
 
         elif self.stocker_state == "PICKING":
             self.stocker_timer -= dt
             if self.stocker_timer <= 0:
-                shelf = shelves[self._shelf_idx % len(shelves)]
+                shelf = unlocked_shelves[self._shelf_idx % len(unlocked_shelves)]
                 self._shelf_idx += 1
                 self.stocker_entity.set_target_grid(shelf)
                 info = econ.get_item_info(self.stocker_target_item or "")
@@ -322,7 +441,7 @@ class ShopMultiAgentCoordinator:
 
         elif self.stocker_state == "TO_SHELF":
             if not self.stocker_entity.moving and not self.stocker_entity.path:
-                self.stocker_timer = 0.9
+                self.stocker_timer = wait_sec
                 info = econ.get_item_info(self.stocker_target_item or "")
                 iname = info["name"] if info else "barang"
                 self.stocker_entity.set_speech(f"Menata {iname} di meja...", 2.5)
@@ -331,24 +450,43 @@ class ShopMultiAgentCoordinator:
         elif self.stocker_state == "PLACING":
             self.stocker_timer -= dt
             if self.stocker_timer <= 0:
-                moved_id = econ.move_warehouse_to_display(self.stocker_target_item, qty=1)
+                moved_ids: List[str] = []
+                first_id = econ.move_warehouse_to_display(self.stocker_target_item, qty=1)
+                if first_id:
+                    moved_ids.append(first_id)
+                while len(moved_ids) < carry_cap and econ.total_display_count() < max_slots and econ.total_warehouse_count() > 0:
+                    nxt_id = econ.move_warehouse_to_display(None, qty=1)
+                    if not nxt_id:
+                        break
+                    moved_ids.append(nxt_id)
+
                 if self.stocker_active_task_id:
                     for t in self.task_ledger:
                         if t["task_id"] == self.stocker_active_task_id:
                             t["status"] = "DONE"
                             break
-                if moved_id:
-                    info = econ.get_item_info(moved_id)
-                    iname = info["name"] if info else moved_id
+                if moved_ids:
+                    info = econ.get_item_info(moved_ids[0])
+                    iname = info["name"] if info else moved_ids[0]
                     cashier_name = self.cashier_entity.name if self.cashier_entity else "Kasir"
+                    if len(moved_ids) > 1:
+                        msg_sum = f"{len(moved_ids)} barang ditata sekaligus (Logistik Lv.{econ.get_upgrade_level('stocker_tier')})."
+                    else:
+                        msg_sum = f"{iname} sudah ditata di meja etalase."
                     self.post_message(
                         self.stocker_entity.name,
                         cashier_name,
                         "RESTOCK_DONE",
-                        f"{iname} sudah ditata di meja etalase.",
+                        msg_sum,
                     )
-                    self.stocker_entity.set_speech(f"{iname} siap dijual!", 3.2)
-                    self.spawn_fx_popup(self.stocker_entity.grid, "+1 Etalase", icon_path=info.get("icon_path", "Icons/Icons_23.png") if info else "Icons/Icons_23.png", color=(120, 220, 255), duration=1.8)
+                    self.stocker_entity.set_speech(f"+{len(moved_ids)} barang siap dijual!", 3.2)
+                    self.spawn_fx_popup(
+                        self.stocker_entity.grid,
+                        f"+{len(moved_ids)} Etalase",
+                        icon_path=info.get("icon_path", "Icons/Icons_23.png") if info else "Icons/Icons_23.png",
+                        color=(120, 220, 255),
+                        duration=1.8,
+                    )
                 self.stocker_entity.set_target_grid(storage_pt)
                 self.stocker_state = "TO_STORAGE"
 
@@ -384,15 +522,126 @@ class ShopMultiAgentCoordinator:
 
         threading.Thread(target=_worker, daemon=True).start()
 
+    def _build_offline_haggle(
+        self,
+        info: Dict[str, Any],
+        base_price: int,
+        buyer_offer: int,
+        prof: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """Fallback utilitas harga saat OFFLINE atau LLM timeout agar tawar-menawar tetap berjalan."""
+        min_floor = max(1, int(round(base_price * 0.85)))
+        max_ceil = max(min_floor, int(round(base_price * float(prof.get("max_price_ratio", 1.15)))))
+        if buyer_offer >= int(round(base_price * 0.90)):
+            return {
+                "decision": "ACCEPT",
+                "counter_price": max(min_floor, buyer_offer),
+                "reply": f"Boleh! {buyer_offer}G pas untuk {info['name']} ini.",
+                "_provider": "Offline-Utility",
+            }
+        mid = int(round((base_price + buyer_offer) * 0.5))
+        counter_p = max(min_floor, min(max_ceil, mid))
+        lore = str(info.get("lore_rag", ""))[:46]
+        return {
+            "decision": "COUNTER",
+            "counter_price": counter_p,
+            "reply": f"{counter_p}G ya—{info['name']}: {lore}...",
+            "_provider": "Offline-Utility",
+        }
+
+    def _launch_a2a_haggle(
+        self,
+        cust: Dict[str, Any],
+        info: Dict[str, Any],
+        base_price: int,
+        buyer_offer: int,
+        buyer_max_budget: int,
+    ) -> None:
+        """Dialog A2A 2-ronde ringan: Pembeli mengajukan tawaran dinamis -> Kasir memberi counter-offer berbasis RAG."""
+        pam = getattr(self.app, "persona_manager", None)
+        econ = getattr(self.app, "shop_economy", None)
+        prof = cust["profile"]
+        if not pam or not getattr(pam, "llm", None) or pam.llm.mode != "ONLINE" or not pam.llm.has_api_key():
+            cust["haggle_res"] = self._build_offline_haggle(info, base_price, buyer_offer, prof)
+            return
+
+        cashier_id = econ.hired_cashier.get("npc_id", "") if econ and econ.hired_cashier else ""
+        cashier_name = self.cashier_entity.name if self.cashier_entity else "Kasir"
+        cashier_model = pam.get_npc_model(cashier_id) if cashier_id else pam.llm.model_name
+        buyer_model = str(prof.get("llm_model") or pam.llm.model_name)
+        min_floor = max(1, int(round(base_price * 0.85)))
+        max_ceil = max(min_floor, int(round(base_price * float(prof.get("max_price_ratio", 1.2)))))
+
+        def _worker():
+            # Ronde 1: Buyer LLM mengajukan tawaran pembuka sesuai kepribadian & max budget
+            b_sys = (
+                f"Kamu pembeli {prof['name']} ({prof['title']}) berkepribadian: {prof.get('personality', prof.get('dialogue_style', 'hemat'))}. "
+                f"Tawar barang secara singkat (maks 16 kata). Balas HANYA JSON: "
+                f"{{\"offer_price\": <int {max(1, int(base_price * 0.65))}..{buyer_max_budget}>, \"message\": \"...\"}}"
+            )
+            b_usr = f"Barang: {info['name']}, harga label {base_price}G. Anggaran maksimalmu: {buyer_max_budget}G."
+
+            def _b_fb():
+                return {"offer_price": buyer_offer, "message": f"Boleh kurang jadi {buyer_offer}G untuk {info['name']}?"}
+
+            b_res = pam.llm.run_sync(b_sys, b_usr, _b_fb, max_output_tokens=130, model_override=buyer_model)
+            try:
+                raw_offer = int(b_res.get("offer_price", buyer_offer))
+            except Exception:
+                raw_offer = buyer_offer
+            validated_offer = max(max(1, int(round(base_price * 0.65))), min(buyer_max_budget, raw_offer))
+            cust["buyer_offer"] = validated_offer
+            b_msg = str(b_res.get("message", "")).strip() or f"Boleh {validated_offer}G aja?"
+            cust["offer_msg"] = b_msg[:80]
+            if cust.get("state") == "BARGAIN_OFFER":
+                cust["entity"].set_speech(f"Nawar {validated_offer}G: {b_msg}"[:82], 3.0)
+
+            # Ronde 2: Cashier LLM membaca tawaran & RAG katalog lalu memberi counter-offer ber-guardrail Harness
+            rag_docs = econ.retrieve_rag_context(info["name"], top_k=1) if econ else []
+            rag_txt = rag_docs[0]["lore_rag"] if rag_docs else info.get("lore_rag", "")
+            c_sys = (
+                f"Kamu Kasir Warung Bolu bernama {cashier_name}. Jawab singkat (maks 18 kata) memakai argumen RAG. "
+                f"Aturan modal: harga final harus >= {min_floor}G dan <= {max_ceil}G. "
+                f"Balas HANYA JSON: {{\"decision\": \"ACCEPT|COUNTER|REJECT\", \"counter_price\": <int>, \"reply\": \"...\"}}"
+            )
+            c_usr = (
+                f"Pembeli {prof['name']} menawar {validated_offer}G untuk {info['name']} "
+                f"(harga label {base_price}G, {info['atk_stat']}). Lore RAG: {rag_txt}"
+            )
+
+            def _c_fb():
+                return self._build_offline_haggle(info, base_price, validated_offer, prof)
+
+            c_res = pam.llm.run_sync(c_sys, c_usr, _c_fb, max_output_tokens=160, model_override=cashier_model)
+            dec = str(c_res.get("decision", "COUNTER")).upper()
+            if dec not in ("ACCEPT", "COUNTER", "REJECT"):
+                dec = "COUNTER"
+            try:
+                cp = int(c_res.get("counter_price", max(min_floor, validated_offer)))
+            except Exception:
+                cp = max(min_floor, validated_offer)
+            cp = max(min_floor, min(max_ceil, cp))
+            if dec == "ACCEPT" and validated_offer < min_floor:
+                dec = "COUNTER"
+                cp = min_floor
+            elif dec == "ACCEPT":
+                cp = max(min_floor, validated_offer)
+            cust["haggle_res"] = {
+                "decision": dec,
+                "counter_price": cp,
+                "reply": str(c_res.get("reply", "")).strip() or f"{cp}G sudah paling pas untuk kualitas {info['name']}.",
+                "_provider": c_res.get("_provider", b_res.get("_provider", "LLM")),
+            }
+
+        threading.Thread(target=_worker, daemon=True).start()
+
     def _begin_serving_customer(self, cust: Dict[str, Any]) -> None:
         econ = getattr(self.app, "shop_economy", None)
         ent: ShopNPCEntity = cust["entity"]
         if not econ or not self.cashier_entity:
             ent.set_speech("Belum ada kasir yang jaga ya. Nanti aku mampir lagi!", 3.5)
             self.post_message(ent.name, "Bolu", "BROWSE", f"{ent.name} melihat etalase (belum ada Kasir aktif).")
-            cust["state"] = "LEAVING"
-            exit_door = tuple(self._shop_poi().get("exit_door", (8, 14)))
-            ent.set_target_grid(exit_door)
+            self._send_customer_to_exit(cust)
             return
 
         prof = cust["profile"]
@@ -410,20 +659,52 @@ class ShopMultiAgentCoordinator:
 
         if not chosen_id:
             if econ.total_warehouse_count() > 0:
-                self.request_restock(silent_if_pending=True)
+                if econ.hired_orchestrator is not None:
+                    self.request_restock(silent_if_pending=True)
                 ent.set_speech("Barang kosong, aku tunggu sebentar...", 3.0)
                 cust["phase_timer"] = 1.5
             else:
                 ent.set_speech("Belum ada barang lagi ya, lain kali!", 3.5)
-                cust["state"] = "LEAVING"
-                exit_door = tuple(self._shop_poi().get("exit_door", (8, 14)))
-                ent.set_target_grid(exit_door)
+                self._send_customer_to_exit(cust)
             return
 
         info = econ.get_item_info(chosen_id)
         base_price = econ.get_sell_price(chosen_id)
         cust["chosen_id"] = chosen_id
-        cust["phase_timer"] = 2.4
+        cust["base_price"] = base_price
+
+        if cust.get("visit_intent") == "BARGAIN" and info:
+            min_r = float(prof.get("min_budget_ratio", 0.72))
+            max_r = float(prof.get("max_price_ratio", 1.15))
+            if cust.get("budget_override") is not None:
+                max_budget = max(1, int(cust["budget_override"]))
+            else:
+                low_b = max(0.75, min_r + 0.05)
+                max_budget = max(1, int(round(base_price * random.uniform(low_b, max(low_b + 0.04, max_r)))))
+            raw_offer = int(round(base_price * random.uniform(min_r, min(0.95, max(min_r + 0.04, max_r)))))
+            buyer_offer = max(1, min(max_budget, raw_offer))
+            cust["buyer_max_budget"] = max_budget
+            cust["buyer_offer"] = buyer_offer
+            cust["offer_msg"] = f"Boleh {buyer_offer}G untuk {info['name']}?"
+            cust["haggle_res"] = None
+            cust["state"] = "BARGAIN_OFFER"
+            cust["phase_timer"] = 2.4
+            ent.set_speech(f"Nawar {buyer_offer}G nih! (label {base_price}G)", 3.0)
+            self.post_message(
+                ent.name,
+                self.cashier_entity.name,
+                "BARGAIN_OFFER",
+                f"{ent.name} menawar {info['name']} di {buyer_offer}G (label {base_price}G).",
+            )
+            self._set_orchestrator_event(
+                "DISPATCH_CASHIER",
+                f"Negosiasi A2A: {ent.name} menawar {buyer_offer}G -> {self.cashier_entity.name} evaluasi RAG.",
+                bubble=f"Pantau nego {ent.name}!",
+            )
+            self._launch_a2a_haggle(cust, info, base_price, buyer_offer, max_budget)
+            return
+
+        cust["phase_timer"] = float(econ.get_cashier_stats()["serve_sec"])
         cust["state"] = "SERVING"
         cust["llm_pitch_res"] = None
 
@@ -433,10 +714,111 @@ class ShopMultiAgentCoordinator:
             self.last_rag_pitch = f"{self.cashier_entity.name} -> {ent.name}: {info['name']} ({rag_line}...)"
             self.cashier_entity.set_speech(f"Ini {info['name']} ({info['atk_stat']})!", 3.0)
             ent.set_speech(f"Hmm, boleh cek {info['name']} ini?", 2.6)
+            self._set_orchestrator_event(
+                "DISPATCH_CASHIER",
+                f"VIP {ent.name} tiba -> arahkan {self.cashier_entity.name} lakukan RAG Pitch!",
+                bubble=f"{self.cashier_entity.name}, layani VIP {ent.name}!",
+            )
             self._launch_special_llm_pitch(cust, info, base_price)
         else:
             self.cashier_entity.set_speech(f"Proses {info['name']} ({base_price}G)...", 2.6)
             ent.set_speech(f"Saya mau beli {info['name']}!", 2.6)
+            self._set_orchestrator_event(
+                "DISPATCH_CASHIER",
+                f"Antrean kasir -> {self.cashier_entity.name} proses {info['name']}.",
+                bubble=f"{self.cashier_entity.name}, proses {ent.name}!",
+            )
+
+    def _begin_bargain_counter(self, cust: Dict[str, Any]) -> None:
+        econ = getattr(self.app, "shop_economy", None)
+        chosen_id = cust.get("chosen_id") or ""
+        info = econ.get_item_info(chosen_id) if econ else None
+        if not info or not self.cashier_entity:
+            self._send_customer_to_exit(cust)
+            return
+        res = cust.get("haggle_res") or self._build_offline_haggle(
+            info, int(cust.get("base_price", 10)), int(cust.get("buyer_offer", 10)), cust["profile"]
+        )
+        cust["haggle_res"] = res
+        cp = int(res.get("counter_price", cust.get("base_price", 10)))
+        reply = str(res.get("reply", f"Counter {cp}G ya!")).strip()
+        prov = res.get("_provider", "RAG")
+        self.last_rag_pitch = f"{self.cashier_entity.name} ({prov}): {reply[:68]}"
+        self.cashier_entity.set_speech(f"{cp}G: {reply}"[:82], 3.2)
+        self.post_message(
+            self.cashier_entity.name,
+            cust["entity"].name,
+            "BARGAIN_COUNTER",
+            f"Counter {cp}G untuk {info['name']} [{prov}]: {reply[:60]}",
+        )
+        cust["state"] = "BARGAIN_COUNTER"
+        cust["phase_timer"] = 2.6
+
+    def _finalize_bargain_customer(self, cust: Dict[str, Any]) -> None:
+        econ = getattr(self.app, "shop_economy", None)
+        ent: ShopNPCEntity = cust["entity"]
+        prof = cust["profile"]
+        chosen_id = cust.get("chosen_id")
+        if not econ or not self.cashier_entity or not chosen_id:
+            self._send_customer_to_exit(cust)
+            return
+        info = econ.get_item_info(chosen_id) or {"name": chosen_id, "lore_rag": ""}
+        base_price = int(cust.get("base_price", econ.get_sell_price(chosen_id)))
+        res = cust.get("haggle_res") or self._build_offline_haggle(
+            info, base_price, int(cust.get("buyer_offer", base_price)), prof
+        )
+        min_floor = max(1, int(round(base_price * 0.85)))
+        max_ceil = max(min_floor, int(round(base_price * float(prof.get("max_price_ratio", 1.2)))))
+        dec = str(res.get("decision", "COUNTER")).upper()
+        cp = max(min_floor, min(max_ceil, int(res.get("counter_price", base_price))))
+        max_budget = int(cust.get("buyer_max_budget", base_price))
+        prov = str(res.get("_provider", "RAG"))
+
+        if dec != "REJECT" and cp <= max_budget:
+            note = f"Tawar {cust['buyer_offer']}G -> Deal {cp}G ({prov})"
+            sale = econ.complete_sale(
+                chosen_id,
+                buyer_name=ent.name,
+                cashier_name=self.cashier_entity.name,
+                final_price_override=cp,
+                negotiation_note=note,
+            )
+            if sale:
+                self.post_message(
+                    self.cashier_entity.name,
+                    "Bolu",
+                    "SALE_COMPLETED",
+                    f"Deal A2A {sale['item_name']} ke {ent.name} ({note}, +{sale['net_gold']}G net).",
+                )
+                ent.set_speech(f"Deal di {cp}G! Bungkus!", 3.8)
+                self.cashier_entity.set_speech(f"+{sale['net_gold']}G! Terima kasih {ent.name}!", 3.8)
+                cashier_spot = tuple(self._shop_poi().get("cashier_spot", (11, 6)))
+                self.spawn_fx_popup(cashier_spot, f"+{sale['net_gold']}G", icon_path=econ.COIN_ICON_PATH, color=(255, 225, 85), duration=2.4)
+                self._set_orchestrator_event(
+                    "COORDINATING",
+                    f"Deal A2A {sale['item_name']} @ {cp}G (+{sale['net_gold']}G) tercatat.",
+                    bubble=f"Deal {cp}G!",
+                )
+                if hasattr(self.app, "overlay") and hasattr(self.app.overlay, "nav_rail"):
+                    self.app.overlay.nav_rail.set_badge(8, active=True, color=(42, 138, 76))
+                if econ.hired_orchestrator is not None and econ.total_display_count() <= 1 and econ.total_warehouse_count() > 0:
+                    self.request_restock(silent_if_pending=True)
+        else:
+            ent.set_speech(f"Waduh {cp}G kemahalan buatku ({max_budget}G). Batal!", 3.6)
+            self.cashier_entity.set_speech("Maaf belum masuk modalnya ya!", 3.0)
+            self.post_message(
+                ent.name,
+                self.cashier_entity.name,
+                "WALK_AWAY",
+                f"{ent.name} batal beli {info['name']}: tawar {cust['buyer_offer']}G vs counter {cp}G (budget {max_budget}G).",
+            )
+            self._set_orchestrator_event(
+                "MONITORING",
+                f"{ent.name} batal transaksi (counter {cp}G > budget {max_budget}G).",
+                bubble="Nego batal, lanjut pantau!",
+            )
+
+        self._send_customer_to_exit(cust)
 
     def _finalize_serving_customer(self, cust: Dict[str, Any]) -> None:
         econ = getattr(self.app, "shop_economy", None)
@@ -444,9 +826,7 @@ class ShopMultiAgentCoordinator:
         prof = cust["profile"]
         chosen_id = cust.get("chosen_id")
         if not econ or not self.cashier_entity or not chosen_id:
-            cust["state"] = "LEAVING"
-            exit_door = tuple(self._shop_poi().get("exit_door", (8, 14)))
-            ent.set_target_grid(exit_door)
+            self._send_customer_to_exit(cust)
             return
 
         max_mult = float(prof.get("max_price_ratio", 1.0)) if prof.get("is_special_llm") else 1.0
@@ -477,15 +857,18 @@ class ShopMultiAgentCoordinator:
             if not pitch_tag:
                 self.cashier_entity.set_speech(f"+{sale['net_gold']}G! Terima kasih {ent.name}!", 3.8)
             cashier_spot = tuple(self._shop_poi().get("cashier_spot", (11, 6)))
-            self.spawn_fx_popup(cashier_spot, f"+{sale['net_gold']}G", icon_path="Icons/Icons_01.png", color=(255, 225, 85), duration=2.4)
+            self.spawn_fx_popup(cashier_spot, f"+{sale['net_gold']}G", icon_path=econ.COIN_ICON_PATH, color=(255, 225, 85), duration=2.4)
+            self._set_orchestrator_event(
+                "COORDINATING",
+                f"Transaksi {sale['item_name']} (+{sale['net_gold']}G) tercatat ke Ledger.",
+                bubble=f"+{sale['net_gold']}G masuk Ledger!",
+            )
             if hasattr(self.app, "overlay") and hasattr(self.app.overlay, "nav_rail"):
                 self.app.overlay.nav_rail.set_badge(8, active=True, color=(42, 138, 76))
-            if econ.total_display_count() <= 1 and econ.total_warehouse_count() > 0:
+            if econ.hired_orchestrator is not None and econ.total_display_count() <= 1 and econ.total_warehouse_count() > 0:
                 self.request_restock(silent_if_pending=True)
 
-        cust["state"] = "LEAVING"
-        exit_door = tuple(self._shop_poi().get("exit_door", (8, 14)))
-        ent.set_target_grid(exit_door)
+        self._send_customer_to_exit(cust)
 
     def _process_customers(self, dt: float) -> None:
         if self._service_cooldown > 0:
@@ -493,12 +876,14 @@ class ShopMultiAgentCoordinator:
 
         self._customer_spawn_timer -= dt
         if self._customer_spawn_timer <= 0:
-            self._customer_spawn_timer = 4.5
+            self._customer_spawn_timer = 6.5
             self._spawn_customer_if_needed()
 
         poi = self._shop_poi()
         queue_spots = [tuple(p) for p in poi.get("customer_queue", [[9, 7], [8, 8], [7, 9]])]
+        shelves = [tuple(p) for p in poi.get("display_shelves", [[5, 10], [11, 10], [11, 5]])]
         econ = getattr(self.app, "shop_economy", None)
+        unlocked_shelves = shelves[: max(1, econ.get_unlocked_table_count())] if econ else shelves
         to_remove = []
 
         for idx, cust in enumerate(self.active_customers):
@@ -508,7 +893,7 @@ class ShopMultiAgentCoordinator:
             if state == "TO_SHELF":
                 if not ent.moving and not ent.path:
                     cust["state"] = "BROWSING"
-                    cust["phase_timer"] = 2.0
+                    cust["phase_timer"] = 2.6 if cust.get("visit_intent") == "WINDOW_SHOP" else 2.4
                     disp_name = "barang etalase"
                     if econ and econ.display_stock:
                         first_id = next(iter(econ.display_stock.keys()))
@@ -519,19 +904,58 @@ class ShopMultiAgentCoordinator:
             elif state == "BROWSING":
                 cust["phase_timer"] -= dt
                 if cust["phase_timer"] <= 0:
-                    q_slot = queue_spots[min(idx, len(queue_spots) - 1)]
-                    cust["target"] = q_slot
-                    cust["state"] = "TO_COUNTER"
-                    ent.set_target_grid(q_slot)
-                    ent.set_speech("Ke meja kasir...", 2.8)
+                    cust["browse_left"] = int(cust.get("browse_left", 1)) - 1
+                    if cust["browse_left"] > 0 and len(unlocked_shelves) > 1:
+                        alt = [s for s in unlocked_shelves if s != cust.get("target")] or unlocked_shelves
+                        next_shelf = random.choice(alt)
+                        cust["target"] = next_shelf
+                        cust["state"] = "TO_SHELF"
+                        ent.set_target_grid(next_shelf)
+                        ent.set_speech("Cek meja sebelah dulu...", 2.4)
+                    elif cust.get("visit_intent") == "WINDOW_SHOP":
+                        ent.set_speech(
+                            random.choice(
+                                [
+                                    "Cuma lihat-lihat dulu ya, nanti balik lagi!",
+                                    "Bagus-bagus barangnya, tapi nabung dulu ah.",
+                                    "Stoknya keren, lain kali aku beli!",
+                                ]
+                            ),
+                            3.2,
+                        )
+                        self.post_message(
+                            ent.name,
+                            "Etalase",
+                            "WINDOW_SHOP",
+                            f"{ent.name} melihat-lihat etalase lalu keluar tanpa membeli.",
+                        )
+                        self._send_customer_to_exit(cust)
+                    else:
+                        q_slot = queue_spots[min(idx, len(queue_spots) - 1)]
+                        cust["target"] = q_slot
+                        cust["state"] = "TO_COUNTER"
+                        ent.set_target_grid(q_slot)
+                        ent.set_speech("Ke meja kasir...", 2.8)
             elif state == "TO_COUNTER":
                 if not ent.moving and not ent.path:
-                    serving_busy = any(c["state"] == "SERVING" for c in self.active_customers)
+                    serving_busy = any(
+                        c["state"] in ("SERVING", "BARGAIN_OFFER", "BARGAIN_COUNTER")
+                        for c in self.active_customers
+                    )
                     if not serving_busy and self._service_cooldown <= 0:
                         self._begin_serving_customer(cust)
                     elif cust["target"] != queue_spots[0] and not serving_busy:
                         cust["target"] = queue_spots[0]
                         ent.set_target_grid(queue_spots[0])
+            elif state == "BARGAIN_OFFER":
+                cust["phase_timer"] -= dt
+                if cust["phase_timer"] <= 0:
+                    self._begin_bargain_counter(cust)
+            elif state == "BARGAIN_COUNTER":
+                cust["phase_timer"] -= dt
+                if cust["phase_timer"] <= 0:
+                    self._finalize_bargain_customer(cust)
+                    self._service_cooldown = 2.0
             elif state == "SERVING":
                 cust["phase_timer"] -= dt
                 if cust["phase_timer"] <= 0:
@@ -550,6 +974,8 @@ class ShopMultiAgentCoordinator:
         """Simulasi otomatis di background ketika Bolu berada di world map."""
         econ = getattr(self.app, "shop_economy", None)
         if not econ:
+            return
+        if econ.hired_orchestrator is None:
             return
         if econ.hired_cashier is None and econ.hired_stocker is None:
             return
@@ -604,6 +1030,12 @@ class ShopMultiAgentCoordinator:
             self.app.overlay.nav_rail.set_badge(8, active=True, color=(42, 138, 76))
 
     def update_in_shop(self, dt: float) -> None:
+        if self.orchestrator_entity:
+            self.orchestrator_entity.update(dt)
+        if self.orchestrator_pulse_timer > 0.0:
+            self.orchestrator_pulse_timer = max(0.0, self.orchestrator_pulse_timer - dt)
+            if self.orchestrator_pulse_timer <= 0.0:
+                self.orchestrator_state = "MONITORING"
         if self.cashier_entity:
             self.cashier_entity.update(dt)
         self._process_stocker_fsm(dt)
@@ -617,6 +1049,8 @@ class ShopMultiAgentCoordinator:
 
     def get_render_entities(self) -> List[ShopNPCEntity]:
         res: List[ShopNPCEntity] = []
+        if self.orchestrator_entity:
+            res.append(self.orchestrator_entity)
         if self.stocker_entity:
             res.append(self.stocker_entity)
         if self.cashier_entity:

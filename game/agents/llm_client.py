@@ -59,6 +59,14 @@ class LLMClient:
         self.pending_count: int = 0
         self.mode: str = "OFFLINE"  # "OFFLINE" atau "ONLINE"
         self.last_provider_note: str = "Deterministic Offline Fallback"
+        self.live_status: Dict[str, Any] = {
+            "stage": "IDLE",
+            "model": "",
+            "started_at": 0.0,
+            "stream_preview": "",
+            "reasoning_preview": "",
+            "reasoning_tokens": 0,
+        }
         self.refresh_credentials()
 
     def refresh_credentials(self) -> None:
@@ -184,6 +192,144 @@ class LLMClient:
                 return None
         return None
 
+    def _invoke_gemini_stream(
+        self,
+        active_model: str,
+        system_prompt: str,
+        user_prompt: str,
+        max_output_tokens: int,
+    ) -> Optional[Dict[str, Any]]:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{active_model}:streamGenerateContent?alt=sse&key={self.gemini_key}"
+        )
+        payload = {
+            "system_instruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+            "generationConfig": {
+                "temperature": 0.4,
+                "maxOutputTokens": max(max_output_tokens, 1024),
+                "responseMimeType": "application/json",
+            },
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        content_parts: List[str] = []
+        reason_parts: List[str] = []
+        total_tok = 0
+        reason_tok = 0
+        with urllib.request.urlopen(req, timeout=18.0) as resp:
+            for raw_line in resp:
+                line = raw_line.decode("utf-8", errors="ignore").strip()
+                if not line.startswith("data:"):
+                    continue
+                chunk_str = line[5:].strip()
+                if not chunk_str or chunk_str == "[DONE]":
+                    continue
+                try:
+                    chunk = json.loads(chunk_str)
+                except Exception:
+                    continue
+                um = chunk.get("usageMetadata", {})
+                if um:
+                    total_tok = int(um.get("totalTokenCount", total_tok) or total_tok)
+                    reason_tok = int(um.get("thoughtsTokenCount", reason_tok) or reason_tok)
+                for cand in chunk.get("candidates", []):
+                    for part in cand.get("content", {}).get("parts", []):
+                        txt = part.get("text", "")
+                        if not txt:
+                            continue
+                        if part.get("thought"):
+                            reason_parts.append(txt)
+                            self.live_status["reasoning_preview"] = "".join(reason_parts)[-260:]
+                        else:
+                            content_parts.append(txt)
+                            self.live_status["stream_preview"] = "".join(content_parts)[-260:]
+        full_text = "".join(content_parts).strip()
+        parsed = self._extract_json_block(full_text)
+        if parsed:
+            parsed["_provider"] = f"Gemini Stream ({active_model})"
+            parsed["_tokens_est"] = total_tok or len((system_prompt + user_prompt + full_text).split())
+            parsed["_raw_text"] = full_text
+            parsed["_reasoning_text"] = "".join(reason_parts).strip()
+            parsed["_reasoning_tokens"] = reason_tok
+            return parsed
+        return None
+
+    def _invoke_openai_stream(
+        self,
+        active_model: str,
+        system_prompt: str,
+        user_prompt: str,
+        max_output_tokens: int,
+    ) -> Optional[Dict[str, Any]]:
+        url = f"{self.openai_base}/chat/completions"
+        payload = {
+            "model": active_model,
+            "stream": True,
+            "stream_options": {"include_usage": True},
+            "temperature": 0.4,
+            "max_tokens": max(max_output_tokens, 1024),
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.openai_key}",
+            },
+            method="POST",
+        )
+        content_parts: List[str] = []
+        reason_parts: List[str] = []
+        total_tok = 0
+        reason_tok = 0
+        with urllib.request.urlopen(req, timeout=18.0) as resp:
+            for raw_line in resp:
+                line = raw_line.decode("utf-8", errors="ignore").strip()
+                if not line.startswith("data:"):
+                    continue
+                chunk_str = line[5:].strip()
+                if not chunk_str or chunk_str == "[DONE]":
+                    continue
+                try:
+                    chunk = json.loads(chunk_str)
+                except Exception:
+                    continue
+                usage = chunk.get("usage") or {}
+                if usage:
+                    total_tok = int(usage.get("total_tokens", total_tok) or total_tok)
+                    det = usage.get("completion_tokens_details") or {}
+                    reason_tok = int(det.get("reasoning_tokens", reason_tok) or reason_tok)
+                for ch in chunk.get("choices", []):
+                    delta = ch.get("delta") or {}
+                    r_txt = delta.get("reasoning_content") or delta.get("reasoning") or ""
+                    if r_txt:
+                        reason_parts.append(r_txt)
+                        self.live_status["reasoning_preview"] = "".join(reason_parts)[-260:]
+                    c_txt = delta.get("content") or ""
+                    if c_txt:
+                        content_parts.append(c_txt)
+                        self.live_status["stream_preview"] = "".join(content_parts)[-260:]
+        full_text = "".join(content_parts).strip()
+        parsed = self._extract_json_block(full_text)
+        if parsed:
+            parsed["_provider"] = f"Stream ({active_model})"
+            parsed["_tokens_est"] = total_tok or len((system_prompt + user_prompt + full_text).split())
+            parsed["_raw_text"] = full_text
+            parsed["_reasoning_text"] = "".join(reason_parts).strip()
+            parsed["_reasoning_tokens"] = reason_tok
+            return parsed
+        return None
+
     def _invoke_online(
         self,
         system_prompt: str,
@@ -194,7 +340,22 @@ class LLMClient:
         active_model = (model_override or "").strip() or self.model_name
         if self._is_direct_gemini_only():
             active_model = self._normalize_direct_gemini(active_model)
+        self.live_status.update({
+            "stage": "CALLING_LLM",
+            "model": active_model,
+            "started_at": time.perf_counter(),
+            "stream_preview": "",
+            "reasoning_preview": "",
+            "reasoning_tokens": 0,
+        })
+
         if self.gemini_key and "/" not in active_model:
+            try:
+                streamed = self._invoke_gemini_stream(active_model, system_prompt, user_prompt, max_output_tokens)
+                if streamed:
+                    return streamed
+            except Exception:
+                pass
             url = (
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
                 f"{active_model}:generateContent?key={self.gemini_key}"
@@ -204,7 +365,7 @@ class LLMClient:
                 "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
                 "generationConfig": {
                     "temperature": 0.4,
-                    "maxOutputTokens": max_output_tokens,
+                    "maxOutputTokens": max(max_output_tokens, 1024),
                     "responseMimeType": "application/json",
                 },
             }
@@ -214,16 +375,26 @@ class LLMClient:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=8.0) as resp:
+            with urllib.request.urlopen(req, timeout=15.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             text = data["candidates"][0]["content"]["parts"][0]["text"]
             parsed = self._extract_json_block(text)
             if parsed:
+                um = data.get("usageMetadata", {})
                 parsed["_provider"] = f"Gemini ({active_model})"
-                parsed["_tokens_est"] = len((system_prompt + user_prompt + text).split())
+                parsed["_tokens_est"] = um.get("totalTokenCount", len((system_prompt + user_prompt + text).split()))
+                parsed["_raw_text"] = text
+                parsed["_reasoning_text"] = ""
+                parsed["_reasoning_tokens"] = int(um.get("thoughtsTokenCount", 0) or 0)
                 return parsed
 
         if self.openai_key:
+            try:
+                streamed = self._invoke_openai_stream(active_model, system_prompt, user_prompt, max_output_tokens)
+                if streamed:
+                    return streamed
+            except Exception:
+                pass
             url = f"{self.openai_base}/chat/completions"
             payload = {
                 "model": active_model,
@@ -246,11 +417,17 @@ class LLMClient:
             )
             with urllib.request.urlopen(req, timeout=15.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            text = data["choices"][0]["message"]["content"]
+            msg_obj = data["choices"][0]["message"]
+            text = msg_obj.get("content", "")
             parsed = self._extract_json_block(text)
             if parsed:
+                usage = data.get("usage") or {}
+                det = usage.get("completion_tokens_details") or {}
                 parsed["_provider"] = f"API ({active_model})"
-                parsed["_tokens_est"] = data.get("usage", {}).get("total_tokens", len((system_prompt + user_prompt + text).split()))
+                parsed["_tokens_est"] = usage.get("total_tokens", len((system_prompt + user_prompt + text).split()))
+                parsed["_raw_text"] = text
+                parsed["_reasoning_text"] = str(msg_obj.get("reasoning_content") or msg_obj.get("reasoning") or "").strip()
+                parsed["_reasoning_tokens"] = int(det.get("reasoning_tokens", 0) or 0)
                 return parsed
         return None
 
@@ -273,6 +450,8 @@ class LLMClient:
                 )
                 if res:
                     res.setdefault("_latency_ms", int((time.perf_counter() - t0) * 1000))
+                    self.live_status["reasoning_tokens"] = res.get("_reasoning_tokens", 0)
+                    self.live_status["stage"] = "HARNESS_OK"
                     self.last_provider_note = res.get("_provider", "Online API")
                     return res
             except (urllib.error.URLError, Exception) as exc:
@@ -281,6 +460,10 @@ class LLMClient:
         out.setdefault("_provider", "Offline Fallback")
         out.setdefault("_tokens_est", max(24, len((system_prompt + user_prompt + out.get("reply", "")).split())))
         out.setdefault("_latency_ms", int((time.perf_counter() - t0) * 1000))
+        out.setdefault("_raw_text", json.dumps({k: v for k, v in out.items() if not str(k).startswith("_")}, ensure_ascii=False))
+        out.setdefault("_reasoning_text", "")
+        out.setdefault("_reasoning_tokens", 0)
+        self.live_status["stage"] = "HARNESS_OK"
         return out
 
     def submit_async(

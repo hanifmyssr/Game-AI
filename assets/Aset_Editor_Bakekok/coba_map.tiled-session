@@ -1,0 +1,235 @@
+{
+    "activeFile": "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj",
+    "expandedProjectPaths": [
+        "SEM3/AI_SEM3",
+        "SEM3",
+        ".",
+        "SEM3/AI_SEM3/Game-AI",
+        "SEM3/AI_SEM3/Game-AI/assets"
+    ],
+    "file.lastUsedOpenFilter": "All Files (*)",
+    "fileStates": {
+        "Abandoned Tower.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Bangunan.tsx": {
+            "scaleInDock": 0.33,
+            "scaleInEditor": 1
+        },
+        "Basic_Grass_Biom_things.tsx": {
+            "scaleInDock": 2,
+            "scaleInEditor": 1
+        },
+        "Bitmask references gif.tsx": {
+            "scaleInDock": 1.5,
+            "scaleInEditor": 1
+        },
+        "Chest _01.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Clock Tower Building.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Ext_10a_DEMO.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Fences.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Fields.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Fishermans Hut.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Free Chicken Sprites.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Free_Chicken_House.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Hills.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Mansion.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Merchant House.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Objects.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Painters House.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Paths.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/map_new.tmj": {
+            "scale": 0.75,
+            "selectedLayer": 4,
+            "viewCenter": {
+                "x": 346,
+                "y": 210
+            }
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj": {
+            "scale": 2,
+            "selectedLayer": 3,
+            "viewCenter": {
+                "x": 541.25,
+                "y": 627.75
+            }
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Bonfire": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Bonfire_01-Sheet": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Bushe1": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Bushe2": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Castle_Entrance": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Dungeon_Tiles": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Floors_Tiles": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Grass_Tiles(WIP)": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#New_Tiles(WIP)": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Props": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Tavern": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Village": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Water Foam": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#WoodTable": {
+            "scaleInDock": 1
+        },
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj#Workbench": {
+            "scaleInDock": 1
+        },
+        "Tilled_Dirt.tsx": {
+            "scaleInDock": 1.5,
+            "scaleInEditor": 1
+        },
+        "Water.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Wood_Bridge.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Wooden floor_01.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Wooden_path.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "Workshop House.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        },
+        "grass.tsx": {
+            "scaleInDock": 3,
+            "scaleInEditor": 1
+        },
+        "wasp animation sprite sheet.tsx": {
+            "scaleInDock": 1,
+            "scaleInEditor": 1
+        }
+    },
+    "frame.defaultDuration": 100,
+    "last.exportedFilePath": "C:/Users/Pavilion/Documents/DOKUMEN TUGAS/Kuliah/SEM3/AI_SEM3/Game-AI/assets",
+    "last.imagePath": "C:/Users/Pavilion/Documents/DOKUMEN TUGAS/Kuliah/SEM3/AI_SEM3/Game-AI/assets/tubes",
+    "map.height": 40,
+    "map.lastUsedExportFilter": "JSON map files (*.tmj *.json)",
+    "map.lastUsedFormat": "json",
+    "map.tileHeight": 16,
+    "map.tileWidth": 16,
+    "map.width": 56,
+    "openFiles": [
+        "grass.tsx",
+        "Hills.tsx",
+        "Basic_Grass_Biom_things.tsx",
+        "Wood_Bridge.tsx",
+        "Wooden_path.tsx",
+        "Fences.tsx",
+        "Water.tsx",
+        "Tilled_Dirt.tsx",
+        "Paths.tsx",
+        "Wooden floor_01.tsx",
+        "Fields.tsx",
+        "Chest _01.tsx",
+        "Objects.tsx",
+        "wasp animation sprite sheet.tsx",
+        "Bitmask references gif.tsx",
+        "Free_Chicken_House.tsx",
+        "Free Chicken Sprites.tsx",
+        "Abandoned Tower.tsx",
+        "Clock Tower Building.tsx",
+        "Mansion.tsx",
+        "Ext_10a_DEMO.tsx",
+        "Painters House.tsx",
+        "Workshop House.tsx",
+        "Fishermans Hut.tsx",
+        "Merchant House.tsx",
+        "SEM3/AI_SEM3/Game-AI/assets/new_map2.tmj"
+    ],
+    "project": "coba_map.tiled-project",
+    "recentFiles": [
+        "grass.tsx",
+        "Hills.tsx",
+        "Basic_Grass_Biom_things.tsx",
+        "Wood_Bridge.tsx",
+        "Wooden_path.tsx",
+        "Fences.tsx",
+        "Water.tsx",
+        "Tilled_Dirt.tsx",
+        "Paths.tsx",
+        "Wooden floor_01.tsx",
+        "Fields.tsx",
+        "Chest _01.tsx"
+    ],
+    "tileset.lastUsedFormat": "tsx",
+    "tileset.tileSize": {
+        "height": 16,
+        "width": 16
+    }
+}

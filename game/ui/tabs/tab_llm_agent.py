@@ -3,8 +3,9 @@
 from typing import Any, Dict, List
 import pygame
 
+from ...agents.llm_client import LLMClient
 from ...core import config
-from ..components import draw_card, draw_badge_pill, UIButton, render_fitted_text
+from ..components import draw_card, draw_badge_pill, UIDropdown, UIButton, render_fitted_text
 
 
 class TabLLMAgent:
@@ -16,6 +17,15 @@ class TabLLMAgent:
         self.app = app_ref
         self.cand_buttons: List[tuple] = []
         self.btn_mode_toggle_rect = pygame.Rect(0, 0, 0, 0)
+        pam = getattr(self.app, "persona_manager", None)
+        init_opts = pam.get_available_model_options() if pam else list(LLMClient.CURATED_MODEL_OPTIONS)
+        self.dropdown_model = UIDropdown(
+            pygame.Rect(self.rect.x + 12, self.rect.y + 250, self.rect.width - 24, 28),
+            init_opts,
+            on_select=self._on_select_model,
+            font=fonts.get("tiny") or fonts.get("sm") or pygame.font.Font(None, 13),
+        )
+        self.dropdown_model.item_height = 26
         self.btn_recruit = UIButton(
             pygame.Rect(self.rect.x + 12, self.rect.y + 300, self.rect.width - 24, 34),
             "Rekrut Kandidat Aktif",
@@ -32,6 +42,16 @@ class TabLLMAgent:
     def resize(self, rect: pygame.Rect) -> None:
         self.rect = pygame.Rect(rect)
 
+    def _on_select_model(self, _idx: int, model_id: str) -> None:
+        pam = getattr(self.app, "persona_manager", None)
+        if not pam or not pam.active_npc_id:
+            return
+        nid = pam.active_npc_id
+        chosen = pam.set_npc_model(nid, model_id)
+        npc_name = pam.profiles.get(nid, {}).get("name", nid)
+        self.feedback_msg = f"Model {npc_name} -> {LLMClient.format_model_label(chosen)}"
+        self.feedback_timer = 3.5
+
     def _on_try_recruit(self) -> None:
         pam = getattr(self.app, "persona_manager", None)
         if not pam or not pam.active_npc_id:
@@ -43,6 +63,10 @@ class TabLLMAgent:
         self.feedback_timer = 4.0
 
     def handle_event(self, event: pygame.event.Event) -> bool:
+        if getattr(self.dropdown_model, "is_open", False) and self.dropdown_model.handle_event(event):
+            return True
+        if self.dropdown_model.handle_event(event):
+            return True
         if self.btn_recruit.handle_event(event):
             return True
         if event.type == getattr(pygame, "MOUSEBUTTONDOWN", 1025) and event.button == 1 and hasattr(event, "pos"):
@@ -50,12 +74,15 @@ class TabLLMAgent:
             if pam and self.btn_mode_toggle_rect.collidepoint(event.pos):
                 pam.llm.refresh_credentials()
                 new_mode = pam.llm.toggle_mode()
-                self.feedback_msg = pam.llm.last_provider_note if new_mode == "OFFLINE" else f"Mode ONLINE aktif ({pam.llm.model_name})"
+                active_m = pam.get_npc_model(pam.active_npc_id) if pam.active_npc_id else pam.llm.model_name
+                self.feedback_msg = pam.llm.last_provider_note if new_mode == "OFFLINE" else f"Mode ONLINE aktif ({active_m})"
                 self.feedback_timer = 4.0
                 return True
             for rect, nid in self.cand_buttons:
                 if rect.collidepoint(event.pos) and pam:
                     pam.active_npc_id = nid
+                    self.dropdown_model.is_open = False
+                    self.dropdown_model.set_selected_by_key(pam.get_npc_model(nid))
                     return True
         return False
 
@@ -91,7 +118,8 @@ class TabLLMAgent:
 
         trace = getattr(pam, "last_trace", {})
         prov_shown = trace.get("provider") if trace.get("npc_id") else pam.llm.last_provider_note
-        tok_txt = f"Provider: {prov_shown} | Token ~{trace.get('tokens_est', 0)}"
+        lat_ms = int(trace.get("latency_ms", 0))
+        tok_txt = f"Provider: {prov_shown} | ~{trace.get('tokens_est', 0)} tok | {lat_ms}ms"
         render_fitted_text(surface, font_tiny, tok_txt, config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 34), card_w - 24)
 
         # Baris tombol 4 kandidat
@@ -124,7 +152,7 @@ class TabLLMAgent:
         st = pam.states.get(nid, {}) if nid else {}
         req_ok, req_msg = pam.is_requirement_met(nid) if nid else (False, "-")
 
-        c2_h = 190
+        c2_h = 226
         draw_card(surface, pygame.Rect(cx, cy, card_w, c2_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
         name_hdr = f"{prof.get('name', '-')} - {prof.get('title', '-')}"
         render_fitted_text(surface, font_sm, name_hdr, config.COLOR_TEXT_PRIMARY, (cx + 12, cy + 10), card_w - 86)
@@ -148,9 +176,16 @@ class TabLLMAgent:
         req_col = config.COLOR_STATUS_SUCCESS if req_ok else config.COLOR_STATUS_DANGER
         render_fitted_text(surface, font_tiny, f"Syarat Nyata [{'OK' if req_ok else 'BELUM'}]: {req_msg}", req_col, (cx + 12, cy + 74), card_w - 24)
         render_fitted_text(surface, font_tiny, f"Gaya Bicara: {prof.get('tone', '-')}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 94), card_w - 24)
-        render_fitted_text(surface, font_tiny, f"Komisi Kontrak: {int(round(st.get('agreed_commission', 0.15)*100))}% | Dekati NPC & tekan [C]", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 114), card_w - 24)
+        render_fitted_text(surface, font_tiny, f"Komisi Kontrak: {int(round(st.get('agreed_commission', 0.15)*100))}% | Dekati NPC & tekan [C]", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 112), card_w - 24)
+        render_fitted_text(surface, font_tiny, f"Model LLM ({prof.get('name', 'NPC')}):", config.COLOR_ACCENT_BLUE, (cx + 12, cy + 129), card_w - 24)
+        if not self.dropdown_model.is_open:
+            self.dropdown_model.options = pam.get_available_model_options()
+            if nid:
+                self.dropdown_model.set_selected_by_key(pam.get_npc_model(nid))
+        self.dropdown_model.rect = pygame.Rect(cx + 12, cy + 145, card_w - 24, 28)
+        self.dropdown_model.draw(surface)
 
-        self.btn_recruit.rect = pygame.Rect(cx + 12, cy + 140, card_w - 24, 36)
+        self.btn_recruit.rect = pygame.Rect(cx + 12, cy + 181, card_w - 24, 34)
         if st.get("recruited"):
             self.btn_recruit.text = f"[REKRUT] Bekerja sebagai {st.get('assigned_role')}"
         else:
@@ -158,38 +193,46 @@ class TabLLMAgent:
         self.btn_recruit.draw(surface)
 
         # 3. LIVE EXECUTION TRACE & SLIDING WINDOW
-        cy += c2_h + 10
+        cy += c2_h + 8
         c3_h = 166
         draw_card(surface, pygame.Rect(cx, cy, card_w, c3_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
         surface.blit(font_sm.render("Live Trace & Sliding Window (Max 6):", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
 
+        tools_sum = trace.get("tools_summary")
+        if not tools_sum:
+            inv_t = pam.get_player_inventory()
+            cbt_t = pam.get_combat_record()
+            shp_t = pam.get_shop_status()
+            tools_sum = f"Bag={inv_t.get('bag_count', 0)}, Gudang={shp_t.get('warehouse_total', 0)}, Duel={cbt_t.get('duel_wins', 0)}, Gold={shp_t.get('gold', 0)}G"
+        render_fitted_text(surface, font_tiny, f"Tools: {tools_sum}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 28), card_w - 24)
+
         verdict = self.feedback_msg or trace.get("harness_verdict", "-")
-        render_fitted_text(surface, font_tiny, f"Harness: {verdict}", config.COLOR_ACCENT_BLUE, (cx + 12, cy + 30), card_w - 24)
+        render_fitted_text(surface, font_tiny, f"Harness: {verdict}", config.COLOR_ACCENT_BLUE, (cx + 12, cy + 46), card_w - 24)
         llm_j = trace.get("llm_json", {})
         j_str = f"JSON -> delta={llm_j.get('trust_delta', 0)}, intent={llm_j.get('intent', '-')}"
-        render_fitted_text(surface, font_tiny, j_str, config.COLOR_ACCENT_GOLD, (cx + 12, cy + 48), card_w - 24)
+        render_fitted_text(surface, font_tiny, j_str, config.COLOR_ACCENT_GOLD, (cx + 12, cy + 64), card_w - 24)
 
-        hist = st.get("history", [])[-4:]
-        hy = cy + 68
+        hist = st.get("history", [])[-3:]
+        hy = cy + 86
         for msg in hist:
             line = f"{msg.get('sender', '?')}: {msg.get('text', '')}"
             render_fitted_text(surface, font_tiny, line, config.COLOR_TEXT_SECONDARY, (cx + 12, hy), card_w - 24)
             hy += 22
 
         # 4. MEMORY & RAG INSPECTOR
-        cy += c3_h + 10
-        c4_h = 114
+        cy += c3_h + 8
+        c4_h = 104
         draw_card(surface, pygame.Rect(cx, cy, card_w, c4_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
         surface.blit(font_sm.render("Episodic Memory & RAG Katalog:", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
         ep = st.get("episodic_memory", [])
-        ep_line = ep[-1] if ep else "Belum ada memori episode tercatat."
+        ep_line = ep[-1] if ep else f"0 entri memori untuk {prof.get('name', 'NPC')}."
         render_fitted_text(surface, font_tiny, f"Memori: {ep_line}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 32), card_w - 24)
         rags = trace.get("rag_snippets", [])
-        rag1 = rags[0] if rags else "RAG aktif saat menyebut senjata/artefak toko."
+        rag1 = rags[0] if rags else "0 entri RAG cocok (sebut item/senjata di chat)."
         rag2 = rags[1] if len(rags) > 1 else ""
         render_fitted_text(surface, font_tiny, f"RAG 1: {rag1}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 54), card_w - 24)
         if rag2:
             render_fitted_text(surface, font_tiny, f"RAG 2: {rag2}", config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 74), card_w - 24)
 
     def draw_popups(self, surface: pygame.Surface) -> None:
-        pass
+        self.dropdown_model.draw_menu(surface)

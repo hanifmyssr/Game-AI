@@ -803,9 +803,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                     self.npc_shiro.update(dt)
                     for ent in getattr(self, "world_shop_candidates", {}).values():
                         if ent.visible:
-                            near_p = max(abs(self.player.grid[0] - ent.grid[0]), abs(self.player.grid[1] - ent.grid[1])) <= 2
                             is_chat = getattr(self, "chat_input_active", False) and getattr(self, "chat_target_npc_id", None) == ent.npc_id
-                            ent.paused_for_chat = near_p or is_chat
+                            ent.paused_for_chat = is_chat
                             ent.update(dt)
                     door_trig = tuple(getattr(self.world_map, "world_shop_door", {}).get("trigger", (15, 43)))
                     for ent in getattr(self, "world_shop_customers", {}).values():

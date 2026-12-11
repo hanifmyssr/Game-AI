@@ -2599,55 +2599,17 @@ class ExplorationModeMixin:
             if ent.visible:
                 self._draw_sprite(ent.sprite.current_image, ent.px, ent.py, display_height=ent.sprite.display_height)
 
-        # Gambar bubble chat untuk kandidat/warga yang dekat dengan Bolu (<= 4 ubin)
-        placed_bubbles = []
-        for nid, ent in cands.items():
-            if not ent.visible:
-                continue
-            d = max(abs(self.player.grid[0] - ent.grid[0]), abs(self.player.grid[1] - ent.grid[1]))
-            is_target = getattr(self, "chat_input_active", False) and getattr(self, "chat_target_npc_id", None) == nid
-            if d <= 4 or is_target:
-                sx, sy = self.camera.world_to_screen(ent.px, ent.py)
-                head_y = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - head_offset
-                st = pam.states.get(nid, {}) if pam else {}
-                busy = bool(is_target and pam and getattr(pam.llm, "pending_count", 0) > 0)
-                text = st.get("last_reply", ent.speech_bubble) if pam else ent.speech_bubble
-                chat_ui.draw_npc_bubble(
-                    self.screen,
-                    sx,
-                    head_y,
-                    ent.name,
-                    ent.role_label,
-                    text,
-                    self.fonts,
-                    vp,
-                    trust=int(st.get("trust", 0)),
-                    trust_threshold=int(st.get("trust_threshold", 80)),
-                    is_thinking=busy,
-                    hint_c=(d <= 2 and not getattr(self, "chat_input_active", False)),
-                    placed_rects=placed_bubbles,
-                )
-
-        if not getattr(self, "chat_input_active", False):
-            for ent in custs.values():
-                if not ent.visible or not ent.speech_bubble:
+        # Saat tidak chat, tampilkan pill ringkas [C] bila dekat (<= 2 ubin). Saat chat aktif, dialog pindah ke panel RPG bawah.
+        chat_active = getattr(self, "chat_input_active", False)
+        if not chat_active:
+            for nid, ent in cands.items():
+                if not ent.visible:
                     continue
                 d = max(abs(self.player.grid[0] - ent.grid[0]), abs(self.player.grid[1] - ent.grid[1]))
-                if d <= 3:
+                if d <= 2:
                     sx, sy = self.camera.world_to_screen(ent.px, ent.py)
                     head_y = sy + (self.map.cell_size * self.camera.zoom) / 2.0 - head_offset
-                    chat_ui.draw_npc_bubble(
-                        self.screen,
-                        sx,
-                        head_y,
-                        ent.name,
-                        ent.role_label,
-                        ent.speech_bubble,
-                        self.fonts,
-                        vp,
-                        trust=None,
-                        placed_rects=placed_bubbles,
-                    )
+                    chat_ui.draw_interact_hint_pill(self.screen, sx, head_y, ent.name, self.fonts, vp)
 
     def _get_shop_icon_surface(self, rel_path: str, size_px: int) -> Optional[pygame.Surface]:
         key = f"{rel_path}:{size_px}"
@@ -2730,6 +2692,12 @@ class ExplorationModeMixin:
         st = pam.states.get(nid, {})
         vp = self._get_viewport_rect()
         busy = getattr(pam.llm, "pending_count", 0) > 0
+        ent = getattr(self, "world_shop_candidates", {}).get(nid)
+        portrait_surf = None
+        if ent and getattr(ent, "sprite", None):
+            down_seq = ent.sprite.frames.get("down") or []
+            portrait_surf = down_seq[0] if down_seq else ent.sprite.current_image
+        reply_text = st.get("last_reply", prof.get("greeting", "Halo!"))
         chat_ui.draw_chat_bar(
             self.screen,
             vp,
@@ -2740,4 +2708,6 @@ class ExplorationModeMixin:
             getattr(self, "chat_input_text", ""),
             busy,
             self.fonts,
+            reply_text=reply_text,
+            portrait_surf=portrait_surf,
         )

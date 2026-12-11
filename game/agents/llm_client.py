@@ -7,9 +7,10 @@ import json
 import os
 import queue
 import threading
+import time
 import urllib.error
 import urllib.request
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from ..core import config
 
@@ -39,6 +40,15 @@ def _load_dotenv_vars() -> Dict[str, str]:
 class LLMClient:
     """Client hybrid: Online API (jika key tersedia & mode ONLINE) + Deterministic Offline Fallback."""
 
+    CURATED_MODEL_OPTIONS: List[Tuple[str, str]] = [
+        ("oc/deepseek-v4.1-flash-free", "DeepSeek v4.1 Flash (oc)"),
+        ("gemini/gemini-3-flash-preview", "Gemini 3 Flash (gemini)"),
+        ("oc/mimo-v2.6-flash-free", "MiMo v2.6 Flash (oc)"),
+        ("oc/nemotron-3.5-lightning-free", "Nemotron 3.5 Lightning (oc)"),
+        ("oc/hy4-flash-free", "HY4 Flash (oc)"),
+        ("oc/big-pickle", "Big Pickle (oc)"),
+    ]
+
     def __init__(self):
         self._result_queue: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self.pending_count: int = 0
@@ -48,6 +58,7 @@ class LLMClient:
 
     def refresh_credentials(self) -> None:
         dotenv = _load_dotenv_vars()
+        self._dotenv = dotenv
         self.gemini_key = os.environ.get("GEMINI_API_KEY") or dotenv.get("GEMINI_API_KEY", "")
         self.openai_key = (
             os.environ.get("LLM_API_KEY")
@@ -65,6 +76,45 @@ class LLMClient:
             or dotenv.get("LLM_MODEL")
             or ("gemini-2.5-flash" if self.gemini_key else "gpt-4o-mini")
         )
+
+    def resolve_model(self, npc_id: str = "", profile_model: str = "") -> str:
+        """Menentukan model LLM per NPC: env LLM_MODEL_<NPC> -> profil NPC -> LLM_MODEL global."""
+        if npc_id:
+            env_key = f"LLM_MODEL_{npc_id.strip().upper()}"
+            override = os.environ.get(env_key) or getattr(self, "_dotenv", {}).get(env_key, "")
+            if override:
+                return override.strip()
+        if profile_model and str(profile_model).strip():
+            return str(profile_model).strip()
+        return self.model_name
+
+    @classmethod
+    def format_model_label(cls, model_id: str) -> str:
+        for mid, lbl in cls.CURATED_MODEL_OPTIONS:
+            if mid == model_id:
+                return lbl
+        if "/" in model_id:
+            prov, name = model_id.split("/", 1)
+            return f"{name} ({prov})"
+        return model_id
+
+    def get_model_options(self, extra_models: Optional[Iterable[str]] = None) -> List[Tuple[str, str]]:
+        """Daftar opsi (model_id, label) rapi untuk UI dropdown tanpa duplikasi."""
+        seen = set()
+        options: List[Tuple[str, str]] = []
+        for mid, lbl in self.CURATED_MODEL_OPTIONS:
+            seen.add(mid)
+            options.append((mid, lbl))
+        extras: List[str] = []
+        if self.model_name and not self.model_name.startswith("grouter/"):
+            extras.append(self.model_name)
+        if extra_models:
+            extras.extend(str(m).strip() for m in extra_models if m)
+        for mid in extras:
+            if mid and mid not in seen:
+                seen.add(mid)
+                options.append((mid, self.format_model_label(mid)))
+        return options
 
     def has_api_key(self) -> bool:
         return bool(self.gemini_key or self.openai_key)
@@ -107,11 +157,18 @@ class LLMClient:
                 return None
         return None
 
-    def _invoke_online(self, system_prompt: str, user_prompt: str, max_output_tokens: int = 160) -> Optional[Dict[str, Any]]:
-        if self.gemini_key:
+    def _invoke_online(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        max_output_tokens: int = 160,
+        model_override: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        active_model = (model_override or "").strip() or self.model_name
+        if self.gemini_key and "/" not in active_model:
             url = (
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{self.model_name}:generateContent?key={self.gemini_key}"
+                f"{active_model}:generateContent?key={self.gemini_key}"
             )
             payload = {
                 "system_instruction": {"parts": [{"text": system_prompt}]},
@@ -133,16 +190,17 @@ class LLMClient:
             text = data["candidates"][0]["content"]["parts"][0]["text"]
             parsed = self._extract_json_block(text)
             if parsed:
-                parsed["_provider"] = f"Gemini ({self.model_name})"
+                parsed["_provider"] = f"Gemini ({active_model})"
                 parsed["_tokens_est"] = len((system_prompt + user_prompt + text).split())
                 return parsed
 
         if self.openai_key:
             url = f"{self.openai_base}/chat/completions"
             payload = {
-                "model": self.model_name,
+                "model": active_model,
+                "stream": False,
                 "temperature": 0.4,
-                "max_tokens": max_output_tokens,
+                "max_tokens": max(max_output_tokens, 1024),
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
@@ -157,12 +215,12 @@ class LLMClient:
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=8.0) as resp:
+            with urllib.request.urlopen(req, timeout=15.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             text = data["choices"][0]["message"]["content"]
             parsed = self._extract_json_block(text)
             if parsed:
-                parsed["_provider"] = f"API ({self.model_name})"
+                parsed["_provider"] = f"API ({active_model})"
                 parsed["_tokens_est"] = data.get("usage", {}).get("total_tokens", len((system_prompt + user_prompt + text).split()))
                 return parsed
         return None
@@ -173,11 +231,19 @@ class LLMClient:
         user_prompt: str,
         fallback_fn: Callable[[], Dict[str, Any]],
         max_output_tokens: int = 160,
+        model_override: Optional[str] = None,
     ) -> Dict[str, Any]:
+        t0 = time.perf_counter()
         if self.mode == "ONLINE" and self.has_api_key():
             try:
-                res = self._invoke_online(system_prompt, user_prompt, max_output_tokens=max_output_tokens)
+                res = self._invoke_online(
+                    system_prompt,
+                    user_prompt,
+                    max_output_tokens=max_output_tokens,
+                    model_override=model_override,
+                )
                 if res:
+                    res.setdefault("_latency_ms", int((time.perf_counter() - t0) * 1000))
                     self.last_provider_note = res.get("_provider", "Online API")
                     return res
             except (urllib.error.URLError, Exception) as exc:
@@ -185,6 +251,7 @@ class LLMClient:
         out = fallback_fn()
         out.setdefault("_provider", "Offline Fallback")
         out.setdefault("_tokens_est", max(24, len((system_prompt + user_prompt + out.get("reply", "")).split())))
+        out.setdefault("_latency_ms", int((time.perf_counter() - t0) * 1000))
         return out
 
     def submit_async(
@@ -195,11 +262,18 @@ class LLMClient:
         user_prompt: str,
         fallback_fn: Callable[[], Dict[str, Any]],
         max_output_tokens: int = 160,
+        model_override: Optional[str] = None,
     ) -> None:
         self.pending_count += 1
 
         def _worker():
-            res = self.run_sync(system_prompt, user_prompt, fallback_fn, max_output_tokens=max_output_tokens)
+            res = self.run_sync(
+                system_prompt,
+                user_prompt,
+                fallback_fn,
+                max_output_tokens=max_output_tokens,
+                model_override=model_override,
+            )
             self._result_queue.put({"request_id": request_id, "npc_id": npc_id, "result": res})
 
         t = threading.Thread(target=_worker, daemon=True)

@@ -15,6 +15,7 @@ class TabLLMAgent:
         self.fonts = fonts
         self.app = app_ref
         self.cand_buttons: List[tuple] = []
+        self.btn_mode_toggle_rect = pygame.Rect(0, 0, 0, 0)
         self.btn_recruit = UIButton(
             pygame.Rect(self.rect.x + 12, self.rect.y + 300, self.rect.width - 24, 34),
             "Rekrut Kandidat Aktif",
@@ -46,6 +47,12 @@ class TabLLMAgent:
             return True
         if event.type == getattr(pygame, "MOUSEBUTTONDOWN", 1025) and event.button == 1 and hasattr(event, "pos"):
             pam = getattr(self.app, "persona_manager", None)
+            if pam and self.btn_mode_toggle_rect.collidepoint(event.pos):
+                pam.llm.refresh_credentials()
+                new_mode = pam.llm.toggle_mode()
+                self.feedback_msg = pam.llm.last_provider_note if new_mode == "OFFLINE" else f"Mode ONLINE aktif ({pam.llm.model_name})"
+                self.feedback_timer = 4.0
+                return True
             for rect, nid in self.cand_buttons:
                 if rect.collidepoint(event.pos) and pam:
                     pam.active_npc_id = nid
@@ -75,14 +82,16 @@ class TabLLMAgent:
         c1_h = 112
         draw_card(surface, pygame.Rect(cx, cy, card_w, c1_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
         busy = getattr(pam.llm, "pending_count", 0) > 0
-        st_lbl = "THINKING..." if busy else pam.llm.mode
+        st_lbl = "THINKING..." if busy else f"{pam.llm.mode} (Klik)"
         st_col = config.COLOR_ACCENT_BLUE if busy else (config.COLOR_STATUS_SUCCESS if pam.llm.mode == "ONLINE" else config.COLOR_ACCENT_GOLD)
         surface.blit(font_sm.render("Engine LLM (Materi 10):", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 10))
         bw = font_tiny.size(st_lbl)[0] + 16
-        draw_badge_pill(surface, pygame.Rect(cx + card_w - bw - 10, cy + 8, bw, 20), st_lbl, (244, 238, 226), st_col, font_tiny, border_color=st_col)
+        self.btn_mode_toggle_rect = pygame.Rect(cx + card_w - bw - 10, cy + 8, bw, 22)
+        draw_badge_pill(surface, self.btn_mode_toggle_rect, st_lbl, (244, 238, 226), st_col, font_tiny, border_color=st_col)
 
         trace = getattr(pam, "last_trace", {})
-        tok_txt = f"Provider: {trace.get('provider', 'Offline')} | Token ~{trace.get('tokens_est', 0)}"
+        prov_shown = trace.get("provider") if trace.get("npc_id") else pam.llm.last_provider_note
+        tok_txt = f"Provider: {prov_shown} | Token ~{trace.get('tokens_est', 0)}"
         render_fitted_text(surface, font_tiny, tok_txt, config.COLOR_TEXT_SECONDARY, (cx + 12, cy + 34), card_w - 24)
 
         # Baris tombol 4 kandidat

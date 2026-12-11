@@ -249,7 +249,7 @@ def main() -> None:
                 assert not rects[i].colliderect(rects[j]), f"NavRail overlap at {w}x{h}: {i} vs {j}"
         app.overlay.nav_rail.set_active_tab(7)
         app._draw()
-        tab7 = app.overlay.tabs[7]
+        tab7 = app.overlay.dock.tabs[7]
         assert len(tab7.cand_buttons) == 5, f"Expected 5 candidate buttons in Tab 7, got {len(tab7.cand_buttons)}"
         for i in range(len(tab7.cand_buttons)):
             for j in range(i + 1, len(tab7.cand_buttons)):

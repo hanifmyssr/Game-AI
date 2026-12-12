@@ -97,7 +97,7 @@
       "preferred_role": "ORCHESTRATOR",
       "spawn_world": [13, 44],
       "zone_label": "Depan Warung Bolu (Selatan)",
-      "sprite_dir": "characters/shop_candidates/Pixel_Merchant_Adventure_Sprite_Sheet_frames",
+      "sprite_dir": "characters/shop_orchestrator",
       "tone": "Terstruktur, visioner, dan fokus pada koordinasi tim Kasir serta Tukang Stok.",
       "initial_trust": 35,
       "trust_threshold": 75,

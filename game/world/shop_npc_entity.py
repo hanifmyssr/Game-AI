@@ -33,9 +33,41 @@ class SheetSprite:
     def _load_directory(self, directory: str) -> None:
         if not directory or not os.path.isdir(directory):
             return
+        has_display = pygame.display.get_surface() is not None
+
+        # Dukungan format ekspor PixelLab: Idle/animations/Walking/{south,east,west,north} + Idle/rotations/*.png
+        pix_root = os.path.join(directory, "Idle") if os.path.isdir(os.path.join(directory, "Idle")) else directory
+        walk_root = os.path.join(pix_root, "animations", "Walking")
+        rot_root = os.path.join(pix_root, "rotations")
+        if os.path.isdir(walk_root) or os.path.isdir(rot_root):
+            dir_map = {"down": "south", "right": "east", "left": "west", "up": "north"}
+            any_loaded = False
+            for game_dir, pix_dir in dir_map.items():
+                seq: List[pygame.Surface] = []
+                rot_p = os.path.join(rot_root, f"{pix_dir}.png")
+                if os.path.exists(rot_p):
+                    try:
+                        raw = pygame.image.load(rot_p)
+                        seq.append(raw.convert_alpha() if has_display else raw)
+                    except Exception:
+                        pass
+                wdir = os.path.join(walk_root, pix_dir)
+                if os.path.isdir(wdir):
+                    for fn in sorted(f for f in os.listdir(wdir) if f.lower().endswith(".png")):
+                        try:
+                            raw = pygame.image.load(os.path.join(wdir, fn))
+                            seq.append(raw.convert_alpha() if has_display else raw)
+                        except Exception:
+                            pass
+                if seq:
+                    self.frames[game_dir] = seq
+                    any_loaded = True
+            if any_loaded:
+                self.frames["idle"] = list(self.frames["down"])
+                return
+
         files = sorted(f for f in os.listdir(directory) if f.lower().endswith(".png"))
         loaded: List[pygame.Surface] = []
-        has_display = pygame.display.get_surface() is not None
         for fn in files[:20]:
             p = os.path.join(directory, fn)
             try:

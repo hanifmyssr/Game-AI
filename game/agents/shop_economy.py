@@ -229,6 +229,7 @@ class ShopEconomy:
         self.display_slots: List[Optional[Dict[str, Any]]] = [None] * self.MAX_DISPLAY_SLOTS
         self.display_stock: Dict[str, int] = {}
         self.shop_is_open: bool = False
+        self.shop_opened_today: bool = False
         self.hired_cashier = None
         self.hired_stocker = None
         self.hired_orchestrator = None
@@ -419,8 +420,9 @@ class ShopEconomy:
     def toggle_shop_open(self) -> Tuple[bool, str]:
         self.shop_is_open = not self.shop_is_open
         if self.shop_is_open:
+            self.shop_opened_today = True
             return True, "WARUNG DIBUKA! Pelanggan mulai berdatangan."
-        return False, "WARUNG DITUTUP! Kamu bisa menata meja & harga dengan santai."
+        return False, "WARUNG DITUTUP! Kamu bisa menata meja dengan santai."
 
     def _rebuild_warehouse_stock_from_chests(self) -> None:
         """Sinkronkan kamus agregat warehouse_stock dari isi seluruh peti gudang yang terbuka."""
@@ -962,8 +964,32 @@ class ShopEconomy:
     # Dipanggil dari `App._update()` saat `day_cycle.py` berpindah hari atau saat tombol `Lanjut Hari` diklik di Tab 9.
     # Saldo Gold terpotong sesuai hasil negosiasi gaji; jika kurang, `unpaid_wages` naik dan auto-restock berhenti sementara.
     def process_daily_payroll(self, day_number: int) -> Dict[str, Any]:
-        """Memotong gaji harian pegawai aktif sesuai kesepakatan kontrak saat berganti hari."""
+        """Memotong gaji harian pegawai aktif sesuai kesepakatan kontrak saat berganti hari.
+        Jika toko tutup seharian (tidak pernah dibuka di hari itu), gaji hari tersebut tidak dihitung (0G).
+        """
         staff = self.get_active_staff_contracts()
+        opened_that_day = bool(getattr(self, "shop_opened_today", False) or self.shop_is_open)
+        # Reset penanda untuk hari baru (tetap True jika warung dibiarkan terbuka melewati pergantian hari)
+        self.shop_opened_today = bool(self.shop_is_open)
+
+        if not opened_that_day:
+            rec = {
+                "day": int(day_number),
+                "due": 0,
+                "total_owed": max(0, self.unpaid_wages),
+                "paid": 0,
+                "unpaid": max(0, self.unpaid_wages),
+                "breakdown": [f"{c['name']} 0G (Tutup)" for c in staff],
+                "status": "LIBUR" if self.unpaid_wages <= 0 else "TUNGGAKAN",
+                "shop_was_closed": True,
+                "staff_count": len(staff),
+            }
+            if staff:
+                self.payroll_history.insert(0, rec)
+                if len(self.payroll_history) > 15:
+                    self.payroll_history = self.payroll_history[:15]
+            return rec
+
         due = sum(int(c.get("daily_wage", 0)) for c in staff)
         total_owed = due + max(0, self.unpaid_wages)
         paid = min(max(0, self.gold), total_owed)
@@ -981,6 +1007,8 @@ class ShopEconomy:
             "unpaid": remaining,
             "breakdown": breakdown,
             "status": "LUNAS" if remaining <= 0 else "TUNGGAKAN",
+            "shop_was_closed": False,
+            "staff_count": len(staff),
         }
         if staff or paid > 0 or remaining > 0:
             self.payroll_history.insert(0, rec)

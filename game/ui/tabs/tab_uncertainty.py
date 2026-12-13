@@ -1,4 +1,4 @@
-"""Tab 7: Materi 09: Decision Under Uncertainty — Jembatan Antarpulau & Bayesian Update.
+"""Tab 7: Materi 09: Decision Under Uncertainty - Jembatan Antarpulau & Bayesian Update.
 
 Menampilkan pilihan 3 jembatan berisiko (Atas, Kiri, Bawah), Bayesian Belief Update
 (Prior -> Posterior), Entropi Shannon, Expected Cost, dan kontrol cuaca.

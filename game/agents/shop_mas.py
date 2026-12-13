@@ -699,7 +699,7 @@ class ShopMultiAgentCoordinator:
         return {
             "decision": "COUNTER",
             "counter_price": counter_p,
-            "reply": f"{counter_p}G ya—{info['name']}: {lore}...",
+            "reply": f"{counter_p}G ya, {info['name']}: {lore}...",
             "_provider": "Offline-Utility",
         }
 

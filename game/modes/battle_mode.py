@@ -1528,7 +1528,7 @@ class BattleModeMixin:
             badge_txt = "DEFEAT"
             badge_bg, badge_fg = (248, 214, 214), (168, 42, 42)
             title_str = "BOLU TUMBANG DI ARENA!"
-            sub_str = "HP habis — strategi AI lawan berhasil mengungguli giliran ini."
+            sub_str = "HP habis - strategi AI lawan berhasil mengungguli giliran ini."
             body_lines = [
                 "Pilih 'Ulangi Duel' untuk mencoba lagi dengan formasi sekarang,",
                 "atau 'Keluar Battle' untuk memulihkan diri & mencari buff di peta.",

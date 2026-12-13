@@ -189,7 +189,7 @@ def build_planning_graph_nodes(plan_result: PlanningResult) -> Any:
     )
     root.meta = {
         "role": "ROOT",
-        "title": "State Awal (s0) — Titik Mulai PDDL",
+        "title": "State Awal (s0) - Titik Mulai PDDL",
         "engine": plan_result.engine_name,
         "total_actions": len(plan_result.plan),
         "nodes_expanded": plan_result.nodes_expanded,

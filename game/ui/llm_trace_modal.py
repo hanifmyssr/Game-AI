@@ -109,7 +109,7 @@ class LLMTraceModal:
 
         px, py = self.panel_rect.x + 18, self.panel_rect.y + 14
         npc_n = trace.get("npc_name", "-")
-        hdr = font_lg.render(f"INSPEKSI PROMPT & TRACE LLM — {npc_n}", True, config.COLOR_TEXT_PRIMARY)
+        hdr = font_lg.render(f"INSPEKSI PROMPT & TRACE LLM - {npc_n}", True, config.COLOR_TEXT_PRIMARY)
         surface.blit(hdr, (px, py))
 
         self.close_rect = pygame.Rect(self.panel_rect.right - 40, py - 2, 28, 28)

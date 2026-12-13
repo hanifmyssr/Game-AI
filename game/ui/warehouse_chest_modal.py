@@ -402,7 +402,7 @@ class WarehouseChestModal:
             fcol = config.COLOR_STATUS_SUCCESS if self.feedback_ok else config.COLOR_STATUS_DANGER
             render_fitted_text(surface, font_sm, self.feedback_msg, fcol, (mx + 20, foot_y + 4), mw - 40)
         elif hovered_tip:
-            render_fitted_text(surface, font_sm, f"{hovered_tip[0]} — {hovered_tip[1]}", (68, 52, 34), (mx + 20, foot_y + 4), mw - 40)
+            render_fitted_text(surface, font_sm, f"{hovered_tip[0]} - {hovered_tip[1]}", (68, 52, 34), (mx + 20, foot_y + 4), mw - 40)
         else:
             render_fitted_text(
                 surface,

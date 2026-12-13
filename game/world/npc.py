@@ -301,7 +301,7 @@ class NPC:
             # --- Hitung perbandingan UCS vs algoritma terpilih untuk NPC fokus ---
             selected_key = self.algorithm
             selected_label = ""
-            selected_heuristic = "—"
+            selected_heuristic = "-"
             for key, label in config.ALGORITHMS:
                 if key == selected_key:
                     selected_label = label

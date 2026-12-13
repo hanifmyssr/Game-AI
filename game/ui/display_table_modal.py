@@ -378,7 +378,7 @@ class DisplayTableModal:
                 surface.blit(ns, (irect.centerx - ns.get_width() // 2, irect.bottom - 19))
                 self._src_item_rects.append((entry, irect))
                 if hov:
-                    hovered_tip = f"{info.get('name', iid)} ({econ.get_sell_price(iid)}G) — Klik untuk pajang di Meja {self.active_table_idx + 1}"
+                    hovered_tip = f"{info.get('name', iid)} ({econ.get_sell_price(iid)}G) - Klik untuk pajang di Meja {self.active_table_idx + 1}"
 
         # Footer
         foot_y = my + mh - 32

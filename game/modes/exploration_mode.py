@@ -2876,9 +2876,9 @@ class ExplorationModeMixin:
         rec = econ.process_daily_payroll(day_num)
         if rec.get("shop_was_closed") and rec.get("staff_count", 0) > 0:
             extra = f" (Tunggakan lama: {rec['unpaid']}G)" if rec.get("unpaid", 0) > 0 else ""
-            msg = f"Hari {day_num}: Toko tutup seharian — gaji karyawan hari ini 0G{extra}."
+            msg = f"Hari {day_num}: Toko tutup seharian - gaji karyawan hari ini 0G{extra}."
             self.ai_ticker_info = {
-                "title": f"[HARI {day_num}] Toko Tutup — Gaji Karyawan 0G",
+                "title": f"[HARI {day_num}] Toko Tutup - Gaji Karyawan 0G",
                 "detail": f"Toko tidak dibuka kemarin, jadi gaji tidak dihitung{extra}.",
                 "timer": 4.0,
             }

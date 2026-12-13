@@ -411,7 +411,7 @@ class ShopEconomy:
         if ok:
             self.display_slots[slot_idx] = None
             self._rebuild_display_stock_from_slots()
-            return True, f"Tas penuh — {info.get('name', iid)} dikembalikan ke Peti Gudang."
+            return True, f"Tas penuh - {info.get('name', iid)} dikembalikan ke Peti Gudang."
         return False, "Tas Bolu dan semua Peti Gudang penuh!"
 
     def unreserve_display_slot(self, npc_id: str) -> None:

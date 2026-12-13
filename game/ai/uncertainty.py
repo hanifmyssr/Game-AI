@@ -1,4 +1,4 @@
-"""Materi 09: Decision Under Uncertainty — Jembatan Antarpulau Ambruk & Bayesian Belief Update.
+"""Materi 09: Decision Under Uncertainty - Jembatan Antarpulau Ambruk & Bayesian Belief Update.
 
 Mengimplementasikan:
 1. Hidden State (RAPUH vs KOKOH) untuk 3 jembatan pintas antarpulau (Atas, Kiri, Bawah);

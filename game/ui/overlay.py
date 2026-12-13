@@ -328,7 +328,12 @@ class DebugOverlay:
             if self.dock.handle_event(event):
                 return True
 
-        # Blokir klik mouse di area yang sedang tertutup panel UI
+        # Blokir klik & scroll mouse di area yang sedang tertutup panel UI
+        if event.type == getattr(pygame, "MOUSEWHEEL", 1027):
+            mx, my = getattr(pygame.mouse, "get_pos", lambda: (0, 0))()
+            active_w = self.dock.rect.right if self.dock.is_open else config.NAV_RAIL_WIDTH
+            if mx < active_w:
+                return True
         if hasattr(event, "pos"):
             active_w = self.dock.rect.right if self.dock.is_open else config.NAV_RAIL_WIDTH
             if event.pos[0] < active_w:

@@ -508,7 +508,7 @@ class UnifiedGraphModal:
         pygame.draw.line(surface, COLOR_HEADER_LINE, (mx, my + hdr_h), (mx + mw, my + hdr_h), 1)
 
         subtitle_map = {
-            "PLANNING": "Materi 08: Classical Planning (PDDL STRIPS) — Klik simpul untuk detail aksi",
+            "PLANNING": "Materi 08: Classical Planning (PDDL STRIPS) - Klik simpul untuk detail aksi",
             "LOGIC": "Materi 07: Penalaran Logika & Resolusi Refutasi CNF",
             "MINIMAX": "Materi 04: Adversarial Search (Minimax / Alpha-Beta Pruning)",
         }

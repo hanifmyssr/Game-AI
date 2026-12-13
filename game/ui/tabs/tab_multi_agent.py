@@ -91,10 +91,33 @@ class TabMultiAgent:
         )
         self.status_msg: str = ""
         self.status_timer: float = 0.0
+        self.ledger_scroll_y: float = 0.0
+        self.ledger_max_scroll: float = 0.0
+        self._ledger_card_rect = pygame.Rect(0, 0, 0, 0)
         self.board_scroll_y: float = 0.0
         self.board_max_scroll: float = 0.0
         self._board_card_rect = pygame.Rect(0, 0, 0, 0)
         f_tiny = fonts.get("tiny") or pygame.font.Font(None, 12)
+        self.btn_ledger_up = UIButton(
+            pygame.Rect(0, 0, 22, 20),
+            "^",
+            f_tiny,
+            on_click=self._on_ledger_up,
+            bg_color=(244, 238, 228),
+            hover_color=(255, 252, 245),
+            active_color=(232, 222, 206),
+            border_color=config.COLOR_CARD_BORDER,
+        )
+        self.btn_ledger_down = UIButton(
+            pygame.Rect(0, 0, 22, 20),
+            "v",
+            f_tiny,
+            on_click=self._on_ledger_down,
+            bg_color=(244, 238, 228),
+            hover_color=(255, 252, 245),
+            active_color=(232, 222, 206),
+            border_color=config.COLOR_CARD_BORDER,
+        )
         self.btn_board_up = UIButton(
             pygame.Rect(0, 0, 22, 20),
             "^",
@@ -115,6 +138,12 @@ class TabMultiAgent:
             active_color=(232, 222, 206),
             border_color=config.COLOR_CARD_BORDER,
         )
+
+    def _on_ledger_up(self) -> None:
+        self.ledger_scroll_y = max(0.0, self.ledger_scroll_y - 36.0)
+
+    def _on_ledger_down(self) -> None:
+        self.ledger_scroll_y = min(self.ledger_max_scroll, self.ledger_scroll_y + 36.0)
 
     def _on_board_up(self) -> None:
         self.board_scroll_y = max(0.0, self.board_scroll_y - 36.0)
@@ -226,12 +255,24 @@ class TabMultiAgent:
         }
 
     def handle_event(self, event: pygame.event.Event) -> bool:
+        if self.btn_ledger_up.handle_event(event):
+            return True
+        if self.btn_ledger_down.handle_event(event):
+            return True
         if self.btn_board_up.handle_event(event):
             return True
         if self.btn_board_down.handle_event(event):
             return True
         if event.type == MOUSEWHEEL:
             mx, my = getattr(pygame.mouse, "get_pos", lambda: (0, 0))()
+            if self._ledger_card_rect.collidepoint((mx, my)) and self.ledger_max_scroll > 0:
+                new_scroll = max(
+                    0.0,
+                    min(self.ledger_max_scroll, self.ledger_scroll_y - event.y * 28.0),
+                )
+                if abs(new_scroll - self.ledger_scroll_y) > 0.01:
+                    self.ledger_scroll_y = new_scroll
+                    return True
             if self._board_card_rect.collidepoint((mx, my)) and self.board_max_scroll > 0:
                 new_scroll = max(
                     0.0,
@@ -407,25 +448,66 @@ class TabMultiAgent:
         dec_txt = getattr(mas, "last_orchestrator_decision", "Memantau stok & antrean.")
         render_fitted_text(surface, font_tiny, f"Aksi: {dec_txt}", config.COLOR_ACCENT_BLUE, (cx + 12, cy + 138), card_w - 24)
 
-        # 3. SHOP LEDGER (LAPORAN PENJUALAN)
+        # 3. SHOP LEDGER (LAPORAN PENJUALAN - SCROLLABLE)
         cy += c_orch_h + 10
-        c3_h = 148
-        draw_card(surface, pygame.Rect(cx, cy, card_w, c3_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
-        surface.blit(font_sm.render("Shop Ledger (Laporan Penjualan):", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
+        c3_h = 166
+        ledger_card = pygame.Rect(cx, cy, card_w, c3_h)
+        self._ledger_card_rect = ledger_card
+        draw_card(surface, ledger_card, config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
+        render_fitted_text(surface, font_sm, f"Shop Ledger ({len(econ.sales_ledger)}):", config.COLOR_TEXT_PRIMARY, (cx + 12, cy + 8), card_w - 72)
+        self.btn_ledger_down.rect = pygame.Rect(cx + card_w - 30, cy + 6, 22, 20)
+        self.btn_ledger_up.rect = pygame.Rect(cx + card_w - 56, cy + 6, 22, 20)
+        self.btn_ledger_up.draw(surface)
+        self.btn_ledger_down.draw(surface)
+
         summary = f"Jual: {econ.total_items_sold}x | Kotor: {econ.total_gross_revenue}G | Komisi: -{econ.total_commission_paid}G | Gaji: -{getattr(econ, 'total_wages_paid', 0)}G"
         render_fitted_text(surface, font_tiny, summary, config.COLOR_ACCENT_GOLD, (cx + 12, cy + 30), card_w - 24)
 
-        ly = cy + 52
+        l_view = pygame.Rect(cx + 8, cy + 50, card_w - 22, c3_h - 58)
+        pygame.draw.rect(surface, (252, 248, 240), l_view, border_radius=6)
+        pygame.draw.rect(surface, (226, 214, 198), l_view, 1, border_radius=6)
+
+        l_line_h = font_tiny.get_height() + 3
+        l_max_w = l_view.width - 14
+        l_entries = []
         if self.status_msg:
-            render_fitted_text(surface, font_tiny, self.status_msg, config.COLOR_ACCENT_BLUE, (cx + 12, ly), card_w - 24)
-            ly += 22
-        for row in econ.sales_ledger[:3]:
-            note_s = f" ({row['note']})" if row.get("note") else ""
-            r_txt = f"• {row['item_name']} -> {row['buyer']} (+{row['net_gold']}G){note_s}"
-            render_fitted_text(surface, font_tiny, r_txt, config.COLOR_TEXT_SECONDARY, (cx + 12, ly), card_w - 24)
-            ly += 22
-        if not econ.sales_ledger and not self.status_msg:
-            render_fitted_text(surface, font_tiny, "Belum ada transaksi penjualan tercatat.", config.COLOR_TEXT_MUTED, (cx + 12, ly), card_w - 24)
+            l_entries.append((self._wrap_text(font_tiny, self.status_msg, l_max_w), config.COLOR_ACCENT_BLUE))
+        if econ.sales_ledger:
+            for row in econ.sales_ledger:
+                note_s = f" ({row['note']})" if row.get("note") else ""
+                r_txt = f"- {row['item_name']} -> {row['buyer']} (+{row['net_gold']}G){note_s}"
+                l_entries.append((self._wrap_text(font_tiny, r_txt, l_max_w), config.COLOR_TEXT_SECONDARY))
+        elif not self.status_msg:
+            l_entries.append((self._wrap_text(font_tiny, "Belum ada transaksi penjualan tercatat.", config.COLOR_TEXT_MUTED), config.COLOR_TEXT_MUTED))
+
+        l_pad_top = 5
+        l_gap = 5
+        l_total_h = l_pad_top + sum(len(lines) * l_line_h + l_gap for lines, _ in l_entries) + 4
+        self.ledger_max_scroll = max(0.0, float(l_total_h - l_view.height))
+        self.ledger_scroll_y = max(0.0, min(self.ledger_scroll_y, self.ledger_max_scroll))
+
+        prev_clip_l = surface.get_clip()
+        surface.set_clip(l_view.clip(prev_clip_l) if prev_clip_l.width > 0 else l_view)
+        ly = l_view.y + l_pad_top - int(round(self.ledger_scroll_y))
+        for idx_l, (lines, col) in enumerate(l_entries):
+            block_h = len(lines) * l_line_h
+            if ly + block_h >= l_view.y - 4 and ly <= l_view.bottom + 4:
+                for ln in lines:
+                    surface.blit(font_tiny.render(ln, True, col), (l_view.x + 7, ly))
+                    ly += l_line_h
+                if idx_l < len(l_entries) - 1:
+                    pygame.draw.line(surface, (234, 224, 208), (l_view.x + 6, ly + 2), (l_view.right - 6, ly + 2), 1)
+                ly += l_gap
+            else:
+                ly += block_h + l_gap
+        surface.set_clip(prev_clip_l)
+
+        l_track_x = l_view.right + 4
+        pygame.draw.rect(surface, (235, 226, 212), pygame.Rect(l_track_x, l_view.y, 4, l_view.height), border_radius=2)
+        if self.ledger_max_scroll > 0 and l_total_h > 0:
+            l_thumb_h = max(18, int(l_view.height * (l_view.height / float(l_total_h))))
+            l_thumb_y = l_view.y + int((l_view.height - l_thumb_h) * (self.ledger_scroll_y / self.ledger_max_scroll))
+            pygame.draw.rect(surface, config.COLOR_ACCENT_GOLD, pygame.Rect(l_track_x, l_thumb_y, 4, l_thumb_h), border_radius=2)
 
         # 4. TASK LEDGER & MESSAGE BOARD (SCROLLABLE & BEBAS TUMPUK)
         cy += c3_h + 10

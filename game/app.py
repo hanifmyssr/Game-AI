@@ -1221,7 +1221,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                     else:
                         self.overlay.handle_event(event)
                 else:
-                    self._zoom_camera(1.1 if event.y > 0 else 1 / 1.1, m_pos)
+                    if not self.overlay.handle_event(event):
+                        self._zoom_camera(1.1 if event.y > 0 else 1 / 1.1, m_pos)
             elif event.type == MOUSEBUTTONDOWN:
                 pos = event.pos
                 if self.game_mode == "PRE_BATTLE":

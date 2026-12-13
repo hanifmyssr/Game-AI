@@ -1069,6 +1069,13 @@ class ShopMultiAgentCoordinator:
                 if hasattr(self.app, "overlay") and hasattr(self.app.overlay, "nav_rail"):
                     self.app.overlay.nav_rail.set_badge(8, active=True, color=(42, 138, 76))
                 if econ.hired_orchestrator is not None and econ.total_display_count() <= 1 and econ.total_warehouse_count() > 0:
+                    if self.orchestrator_entity:
+                        self.post_message(
+                            self.cashier_entity.name,
+                            self.orchestrator_entity.name,
+                            "STOCK_LOW",
+                            f"Etalase tersisa {econ.total_display_count()} barang setelah terjual, mohon jadwalkan restok.",
+                        )
                     self.request_restock(silent_if_pending=True)
         else:
             ent.set_speech(f"Waduh {cp}G kemahalan buatku ({max_budget}G). Batal!", 3.6)
@@ -1144,6 +1151,13 @@ class ShopMultiAgentCoordinator:
             if hasattr(self.app, "overlay") and hasattr(self.app.overlay, "nav_rail"):
                 self.app.overlay.nav_rail.set_badge(8, active=True, color=(42, 138, 76))
             if econ.hired_orchestrator is not None and econ.total_display_count() <= 1 and econ.total_warehouse_count() > 0:
+                if self.orchestrator_entity:
+                    self.post_message(
+                        self.cashier_entity.name,
+                        self.orchestrator_entity.name,
+                        "STOCK_LOW",
+                        f"Etalase tersisa {econ.total_display_count()} barang setelah terjual, mohon jadwalkan restok.",
+                    )
                 self.request_restock(silent_if_pending=True)
 
         self._send_customer_to_exit(cust)

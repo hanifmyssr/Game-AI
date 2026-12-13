@@ -79,6 +79,16 @@ class TabMultiAgent:
             active_color=(240, 195, 195),
             border_color=config.COLOR_STATUS_DANGER,
         )
+        self.btn_demo_mode = UIButton(
+            pygame.Rect(0, 0, 280, 28),
+            "Mode Demo: OFF (3 NPC + Chest Full)",
+            f_sm,
+            on_click=self._on_toggle_demo_mode,
+            bg_color=(255, 244, 214),
+            hover_color=(255, 235, 185),
+            active_color=(248, 222, 155),
+            border_color=config.COLOR_ACCENT_GOLD,
+        )
         self.status_msg: str = ""
         self.status_timer: float = 0.0
         self.board_scroll_y: float = 0.0
@@ -202,6 +212,19 @@ class TabMultiAgent:
         self.status_msg = msg
         self.status_timer = 4.0
 
+    def _on_toggle_demo_mode(self) -> None:
+        mas = getattr(self.app, "shop_mas", None)
+        if not mas:
+            return
+        active, msg = mas.toggle_demo_mode()
+        self.status_msg = msg
+        self.status_timer = 5.0
+        self.app.ai_ticker_info = {
+            "title": "[TAB 11] Mode Demo AKTIF!" if active else "[TAB 11] Mode Demo NONAKTIF",
+            "detail": msg,
+            "timer": 4.2,
+        }
+
     def handle_event(self, event: pygame.event.Event) -> bool:
         if self.btn_board_up.handle_event(event):
             return True
@@ -228,6 +251,8 @@ class TabMultiAgent:
         if self.btn_next_day.handle_event(event):
             return True
         if self.btn_pay_arrears.handle_event(event):
+            return True
+        if self.btn_demo_mode.handle_event(event):
             return True
         return False
 
@@ -260,7 +285,7 @@ class TabMultiAgent:
 
         # 2. KARTU PEGAWAI & KONTRAK AKTIF
         cy += tile_h + 10
-        c2_h = 186
+        c2_h = 220
         draw_card(surface, pygame.Rect(cx, cy, card_w, c2_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
         dc = getattr(self.app, "day_cycle", None)
         clock_hdr = dc.get_clock_label() if dc else "Hari 1"
@@ -312,6 +337,22 @@ class TabMultiAgent:
         self.btn_upgrade.draw(surface)
         self.btn_next_day.draw(surface)
         self.btn_pay_arrears.draw(surface)
+
+        demo_on = bool(getattr(econ, "demo_mode_active", False))
+        self.btn_demo_mode.rect = pygame.Rect(cx + 12, cy + 182, card_w - 24, 28)
+        if demo_on:
+            self.btn_demo_mode.text = "Mode Demo: AKTIF (3 NPC + Chest Full)"
+            self.btn_demo_mode.bg_color = (224, 246, 230)
+            self.btn_demo_mode.hover_color = (205, 238, 214)
+            self.btn_demo_mode.active_color = (188, 228, 200)
+            self.btn_demo_mode.border_color = config.COLOR_STATUS_SUCCESS
+        else:
+            self.btn_demo_mode.text = "Aktifkan Mode Demo (3 NPC + Chest Full)"
+            self.btn_demo_mode.bg_color = (255, 244, 214)
+            self.btn_demo_mode.hover_color = (255, 235, 185)
+            self.btn_demo_mode.active_color = (248, 222, 155)
+            self.btn_demo_mode.border_color = config.COLOR_ACCENT_GOLD
+        self.btn_demo_mode.draw(surface)
 
         # 2b. DIAGRAM LIVE DIPERBESAR: ORCHESTRATOR -> WORKER -> PELANGGAN (MATERI 11)
         cy += c2_h + 10

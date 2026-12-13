@@ -120,6 +120,95 @@ class ShopMultiAgentCoordinator:
         self.last_rag_pitch = ""
         self.shop_fx_popups = []
 
+    def toggle_demo_mode(self) -> Tuple[bool, str]:
+        """Mengaktifkan / menonaktifkan Mode Demo di Tab 11 (3 NPC otomatis bekerja + chest penuh item)."""
+        econ = getattr(self.app, "shop_economy", None)
+        pam = getattr(self.app, "persona_manager", None)
+        if not econ or not pam:
+            return False, "Sistem ekonomi atau persona belum siap."
+
+        if not getattr(econ, "demo_mode_active", False):
+            # Simpan snapshot sebelum demo agar dapat dikembalikan saat Mode Demo dimatikan
+            econ._demo_snapshot = {
+                "chests": {
+                    cid: {
+                        "unlocked": bool(st.get("unlocked", False)),
+                        "items": list(st.get("items", [])),
+                    }
+                    for cid, st in econ.warehouse_chests_state.items()
+                },
+                "shop_is_open": bool(econ.shop_is_open),
+                "shop_opened_today": bool(getattr(econ, "shop_opened_today", False)),
+                "demo_hired": [],
+            }
+
+            demo_hired: List[Tuple[str, str]] = []
+            for role, default_id in (("KASIR", "sari"), ("STOK", "bram"), ("ORCHESTRATOR", "kiki")):
+                ok, contract = pam.force_recruit_for_demo(default_id, role=role)
+                if ok and contract:
+                    demo_hired.append((default_id, role))
+            econ._demo_snapshot["demo_hired"] = demo_hired
+
+            # Pastikan entitas staf yang sudah direkrut sebelumnya juga ter-spawn
+            if econ.hired_cashier and not self.cashier_entity:
+                self.spawn_staff("KASIR", econ.hired_cashier)
+            if econ.hired_stocker and not self.stocker_entity:
+                self.spawn_staff("STOK", econ.hired_stocker)
+            if getattr(econ, "hired_orchestrator", None) and not self.orchestrator_entity:
+                self.spawn_staff("ORCHESTRATOR", econ.hired_orchestrator)
+
+            added = econ.fill_all_warehouse_chests_full()
+            econ.shop_is_open = True
+            econ.shop_opened_today = True
+            econ.demo_mode_active = True
+
+            self.request_restock(silent_if_pending=True)
+            self._set_orchestrator_event(
+                "DISPATCH_STOCKER",
+                "Mode Demo AKTIF: 3 NPC bekerja & seluruh peti gudang terisi penuh!",
+                "Mode Demo aktif! Ayo kerja!",
+            )
+            self.post_message(
+                "Sistem",
+                "Semua",
+                "DEMO_ON",
+                f"Mode Demo aktif: 3 NPC bekerja & +{added} item memenuhi peti gudang.",
+            )
+            return True, f"Mode Demo AKTIF! 3 NPC bekerja & peti gudang penuh ({econ.total_warehouse_count()} item)."
+
+        # Nonaktifkan Mode Demo dan kembalikan state sebelum demo
+        snap = getattr(econ, "_demo_snapshot", None) or {}
+        for cid, cdata in snap.get("chests", {}).items():
+            st = econ.warehouse_chests_state.get(cid)
+            if st:
+                st["unlocked"] = bool(cdata.get("unlocked", cid == "storage_vault"))
+                cap = int(st.get("capacity", econ.WAREHOUSE_CHEST_BASE_CAP))
+                st["items"] = list(cdata.get("items", []))[:cap]
+        econ._rebuild_warehouse_stock_from_chests()
+
+        for nid, role in snap.get("demo_hired", []):
+            pam.unrecruit_for_demo(nid, role=role)
+            if role == "KASIR":
+                self.cashier_entity = None
+            elif role == "STOK":
+                self.stocker_entity = None
+                self.stocker_state = "IDLE"
+                self.stocker_target_item = None
+                self.stocker_active_task_id = None
+            elif role == "ORCHESTRATOR":
+                self.orchestrator_entity = None
+                self.orchestrator_state = "OFFLINE_MANUAL"
+                self.last_orchestrator_decision = (
+                    "Mandor Kiki belum direkrut. Rekrut via [C] setelah ada >=1 staf (Restock manual via Tab 8)."
+                )
+
+        econ.shop_is_open = bool(snap.get("shop_is_open", False))
+        econ.shop_opened_today = bool(snap.get("shop_opened_today", False))
+        econ.demo_mode_active = False
+        econ._demo_snapshot = None
+        self.post_message("Sistem", "Semua", "DEMO_OFF", "Mode Demo dinonaktifkan, kondisi awal dipulihkan.")
+        return False, "Mode Demo NONAKTIF."
+
     def spawn_fx_popup(
         self,
         pos: Tuple[int, int],

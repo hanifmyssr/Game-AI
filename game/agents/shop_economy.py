@@ -230,6 +230,8 @@ class ShopEconomy:
         self.display_stock: Dict[str, int] = {}
         self.shop_is_open: bool = False
         self.shop_opened_today: bool = False
+        self.demo_mode_active: bool = False
+        self._demo_snapshot: Optional[Dict[str, Any]] = None
         self.hired_cashier = None
         self.hired_stocker = None
         self.hired_orchestrator = None
@@ -449,6 +451,45 @@ class ShopEconomy:
         st = self.warehouse_chests_state.get(chest_id)
         lv = int(st.get("upgrade_level", 0)) if st else 0
         return 60 + lv * 25
+
+    def get_demo_fill_pool(self) -> List[str]:
+        """Mengembalikan daftar ID item jual yang valid (punya ikon) untuk mengisi penuh peti saat Mode Demo."""
+        preferred_order: List[str] = []
+        seen = set()
+        for iid in list(self.SUPPLY_CRATE_POOL) + list(self.catalog.keys()):
+            if iid in seen:
+                continue
+            seen.add(iid)
+            info = self.catalog.get(iid)
+            if not info or not info.get("sellable", True) or self.is_forbidden_item(iid):
+                continue
+            rel = str(info.get("icon_path", "") or "")
+            if rel:
+                full = os.path.join(config.ASSET_DIR, *rel.split("/"))
+                if not os.path.exists(full):
+                    continue
+            preferred_order.append(iid)
+        return preferred_order or ["ancient_bronze_sword", "golden_amulet", "obsidian_dagger"]
+
+    def fill_all_warehouse_chests_full(self) -> int:
+        """Membuka seluruh peti gudang dan mengisinya penuh sesuai kapasitas masing-masing."""
+        pool = self.get_demo_fill_pool()
+        added = 0
+        cursor = 0
+        for cid in self.WAREHOUSE_CHEST_ORDER:
+            st = self.warehouse_chests_state.get(cid)
+            if not st:
+                continue
+            st["unlocked"] = True
+            cap = int(st.get("capacity", self.WAREHOUSE_CHEST_BASE_CAP))
+            items = list(st.get("items", []))
+            while len(items) < cap:
+                items.append(pool[cursor % len(pool)])
+                cursor += 1
+                added += 1
+            st["items"] = items[:cap]
+        self._rebuild_warehouse_stock_from_chests()
+        return added
 
     def unlock_warehouse_chest(self, chest_id: str) -> Tuple[bool, str]:
         """Membuka kunci Peti Gudang 2 / 3 menggunakan Gold."""

@@ -322,6 +322,70 @@ class PersonaAgentManager:
             self.app.on_npc_recruited(npc_id, contract)
         return True, f"SUKSES! {prof['name']} resmi direkrut sebagai {target_role} (gaji {wage}G/hari, komisi {int(round(comm * 100))}%)."
 
+    def force_recruit_for_demo(self, npc_id: str, role: Optional[str] = None) -> Tuple[bool, Optional[Dict[str, Any]]]:
+        """Merekrut kandidat NPC langsung untuk Mode Demo tanpa hambatan syarat/trust."""
+        prof = self.profiles.get(npc_id)
+        st = self.states.get(npc_id)
+        if not prof or not st:
+            return False, None
+        target_role = (role or prof.get("preferred_role", "KASIR")).upper()
+        if target_role not in ("KASIR", "STOK", "ORCHESTRATOR"):
+            target_role = prof.get("preferred_role", "KASIR")
+        econ = getattr(self.app, "shop_economy", None)
+        if econ:
+            if target_role == "KASIR" and econ.hired_cashier is not None:
+                return False, None
+            if target_role == "STOK" and econ.hired_stocker is not None:
+                return False, None
+            if target_role == "ORCHESTRATOR" and getattr(econ, "hired_orchestrator", None) is not None:
+                return False, None
+
+        st["trust"] = max(int(st.get("trust", 45)), int(st.get("trust_threshold", 65)))
+        st["backstage_promised"] = True
+        st["recruited"] = True
+        st["assigned_role"] = target_role
+        wage = int(st.get("agreed_daily_wage", prof.get("default_daily_wage", 25)))
+        comm = float(st.get("agreed_commission", prof.get("default_commission", 0.15)))
+        contract = {
+            "npc_id": npc_id,
+            "name": prof["name"],
+            "role": target_role,
+            "commission": comm,
+            "daily_wage": wage,
+            "sprite_dir": prof["sprite_dir"],
+        }
+        if econ:
+            if target_role == "KASIR":
+                econ.hired_cashier = contract
+            elif target_role == "ORCHESTRATOR":
+                econ.hired_orchestrator = contract
+            else:
+                econ.hired_stocker = contract
+        if hasattr(self.app, "on_npc_recruited"):
+            self.app.on_npc_recruited(npc_id, contract)
+        return True, contract
+
+    def unrecruit_for_demo(self, npc_id: str, role: Optional[str] = None) -> None:
+        """Membatalkan rekrutmen NPC yang hanya dipasang oleh Mode Demo."""
+        st = self.states.get(npc_id)
+        if st:
+            st["recruited"] = False
+            st["assigned_role"] = None
+        econ = getattr(self.app, "shop_economy", None)
+        if econ:
+            if (role == "KASIR" or (econ.hired_cashier and econ.hired_cashier.get("npc_id") == npc_id)):
+                if econ.hired_cashier and econ.hired_cashier.get("npc_id") == npc_id:
+                    econ.hired_cashier = None
+            if (role == "STOK" or (econ.hired_stocker and econ.hired_stocker.get("npc_id") == npc_id)):
+                if econ.hired_stocker and econ.hired_stocker.get("npc_id") == npc_id:
+                    econ.hired_stocker = None
+            if (role == "ORCHESTRATOR" or (getattr(econ, "hired_orchestrator", None) and econ.hired_orchestrator.get("npc_id") == npc_id)):
+                if econ.hired_orchestrator and econ.hired_orchestrator.get("npc_id") == npc_id:
+                    econ.hired_orchestrator = None
+        cand = getattr(self.app, "world_shop_candidates", {}).get(npc_id)
+        if cand:
+            cand.visible = True
+
     # ------------------------------------------------------------------ #
     # Prompt & Deterministic Offline Fallback
     # ------------------------------------------------------------------ #

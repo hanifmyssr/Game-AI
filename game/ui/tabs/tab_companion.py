@@ -6,7 +6,8 @@ Menampilkan status Bolu, inventaris peti harta dengan sprite pixel art, dan kont
 from typing import Dict, Any, Optional
 import pygame
 from ...core import config
-from ..components import draw_card, draw_badge_pill, draw_metric_tile, UIButton
+from ...core.item_catalog import get_item_meta
+from ..components import draw_card, draw_badge_pill, draw_metric_tile, render_fitted_text, fit_text_to_width, UIButton
 
 MOUSEMOTION = getattr(pygame, "MOUSEMOTION", 1024)
 MOUSEBUTTONDOWN = getattr(pygame, "MOUSEBUTTONDOWN", 1025)
@@ -24,8 +25,23 @@ class TabCompanion:
         # State slider / scroll inventaris
         self.inv_scroll_idx: int = 0
         self.inv_rect = pygame.Rect(0, 0, 0, 0)
+        self.upgrade_feedback: str = ""
+        self.upgrade_feedback_ok: bool = True
+        self.upgrade_feedback_timer: float = 0.0
 
         f_tiny = fonts.get("tiny") or pygame.font.Font(None, 13)
+
+        # Tombol Upgrade Kapasitas Tas (+1 Slot dengan Koin)
+        self.btn_upgrade_bag = UIButton(
+            pygame.Rect(0, 0, 120, 24),
+            "+1 Slot (50G)",
+            f_tiny,
+            on_click=self._on_upgrade_bag,
+            bg_color=(250, 240, 215),
+            hover_color=(255, 248, 228),
+            active_color=(238, 222, 185),
+            border_color=config.COLOR_ACCENT_GOLD,
+        )
 
         # Tombol Navigasi Slide Tas Inventaris [<] dan [>]
         self.btn_inv_prev = UIButton(
@@ -68,18 +84,33 @@ class TabCompanion:
     def _on_inv_next(self) -> None:
         self.inv_scroll_idx += 1
 
+    def _on_upgrade_bag(self) -> None:
+        econ = getattr(self.app, "shop_economy", None)
+        player = getattr(self.app, "player", None)
+        if not econ or not player:
+            self.upgrade_feedback = "Ekonomi/Player belum siap."
+            self.upgrade_feedback_ok = False
+            self.upgrade_feedback_timer = 3.0
+            return
+        ok, msg = econ.upgrade_player_inventory(player)
+        self.upgrade_feedback = msg
+        self.upgrade_feedback_ok = ok
+        self.upgrade_feedback_timer = 3.5
+
     def resize(self, rect: pygame.Rect) -> None:
         self.rect = pygame.Rect(rect)
         cx = self.rect.x + 12
         card_w = self.rect.width - 24
         inv_y = self.rect.y + 12 + 115 + 12 + 46 + 12
-        self.inv_rect = pygame.Rect(cx, inv_y, card_w, 144)
+        inv_h = 180
+        self.inv_rect = pygame.Rect(cx, inv_y, card_w, inv_h)
         btn_next_x = cx + card_w - 32
         btn_prev_x = btn_next_x - 28
         self.btn_inv_prev.rect = pygame.Rect(btn_prev_x, inv_y + 6, 24, 22)
         self.btn_inv_next.rect = pygame.Rect(btn_next_x, inv_y + 6, 24, 22)
+        self.btn_upgrade_bag.rect = pygame.Rect(cx + 12, inv_y + inv_h - 32, card_w - 24, 24)
         btn_w = self.rect.width - 24
-        call_y = max(inv_y + 144 + 14, self.rect.y + 540)
+        call_y = max(inv_y + inv_h + 14, self.rect.y + 540)
         self.btn_call.rect = pygame.Rect(cx, call_y, btn_w, 38)
 
     def _on_call_chaser(self) -> None:
@@ -88,6 +119,8 @@ class TabCompanion:
 
     def handle_event(self, event: pygame.event.Event) -> bool:
         if self.btn_call.handle_event(event):
+            return True
+        if self.btn_upgrade_bag.handle_event(event):
             return True
         if self.btn_inv_prev.handle_event(event):
             return True
@@ -117,7 +150,10 @@ class TabCompanion:
         return False
 
     def update(self, dt: float) -> None:
-        pass
+        if self.upgrade_feedback_timer > 0.0:
+            self.upgrade_feedback_timer = max(0.0, self.upgrade_feedback_timer - dt)
+            if self.upgrade_feedback_timer <= 0.0:
+                self.upgrade_feedback = ""
 
     def draw(self, surface: pygame.Surface) -> None:
         font_tiny = self.fonts.get("tiny") or pygame.font.Font(None, 13)
@@ -207,79 +243,25 @@ class TabCompanion:
                          val_color=config.COLOR_ACCENT_BLUE,
                          font_lbl=font_tiny, font_val=font_sm)
 
-        # 3. KARTU TAS INVENTARIS (SLIDABLE / SCROLLABLE)
+        # 3. KARTU TAS INVENTARIS (SLOT KOSONG AWAL, KAPASITAS 7 -> UPGRADE KOIN)
         cy += tile_h + 12
-        inv_h = 144
+        inv_h = 180
         self.inv_rect = pygame.Rect(cx, cy, card_w, inv_h)
         draw_card(surface, self.inv_rect, config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
 
-        inventory = getattr(self.app.player, "inventory", [])
+        inventory = list(getattr(self.app.player, "inventory", []) or [])
+        max_slots = int(getattr(self.app.player, "max_inventory_slots", 7))
         item_imgs = getattr(self.app, "item_images", {}) or {}
-        potions = getattr(self.app.player, "persistent_potions", 0)
-
-        def has_any(keywords):
-            return any(any(kw in str(x).lower() for kw in keywords) for x in inventory)
-
-        # Definisi semua item dalam game (Mendukung hasil pembukaan Peti Harta maupun Rampasan Perang NPC)
-        items_def = [
-            (
-                "Pedang Oyen" if has_any(["oyen"]) else "Pedang",
-                "item_sword",
-                "ATK",
-                "+4 ATK +DEF" if has_any(["oyen"]) else "+5 ATK",
-                has_any(["sword", "pedang", "oyen"]),
-            ),
-            (
-                "Perisai",
-                "item_shield",
-                "DEF",
-                "+3 DEF",
-                has_any(["shield", "perisai"]),
-            ),
-            (
-                "Ramuan",
-                "health_potion",
-                "POT",
-                f"x{potions} (+25)" if potions > 0 else "+25 HP",
-                has_any(["health_potion", "ramuan", "potion"]) or potions > 0,
-            ),
-            (
-                "Tongkat Shiro" if has_any(["shiro", "tongkat"]) else "Mega Pot",
-                "mega_potion",
-                "MAG" if has_any(["shiro", "tongkat"]) else "M.POT",
-                "+3 ATK +DEF" if has_any(["shiro", "tongkat"]) else "+50 HP",
-                has_any(["mega_potion", "shiro", "tongkat", "sihir"]),
-            ),
-            (
-                "Boots",
-                "item_boots",
-                "SPD",
-                "+Lincah",
-                has_any(["boots", "sepatu"]),
-            ),
-            (
-                "Busur Kuro" if has_any(["kuro"]) else "Busur",
-                "item_bow",
-                "RNG",
-                "+3 ATK +Pot" if has_any(["kuro"]) else "+4 ATK",
-                has_any(["bow", "busur", "kuro"]),
-            ),
-            (
-                "Belati Kage" if has_any(["kage"]) else "Belati",
-                "item_dagger",
-                "DAG",
-                "+5 ATK Crit" if has_any(["kage"]) else "+Crit",
-                has_any(["dagger", "belati", "kage"]),
-            ),
-        ]
 
         visible_count = 3
-        max_scroll = max(0, len(items_def) - visible_count)
+        max_scroll = max(0, max_slots - visible_count)
         self.inv_scroll_idx = max(0, min(self.inv_scroll_idx, max_scroll))
 
-        # Header Inventaris & Tombol Slide [◀] [▶]
-        acquired_count = sum(1 for it in items_def if it[4])
-        inv_title = font_sm.render(f"Tas Inventaris ({acquired_count}/{len(items_def)})", True, config.COLOR_TEXT_PRIMARY)
+        # Header Inventaris & Tombol Slide [<] [>]
+        is_full = len(inventory) >= max_slots
+        hdr_col = config.COLOR_STATUS_DANGER if is_full else config.COLOR_TEXT_PRIMARY
+        hdr_suffix = " PENUH" if is_full else ""
+        inv_title = font_sm.render(f"Tas Inventaris ({len(inventory)}/{max_slots}){hdr_suffix}", True, hdr_col)
         surface.blit(inv_title, (cx + 14, cy + 8))
 
         # Posisi tombol slide di kanan atas kartu
@@ -294,61 +276,90 @@ class TabCompanion:
         slot_h = 80
         slot_y = cy + 34
 
-        visible_items = items_def[self.inv_scroll_idx : self.inv_scroll_idx + visible_count]
-        item_desc_map = {
-            "item_sword": "Menambah daya serang (ATK) Bolu saat duel.",
-            "item_shield": "Mengurangi damage serangan musuh (DEF).",
-            "health_potion": "Memulihkan +25 HP instan saat giliran duel.",
-            "mega_potion": "Artefak langka: +ATK/DEF atau +50 HP duel.",
-            "item_boots": "Meningkatkan kelincahan & peluang menghindar.",
-            "item_bow": "Serangan jarak jauh presisi (+ATK duel).",
-            "item_dagger": "Meningkatkan peluang serangan kritikal.",
-        }
         self._slot_tooltips = []
 
-        for i, (name, img_key, fallback_code, buff, acquired) in enumerate(visible_items):
+        for i in range(visible_count):
+            slot_idx = self.inv_scroll_idx + i
+            if slot_idx >= max_slots:
+                break
             sx = cx + 12 + i * (slot_w + 4)
             s_rect = pygame.Rect(sx, slot_y, slot_w, slot_h)
-            desc_full = f"{buff} - {item_desc_map.get(img_key, 'Item petualangan.')}"
-            if not acquired:
-                desc_full = f"(Belum didapat) {desc_full}"
-            self._slot_tooltips.append((s_rect, name, desc_full))
-            is_sel = bool(getattr(self, "selected_slot_tip", None) and self.selected_slot_tip[0] == name)
-            s_bg = (255, 249, 232) if is_sel else ((248, 242, 230) if acquired else (244, 240, 234))
-            s_bd = config.COLOR_ACCENT_BLUE if is_sel else (config.COLOR_ACCENT_GOLD if acquired else (222, 212, 198))
-            draw_card(surface, s_rect, s_bg, border_color=s_bd, border_radius=6)
 
-            drawn_sprite = False
-            if img_key in item_imgs and item_imgs[img_key]:
-                raw_img = item_imgs[img_key]
-                scaled_item = pygame.transform.scale(raw_img, (26, 26))
-                if not acquired:
-                    scaled_item.set_alpha(75)
-                surface.blit(scaled_item, (s_rect.centerx - 13, s_rect.y + 6))
-                drawn_sprite = True
+            if slot_idx < len(inventory):
+                raw_item = inventory[slot_idx]
+                meta = get_item_meta(raw_item)
+                item_id = meta.get("id", str(raw_item))
+                name = meta.get("name", str(raw_item))
+                buff = meta.get("badge_mini") or meta.get("badge", "ITEM")
+                desc_full = f"{meta.get('stat_text', buff)} - {meta.get('desc', 'Item petualangan.')}"
+                slot_key = f"#{slot_idx + 1} {name}"
+                self._slot_tooltips.append((s_rect, slot_key, desc_full))
 
-            if not drawn_sprite:
-                ic_surf = font_title.render(f"[{fallback_code}]", True, config.COLOR_ACCENT_GOLD if acquired else config.COLOR_TEXT_MUTED)
-                surface.blit(ic_surf, (s_rect.centerx - ic_surf.get_width() // 2, s_rect.y + 8))
+                is_sel = bool(getattr(self, "selected_slot_tip", None) and self.selected_slot_tip[0] == slot_key)
+                s_bg = (255, 249, 232) if is_sel else (248, 242, 230)
+                s_bd = config.COLOR_ACCENT_BLUE if is_sel else meta.get("color", config.COLOR_ACCENT_GOLD)
+                draw_card(surface, s_rect, s_bg, border_color=s_bd, border_radius=6)
 
-            nm_surf = font_tiny.render(name, True, config.COLOR_TEXT_PRIMARY if acquired else config.COLOR_TEXT_MUTED)
-            surface.blit(nm_surf, (s_rect.centerx - nm_surf.get_width() // 2, s_rect.y + 35))
+                drawn_sprite = False
+                if item_id in item_imgs and item_imgs[item_id]:
+                    raw_img = item_imgs[item_id]
+                    scaled_item = pygame.transform.smoothscale(raw_img, (28, 28))
+                    surface.blit(scaled_item, (s_rect.centerx - 14, s_rect.y + 6))
+                    drawn_sprite = True
 
-            bf_surf = font_tiny.render(buff, True, config.COLOR_STATUS_SUCCESS if acquired else config.COLOR_TEXT_MUTED)
-            surface.blit(bf_surf, (s_rect.centerx - bf_surf.get_width() // 2, s_rect.y + 55))
+                if not drawn_sprite:
+                    ic_surf = font_title.render("[?]", True, config.COLOR_ACCENT_GOLD)
+                    surface.blit(ic_surf, (s_rect.centerx - ic_surf.get_width() // 2, s_rect.y + 8))
 
-        # Indikator Titik Halaman / Slide di Dasar Kartu
-        dot_y = slot_y + slot_h + 10
-        total_pages = max_scroll + 1
-        dot_gap = 8
-        dot_radius = 3
-        total_dots_w = total_pages * (dot_radius * 2) + (total_pages - 1) * dot_gap
-        dot_start_x = cx + (card_w - total_dots_w) // 2
+                nm_fit = fit_text_to_width(font_tiny, name, slot_w - 8)
+                nm_surf = font_tiny.render(nm_fit, True, config.COLOR_TEXT_PRIMARY)
+                surface.blit(nm_surf, (s_rect.centerx - nm_surf.get_width() // 2, s_rect.y + 38))
 
-        for p in range(total_pages):
-            dx = dot_start_x + p * (dot_radius * 2 + dot_gap) + dot_radius
-            col = config.COLOR_ACCENT_GOLD if p == self.inv_scroll_idx else (210, 198, 180)
-            pygame.draw.circle(surface, col, (dx, dot_y), dot_radius)
+                bf_fit = fit_text_to_width(font_tiny, buff, slot_w - 8)
+                bf_surf = font_tiny.render(bf_fit, True, config.COLOR_STATUS_SUCCESS)
+                surface.blit(bf_surf, (s_rect.centerx - bf_surf.get_width() // 2, s_rect.y + 56))
+            else:
+                # Slot Kosong (tanpa gambar template)
+                draw_card(surface, s_rect, (244, 239, 231), border_color=(220, 210, 195), border_radius=6)
+                slot_num = font_tiny.render(f"Slot {slot_idx + 1}", True, (175, 162, 145))
+                surface.blit(slot_num, (s_rect.centerx - slot_num.get_width() // 2, s_rect.y + 18))
+                empty_lbl = font_tiny.render("Kosong", True, (190, 178, 162))
+                surface.blit(empty_lbl, (s_rect.centerx - empty_lbl.get_width() // 2, s_rect.y + 42))
+
+        # Indikator Titik Halaman / Slide (atau pesan feedback upgrade)
+        if self.upgrade_feedback:
+            fb_col = config.COLOR_STATUS_SUCCESS if self.upgrade_feedback_ok else config.COLOR_STATUS_DANGER
+            render_fitted_text(surface, font_tiny, self.upgrade_feedback, fb_col, (cx + 12, slot_y + slot_h + 6), card_w - 24)
+        else:
+            dot_y = slot_y + slot_h + 12
+            total_pages = max_scroll + 1
+            dot_gap = 6
+            dot_radius = 3
+            max_dots_shown = min(total_pages, 12)
+            total_dots_w = max_dots_shown * (dot_radius * 2) + max(0, max_dots_shown - 1) * dot_gap
+            dot_start_x = cx + (card_w - total_dots_w) // 2
+
+            for p in range(max_dots_shown):
+                dx = dot_start_x + p * (dot_radius * 2 + dot_gap) + dot_radius
+                active_idx = self.inv_scroll_idx if total_pages <= max_dots_shown else int(round(self.inv_scroll_idx * (max_dots_shown - 1) / max(1, total_pages - 1)))
+                col = config.COLOR_ACCENT_GOLD if p == active_idx else (210, 198, 180)
+                pygame.draw.circle(surface, col, (dx, dot_y), dot_radius)
+
+        # Tombol Upgrade Kapasitas Tas dengan Koin
+        upgrade_cost = (
+            self.app.player.get_inventory_upgrade_cost()
+            if hasattr(self.app.player, "get_inventory_upgrade_cost")
+            else 50
+        )
+        if max_slots >= 20:
+            self.btn_upgrade_bag.text = f"Kapasitas Tas Maksimal ({max_slots} Slot)"
+            self.btn_upgrade_bag.bg_color = (235, 230, 222)
+        else:
+            can_afford = gold_val >= upgrade_cost
+            self.btn_upgrade_bag.text = f"+1 Slot Tas ({upgrade_cost}G) | Saldo: {gold_val}G"
+            self.btn_upgrade_bag.bg_color = (250, 240, 212) if can_afford else (240, 234, 226)
+        self.btn_upgrade_bag.rect = pygame.Rect(cx + 12, cy + inv_h - 32, card_w - 24, 24)
+        self.btn_upgrade_bag.draw(surface)
 
         # 4. PANDUAN KONTROL CEPAT
         cy += inv_h + 12
@@ -380,7 +391,6 @@ class TabCompanion:
             tip_r = pygame.Rect(cx, slot_y + slot_h + 6, card_w, 42)
             draw_card(surface, tip_r, (255, 253, 248), border_color=config.COLOR_ACCENT_BLUE, border_radius=6)
             surface.blit(font_tiny.render(f"{t_name}:", True, config.COLOR_ACCENT_BLUE), (tip_r.x + 8, tip_r.y + 4))
-            from ..components import render_fitted_text
             render_fitted_text(surface, font_tiny, t_desc, config.COLOR_TEXT_PRIMARY, (tip_r.x + 8, tip_r.y + 20), card_w - 16)
 
         cy += guide_h + 14

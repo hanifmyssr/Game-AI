@@ -1373,13 +1373,18 @@ class BattleModeMixin:
         font_bubble = self.fonts.get("bubble", self.fonts["sm"])
         font_sm = self.fonts["sm"]
 
-        # 3. Header Badge: RAMPASAN PERANG DIPEROLEH!
+        # 3. Header Badge: RAMPASAN PERANG DIPEROLEH! (atau TAS PENUH)
+        stored_in_bag = loot.get("stored_in_bag", True)
         badge_w, badge_h = 360, 32
         badge_rect = pygame.Rect((mw - badge_w) // 2, 16, badge_w, badge_h)
-        pygame.draw.rect(card_surf, (244, 234, 216), badge_rect, border_radius=6)
-        pygame.draw.rect(card_surf, (195, 145, 55), badge_rect, 1, border_radius=6)
-
-        hdr_txt = font_bubble.render("RAMPASAN PERANG DIPEROLEH!", True, (165, 110, 20))
+        if stored_in_bag:
+            pygame.draw.rect(card_surf, (244, 234, 216), badge_rect, border_radius=6)
+            pygame.draw.rect(card_surf, (195, 145, 55), badge_rect, 1, border_radius=6)
+            hdr_txt = font_bubble.render("RAMPASAN PERANG DIPEROLEH!", True, (165, 110, 20))
+        else:
+            pygame.draw.rect(card_surf, (252, 232, 232), badge_rect, border_radius=6)
+            pygame.draw.rect(card_surf, (195, 55, 55), badge_rect, 1, border_radius=6)
+            hdr_txt = font_bubble.render("TAS PENUH - ITEM TIDAK MASUK!", True, (185, 42, 42))
         card_surf.blit(hdr_txt, hdr_txt.get_rect(center=badge_rect.center))
 
         # 4. Sub-teks Info Lawan Gugur

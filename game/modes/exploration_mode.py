@@ -7,6 +7,12 @@ from typing import Optional, Dict, Any, List, Tuple
 import pygame
 
 from ..core import config
+from ..core.item_catalog import (
+    get_full_item_catalog,
+    pick_random_loot_item_id,
+    get_item_meta,
+    apply_item_effect_to_player,
+)
 from ..ui.components import draw_card
 from ..battle.npc_squad import NPCSquad
 from ..ai.battle_ai import ACTION_ATTACK, ACTION_HEAVY, ACTION_DEFEND, ACTION_POTION
@@ -471,116 +477,40 @@ class ExplorationModeMixin:
         font_sm = self.fonts.get("sm", font_tiny)
         font_bubble = self.fonts.get("bubble", font_sm)
 
-        inventory = self.player.inventory or []
+        rune_keys_owned = set(getattr(self.player, "rune_keys", []) or [])
+        rune_key_imgs = getattr(self, "rune_key_images", {}) or {}
 
-        name_to_meta = {
-            "health_potion": {
-                "key": "health_potion",
-                "name": "Health Potion",
-                "badge": "+1 Ramuan",
-                "badge_mini": f"x{self.player.persistent_potions}",
-                "desc": "Ramuan pemulih HP instan untuk duel pertarungan.",
-                "color": (65, 215, 120),
+        rune_key_defs = [
+            {
+                "key": "Kunci Rune A",
+                "short": "A",
+                "name": "Kunci Rune A (Zamrud)",
+                "badge": "Kunci Peti A",
+                "desc_owned": "Kunci zamrud dari Peti A (Tebing Utara) untuk membuka Portal Menara.",
+                "desc_locked": "Buka Peti A di Sektor Utara (dijaga Shiro) untuk mendapatkan kunci ini.",
+                "color": (45, 165, 95),
             },
-            "mega_potion": {
-                "key": "mega_potion",
-                "name": "Mega Potion",
-                "badge": "+50 HP & +1 Pot",
-                "badge_mini": "MEGA",
-                "desc": "Ramuan sakti pemulih 50 HP seketika dan +1 ramuan.",
-                "color": (80, 225, 230),
+            {
+                "key": "Kunci Rune B",
+                "short": "B",
+                "name": "Kunci Rune B (Emas)",
+                "badge": "Kunci Peti B",
+                "desc_owned": "Kunci emas dari Peti B (Sektor Selatan) untuk membuka Portal Menara.",
+                "desc_locked": "Buka Peti B di Sektor Barat-Selatan (dijaga Oyen) untuk mendapatkan kunci ini.",
+                "color": (215, 155, 35),
             },
-            "item_sword": {
-                "key": "item_sword",
-                "name": "Pedang Ksatria",
-                "badge": "+5 ATK Bonus",
-                "badge_mini": "+5",
-                "desc": "Menempa kekuatan hero, menaikkan damage serangan.",
-                "color": (255, 140, 50),
+            {
+                "key": "Kunci Rune C",
+                "short": "C",
+                "name": "Kunci Rune C (Safir)",
+                "badge": "Kunci Peti C",
+                "desc_owned": "Kunci safir dari Peti C (Sektor Timur) untuk membuka Portal Menara.",
+                "desc_locked": "Buka Peti C di Sektor Timur (dijaga Kuro) untuk mendapatkan kunci ini.",
+                "color": (55, 135, 225),
             },
-            "item_shield": {
-                "key": "item_shield",
-                "name": "Perisai Baja",
-                "badge": "+4 DEF Flat",
-                "badge_mini": "+4",
-                "desc": "Pertahanan kokoh memangkas damage dari musuh.",
-                "color": (75, 160, 245),
-            },
-            "item_boots": {
-                "key": "item_boots",
-                "name": "Boots Lincah",
-                "badge": "+Kelincahan",
-                "badge_mini": "SPD",
-                "desc": "Sepatu pengembara legendaris penambah kelincahan.",
-                "color": (240, 200, 60),
-            },
-            "item_bow": {
-                "key": "item_bow",
-                "name": "Busur Pemburu",
-                "badge": "+4 ATK Jarak Jauh",
-                "badge_mini": "+4",
-                "desc": "Senjata jarak jauh presisi tinggi menembus musuh.",
-                "color": (160, 230, 70),
-            },
-            "item_dagger": {
-                "key": "item_dagger",
-                "name": "Belati Bayangan",
-                "badge": "+Crit Rate",
-                "badge_mini": "CRT",
-                "desc": "Belati ringan mematikan menembus titik lemah.",
-                "color": (210, 80, 240),
-            },
-            "Pedang Ksatria Oyen": {
-                "key": "item_sword",
-                "name": "Pedang Ksatria Oyen",
-                "badge": "+15 ATK Bonus",
-                "badge_mini": "+15",
-                "desc": "Rampasan perang dari Oyen sang Warrior.",
-                "color": (255, 140, 50),
-            },
-            "Busur Presisi Kuro": {
-                "key": "item_bow",
-                "name": "Busur Presisi Kuro",
-                "badge": "+10 ATK Bonus",
-                "badge_mini": "+10",
-                "desc": "Rampasan perang dari Kuro sang Ranger.",
-                "color": (160, 230, 70),
-            },
-            "Belati Bayangan Kage": {
-                "key": "item_dagger",
-                "name": "Belati Bayangan Kage",
-                "badge": "+12 ATK Bonus",
-                "badge_mini": "+12",
-                "desc": "Rampasan perang dari Kage sang Assassin.",
-                "color": (210, 80, 240),
-            },
-            "Tongkat Sihir Shiro": {
-                "key": "mega_potion",
-                "name": "Tongkat Sihir Shiro",
-                "badge": "+2 Ramuan & HP",
-                "badge_mini": "MEGA",
-                "desc": "Rampasan perang dari Shiro sang Mage.",
-                "color": (80, 225, 230),
-            },
-            "Perisai Tempur Kucing": {
-                "key": "item_shield",
-                "name": "Perisai Tempur Kucing",
-                "badge": "+3 ATK & +2 DEF",
-                "badge_mini": "DEF",
-                "desc": "Rampasan perang Perisai Tempur Kucing.",
-                "color": (255, 215, 60),
-            },
-            "Relik Ikan Emas": {
-                "key": "mega_potion",
-                "name": "Relik Ikan Emas",
-                "badge": "+10 ATK & +6 DEF",
-                "badge_mini": "RELIK",
-                "desc": "Artefak tersembunyi (Materi 09) penguat duel Boss Kage.",
-                "color": (255, 200, 60),
-            },
-        }
+        ]
 
-        slot_count = max(3, len(inventory))
+        slot_count = 3
         slot_w = int(round(48 * sc))
         slot_h = int(round(48 * sc))
         slot_gap = int(round(10 * sc))
@@ -588,14 +518,14 @@ class ExplorationModeMixin:
         pad_y = int(round(10 * sc))
 
         # Hitung kebutuhan lebar header
-        rune_count = len(getattr(self.player, "rune_keys", []))
+        rune_count = sum(1 for kd in rune_key_defs if kd["key"] in rune_keys_owned)
         if rune_count >= 3:
             title_text = "PORTAL MENARA AKTIF!"
             count_text = f"({rune_count}/3 Kunci) Menuju Menara!"
             t_col = (130, 40, 195)
             c_col = (175, 60, 230)
         else:
-            title_text = "ITEM & KUNCI RUNE"
+            title_text = "KUNCI MENARA"
             count_text = f"({rune_count}/3 Kunci)"
             t_col = (42, 32, 25)
             c_col = (145, 120, 95)
@@ -635,76 +565,64 @@ class ExplorationModeMixin:
         if b_surf:
             self.screen.blit(b_surf, (hud_x + hud_w - pad_x - b_surf.get_width(), hud_y + 8))
 
-        # 3. Item Slots
+        # 3. 3 Slot Kunci Menara (Kunci Rune A, B, C)
         sy = hud_y + int(round(30 * sc))
         mouse_pos = pygame.mouse.get_pos()
         hovered_meta = None
         hovered_rect = None
 
-        for i in range(slot_count):
+        for i, kd in enumerate(rune_key_defs):
             sx = hud_x + pad_x + i * (slot_w + slot_gap)
             slot_rect = pygame.Rect(sx, sy, slot_w, slot_h)
+            owned = kd["key"] in rune_keys_owned
+            slot_col = kd["color"]
 
-            if i < len(inventory):
-                raw_item = inventory[i]
-                meta = name_to_meta.get(raw_item, {
-                    "key": raw_item,
-                    "name": raw_item.replace("item_", "").replace("_", " ").title(),
-                    "badge": "Artefak",
-                    "badge_mini": "",
-                    "desc": f"Item {raw_item} dalam inventori.",
-                    "color": (210, 160, 45),
-                })
-                item_key = meta["key"]
-
-                # Background slot terisi (Krem Hangat)
+            if owned:
+                # Slot Kunci Terisi (Krem Hangat + Border Warna Kunci)
                 s_bg = pygame.Surface((slot_w, slot_h), SRCALPHA)
-                pygame.draw.rect(s_bg, (248, 243, 233, 230), s_bg.get_rect(), border_radius=6)
+                pygame.draw.rect(s_bg, (248, 243, 233, 235), s_bg.get_rect(), border_radius=6)
                 self.screen.blit(s_bg, (sx, sy))
+                pygame.draw.rect(self.screen, slot_col, slot_rect, 2, border_radius=6)
 
-                # Border slot
-                slot_col = meta.get("color", (210, 180, 120))
-                pygame.draw.rect(self.screen, slot_col, slot_rect, 1, border_radius=6)
-
-                # Icon Item
-                if item_key in self.item_images:
-                    icon_sz = int(round(34 * sc))
-                    icon = pygame.transform.scale(self.item_images[item_key], (icon_sz, icon_sz))
+                # Gambar Kunci Rune
+                key_img = rune_key_imgs.get(kd["key"])
+                if key_img is not None:
+                    icon_sz = int(round(36 * sc))
+                    icon = pygame.transform.smoothscale(key_img, (icon_sz, icon_sz))
                     ix = sx + (slot_w - icon_sz) // 2
                     iy = sy + (slot_h - icon_sz) // 2
                     self.screen.blit(icon, (ix, iy))
-                    ix = sx + (slot_w - 30) // 2
-                    iy = sy + (slot_h - 30) // 2
-                    self.screen.blit(icon, (ix, iy))
 
-                # Mini badge (misal x3 potion, +5 ATK)
-                mini_label = meta.get("badge_mini", "")
-                if mini_label:
-                    m_surf = font_tiny.render(mini_label, True, (255, 255, 255))
-                    m_pad = 4
-                    mw = m_surf.get_width() + m_pad * 2
-                    mh = m_surf.get_height() + 1
-                    m_rect = pygame.Rect(slot_rect.right - mw - 2, slot_rect.bottom - mh - 2, mw, mh)
-                    pygame.draw.rect(self.screen, (55, 42, 32, 225), m_rect, border_radius=3)
-                    pygame.draw.rect(self.screen, slot_col, m_rect, 1, border_radius=3)
-                    self.screen.blit(m_surf, (m_rect.x + m_pad, m_rect.y))
-
-                # Cek hover jika tidak sedang gacha modal
-                if not self.gacha_active and not getattr(self, "gacha_showcase", None):
-                    if slot_rect.collidepoint(mouse_pos):
-                        hovered_meta = meta
-                        hovered_rect = slot_rect
+                # Mini badge label (A / B / C)
+                m_surf = font_tiny.render(kd["short"], True, (255, 255, 255))
+                m_pad = 4
+                mw = m_surf.get_width() + m_pad * 2
+                mh = m_surf.get_height() + 1
+                m_rect = pygame.Rect(slot_rect.right - mw - 2, slot_rect.bottom - mh - 2, mw, mh)
+                pygame.draw.rect(self.screen, (55, 42, 32, 225), m_rect, border_radius=3)
+                pygame.draw.rect(self.screen, slot_col, m_rect, 1, border_radius=3)
+                self.screen.blit(m_surf, (m_rect.x + m_pad, m_rect.y))
             else:
-                # Slot Kosong (Linen Kertas Perkamen)
+                # Slot Kunci Belum Didapat (Kosong dengan Label A/B/C)
                 s_bg = pygame.Surface((slot_w, slot_h), SRCALPHA)
                 pygame.draw.rect(s_bg, (242, 236, 225, 180), s_bg.get_rect(), border_radius=6)
                 self.screen.blit(s_bg, (sx, sy))
                 pygame.draw.rect(self.screen, (218, 205, 188), slot_rect, 1, border_radius=6)
-                q_surf = font_sm.render("?", True, (175, 160, 140))
+                q_surf = font_sm.render(kd["short"], True, (175, 160, 140))
                 self.screen.blit(q_surf, (slot_rect.centerx - q_surf.get_width() // 2, slot_rect.centery - q_surf.get_height() // 2))
 
-        # Jika inventori masih kosong, tampilkan petunjuk
-        if len(inventory) == 0:
+            # Cek hover untuk tooltip kunci
+            if not self.gacha_active and not getattr(self, "gacha_showcase", None):
+                if slot_rect.collidepoint(mouse_pos):
+                    hovered_meta = {
+                        "name": kd["name"],
+                        "badge": "Diperoleh" if owned else "Belum Didapat",
+                        "desc": kd["desc_owned"] if owned else kd["desc_locked"],
+                    }
+                    hovered_rect = slot_rect
+
+        # Petunjuk di samping slot kunci jika belum lengkap 3 kunci
+        if rune_count < 3:
             hint_surf = font_tiny.render("Buka Peti [E] di Map", True, (150, 135, 115))
             hint_x = hud_x + pad_x + slot_count * (slot_w + slot_gap) + 8
             if hint_x + hint_surf.get_width() <= hud_x + hud_w - pad_x:
@@ -981,42 +899,47 @@ class ExplorationModeMixin:
 
     def _load_item_images(self):
         items = {}
-        item_files = {
-            "health_potion": "health_potion.png",
-            "mega_potion": "mega_potion.png",
-            "item_sword": "item_sword.png",
-            "item_shield": "item_shield.png",
-            "item_boots": "item_boots.png",
-            "item_bow": "item_bow.png",
-            "item_dagger": "item_dagger.png",
-        }
-        for key, fn in item_files.items():
-            path = os.path.join(config.ASSET_DIR, "ui", "items", fn)
+        for item_id, meta in get_full_item_catalog().items():
+            rel = meta.get("icon_path", "")
+            if not rel:
+                continue
+            path = os.path.join(config.ASSET_DIR, *rel.split("/"))
             if os.path.exists(path):
                 try:
                     img = pygame.image.load(path).convert_alpha()
-                    items[key] = pygame.transform.smoothscale(img, (48, 48))
+                    items[item_id] = pygame.transform.smoothscale(img, (48, 48))
                 except Exception:
                     pass
+
+        # Muat 3 gambar Kunci Rune Menara (Kunci Rune A, B, C)
+        self.rune_key_images = {}
+        key_files = {
+            "Kunci Rune A": "rune_key_a.png",
+            "Kunci Rune B": "rune_key_b.png",
+            "Kunci Rune C": "rune_key_c.png",
+        }
+        for k_name, fn in key_files.items():
+            kpath = os.path.join(config.ASSET_DIR, "ui", "keys", fn)
+            if os.path.exists(kpath):
+                try:
+                    kimg = pygame.image.load(kpath).convert_alpha()
+                    self.rune_key_images[k_name] = pygame.transform.smoothscale(kimg, (48, 48))
+                except Exception:
+                    pass
+
         return items
 
     def _load_item_images_large(self):
         items_large = {}
-        item_files = {
-            "health_potion": "health_potion.png",
-            "mega_potion": "mega_potion.png",
-            "item_sword": "item_sword.png",
-            "item_shield": "item_shield.png",
-            "item_boots": "item_boots.png",
-            "item_bow": "item_bow.png",
-            "item_dagger": "item_dagger.png",
-        }
-        for key, fn in item_files.items():
-            path = os.path.join(config.ASSET_DIR, "ui", "items", fn)
+        for item_id, meta in get_full_item_catalog().items():
+            rel = meta.get("icon_path", "")
+            if not rel:
+                continue
+            path = os.path.join(config.ASSET_DIR, *rel.split("/"))
             if os.path.exists(path):
                 try:
                     img = pygame.image.load(path).convert_alpha()
-                    items_large[key] = pygame.transform.smoothscale(img, (96, 96))
+                    items_large[item_id] = pygame.transform.smoothscale(img, (96, 96))
                 except Exception:
                     pass
         return items_large
@@ -1051,7 +974,10 @@ class ExplorationModeMixin:
         self.active_gacha_chest = chest
         self.gacha_active = True
         self.gacha_timer = 1.0
-        self.gacha_reward_item = chest.get("item", "health_potion")
+        # Pilih item acak dari seluruh pool (assets/ui/items + assets/Icons)
+        random_item = pick_random_loot_item_id()
+        chest["item"] = random_item
+        self.gacha_reward_item = random_item
         self.gacha_showcase = None
         if hasattr(self, "overlay") and hasattr(self.overlay, "nav_rail"):
             self.overlay.nav_rail.set_badge(4, active=True)
@@ -1089,118 +1015,51 @@ class ExplorationModeMixin:
                 self.task_executor.set_plan(self.latest_plan_result)
 
     def _award_gacha_reward(self):
-        item = self.gacha_reward_item or "health_potion"
-        item_meta = {
-            "health_potion": {
-                "name": "Health Potion",
-                "badge": "+1 Ramuan Pertempuran",
-                "desc": "Ramuan pemulih HP instan untuk pertarungan.",
-                "color": (65, 215, 120),
-            },
-            "mega_potion": {
-                "name": "Mega Potion",
-                "badge": "+50 HP Langsung & +1 Ramuan",
-                "desc": "Ramuan sakti yang memulihkan 50 HP seketika dan menambah stok ramuan.",
-                "color": (80, 225, 230),
-            },
-            "item_sword": {
-                "name": "Pedang Ksatria",
-                "badge": "+5 ATK Bonus Permanen",
-                "desc": "Menempa kekuatan hero, meningkatkan damage serangan setiap giliran.",
-                "color": (255, 140, 50),
-            },
-            "item_shield": {
-                "name": "Perisai Baja",
-                "badge": "+4 Reduksi DEF Flat",
-                "desc": "Pertahanan kokoh yang memangkas damage yang diterima dari musuh.",
-                "color": (75, 160, 245),
-            },
-            "item_boots": {
-                "name": "Boots Lincah",
-                "badge": "+Kelincahan Bertualang",
-                "desc": "Sepatu pengembara legendaris yang meningkatkan kelincahan melangkah.",
-                "color": (240, 200, 60),
-            },
-            "item_bow": {
-                "name": "Busur Pemburu",
-                "badge": "+4 ATK & Inisiatif Serang",
-                "desc": "Senjata jarak jauh presisi tinggi untuk menembus pertahanan lawan.",
-                "color": (160, 230, 70),
-            },
-            "item_dagger": {
-                "name": "Belati Bayangan",
-                "badge": "+Crit Rate & Ketangkasan",
-                "desc": "Belati ringan mematikan dengan ketajaman menusuk titik lemah lawan.",
-                "color": (210, 80, 240),
-            },
-        }
+        item = self.gacha_reward_item or pick_random_loot_item_id()
+        meta = get_item_meta(item)
 
-        meta = item_meta.get(item, {
-            "name": item.replace("item_", "").replace("_", " ").title(),
-            "badge": "Item Baru",
-            "desc": f"Item {item} berhasil ditambahkan ke inventori.",
-            "color": (255, 215, 80),
-        })
-
-        if item == "health_potion":
-            self.player.persistent_potions += 1
-            if "health_potion" not in self.player.inventory:
-                self.player.inventory.append("health_potion")
-        elif item == "mega_potion":
-            self.player.persistent_hp = min(100, self.player.persistent_hp + 50)
-            self.player.persistent_potions += 1
-            if "mega_potion" not in self.player.inventory:
-                self.player.inventory.append("mega_potion")
-        elif item == "item_sword":
-            self.player.atk_bonus += 5
-            if "item_sword" not in self.player.inventory:
-                self.player.inventory.append("item_sword")
-        elif item == "item_shield":
-            self.player.def_bonus += 4
-            if "item_shield" not in self.player.inventory:
-                self.player.inventory.append("item_shield")
-        elif item == "item_boots":
-            if "item_boots" not in self.player.inventory:
-                self.player.inventory.append("item_boots")
+        # Coba masukkan item ke tas inventaris pemain (hormati batas kapasitas tas)
+        if hasattr(self.player, "add_inventory_item"):
+            added = self.player.add_inventory_item(meta["id"])
         else:
-            if item not in self.player.inventory:
-                self.player.inventory.append(item)
+            max_s = getattr(self.player, "max_inventory_slots", 7)
+            if len(self.player.inventory) < max_s:
+                self.player.inventory.append(meta["id"])
+                added = True
+            else:
+                added = False
 
-        self.gacha_showcase = {
-            "item_key": item,
-            "name": meta["name"],
-            "badge": meta["badge"],
-            "desc": meta["desc"],
-            "color": meta["color"],
-            "timer": 5.0,
-            "max_timer": 5.0,
-            "anim_time": 0.0,
-            "chest": getattr(self, "active_gacha_chest", None),
-        }
-        self.gacha_message = f"Mendapatkan {meta['name']}!"
-        self.gacha_message_timer = 0.0
-        self.audio.play_chest_win()
-
-        if hasattr(self, "shop_economy") and self.shop_economy:
-            self.shop_economy.sync_from_player_inventory(self.player)
-            bonus_map = {
-                "item_sword": "amber_gemstone",
-                "item_shield": "sapphire_pendant",
-                "item_boots": "ancient_spell_scroll",
-                "health_potion": "pure_blue_elixir",
-                "mega_potion": "crimson_orb",
+        if added:
+            apply_item_effect_to_player(self.player, meta["id"])
+            self.gacha_showcase = {
+                "item_key": meta["id"],
+                "name": meta["name"],
+                "badge": meta.get("badge", "Item Baru"),
+                "desc": meta.get("desc", "Item berhasil disimpan di tas inventaris."),
+                "color": meta.get("color", (255, 215, 80)),
+                "timer": 5.0,
+                "max_timer": 5.0,
+                "anim_time": 0.0,
+                "chest": getattr(self, "active_gacha_chest", None),
             }
-            bonus_id = bonus_map.get(item)
-            if bonus_id:
-                added_b = self.shop_economy.add_chest_loot_to_warehouse([bonus_id])
-                if added_b and hasattr(self, "shop_mas") and self.shop_mas:
-                    self.shop_mas.post_message(
-                        "Bolu",
-                        "Gudang",
-                        "WORLD_CHEST",
-                        f"Peti Hutan memberi artefak '{added_b[0]}' ke Gudang Warung.",
-                    )
-                    self.shop_mas.request_restock(silent_if_pending=True)
+            self.gacha_message = f"Mendapatkan {meta['name']}!"
+            self.gacha_message_timer = 0.0
+            self.audio.play_chest_win()
+        else:
+            max_s = getattr(self.player, "max_inventory_slots", 7)
+            self.gacha_showcase = {
+                "item_key": meta["id"],
+                "name": f"Tas Penuh! ({len(self.player.inventory)}/{max_s})",
+                "badge": "Item Tidak Masuk",
+                "desc": f"{meta['name']} tidak bisa dimasukkan karena slot tas penuh. Upgrade tas pakai koin di Tab 1!",
+                "color": (195, 55, 55),
+                "timer": 5.0,
+                "max_timer": 5.0,
+                "anim_time": 0.0,
+                "chest": getattr(self, "active_gacha_chest", None),
+            }
+            self.gacha_message = f"Tas Penuh! {meta['name']} gagal dimasukkan."
+            self.gacha_message_timer = 0.0
 
     def _draw_sparkles(self):
         for sp in self.sparkles:
@@ -2543,16 +2402,18 @@ class ExplorationModeMixin:
         smap = getattr(self, "shop_map", None)
         poi = getattr(smap, "shop_poi", {}) if smap else {}
         raw = poi.get("shop_chests", [])
+        # Hanya tampilkan Peti Gudang (STORAGE); chest loot di area toko dihilangkan
         self.shop_chests = [
             {
                 "id": c.get("id", f"shop_chest_{i}"),
-                "name": c.get("name", "Peti Toko"),
-                "kind": c.get("kind", "LOOT"),
-                "pos": tuple(c.get("pos", (15, 3))),
+                "name": c.get("name", "Peti Gudang Warung"),
+                "kind": c.get("kind", "STORAGE"),
+                "pos": tuple(c.get("pos", (1, 4))),
                 "loot": list(c.get("loot", [])),
                 "opened": False,
             }
             for i, c in enumerate(raw)
+            if c.get("kind") == "STORAGE"
         ]
 
     def _open_shop_chest(self, chest: Dict[str, Any]) -> None:
@@ -2562,6 +2423,10 @@ class ExplorationModeMixin:
             return
 
         if chest.get("kind") == "STORAGE":
+            modal = getattr(self, "warehouse_chest_modal", None)
+            if modal:
+                modal.open(chest.get("id", "storage_vault"))
+                return
             added = econ.sync_from_player_inventory(self.player)
             has_stocker = bool(econ.hired_stocker and mas and mas.stocker_entity)
             has_orch = bool(getattr(econ, "hired_orchestrator", None))
@@ -2771,26 +2636,48 @@ class ExplorationModeMixin:
         for ch in getattr(self, "shop_chests", []):
             wx, wy = self.map.world_to_px(ch["pos"])
             sx, sy = self.camera.world_to_screen(wx, wy)
+            cid = ch.get("id", "storage_vault")
+            is_storage = ch.get("kind") == "STORAGE"
+            unlocked = econ.is_warehouse_chest_unlocked(cid) if (is_storage and econ) else True
+            st = econ.get_warehouse_chest(cid) if (is_storage and econ) else None
             is_open = bool(ch.get("opened", False))
             raw_img = opened_raw if is_open else closed_raw
             crect = pygame.Rect(int(sx - chest_px // 2), int(sy - chest_px // 2), chest_px, chest_px)
             if raw_img:
-                self.screen.blit(pygame.transform.scale(raw_img, (chest_px, chest_px)), crect.topleft)
+                scaled_ch = pygame.transform.scale(raw_img, (chest_px, chest_px))
+                if not unlocked:
+                    scaled_ch = scaled_ch.copy()
+                    scaled_ch.set_alpha(125)
+                self.screen.blit(scaled_ch, crect.topleft)
             else:
-                col = (100, 90, 80) if is_open else ((75, 130, 195) if ch.get("kind") == "STORAGE" else (180, 110, 35))
+                col = (120, 95, 90) if not unlocked else ((100, 90, 80) if is_open else (75, 130, 195))
                 pygame.draw.rect(self.screen, col, crect, border_radius=4)
-            if ch.get("kind") == "STORAGE":
-                tag = font_tiny.render("PETI GUDANG", True, (255, 248, 230))
+
+            if is_storage:
+                short_name = ch.get("name", "Peti Gudang")
+                if unlocked and st:
+                    lbl_txt = f"{short_name} ({len(st['items'])}/{st['capacity']})"
+                    bg_col = (32, 72, 128, 215)
+                else:
+                    lbl_txt = f"{short_name} [TERKUNCI]"
+                    bg_col = (145, 42, 42, 220)
+                tag = font_tiny.render(lbl_txt, True, (255, 248, 230))
                 tr = tag.get_rect(center=(crect.centerx, crect.top - 7))
                 bg = pygame.Surface((tr.width + 8, tr.height + 2), SRCALPHA)
-                pygame.draw.rect(bg, (32, 72, 128, 210), bg.get_rect(), border_radius=4)
+                pygame.draw.rect(bg, bg_col, bg.get_rect(), border_radius=4)
                 self.screen.blit(bg, (tr.x - 4, tr.y - 1))
                 self.screen.blit(tag, tr.topleft)
 
             dx = abs(self.player.grid[0] - ch["pos"][0])
             dy = abs(self.player.grid[1] - ch["pos"][1])
-            if max(dx, dy) <= 1 and (ch.get("kind") == "STORAGE" or not is_open):
-                p_txt = f"[E] Setor/Cek Gudang" if ch.get("kind") == "STORAGE" else f"[E] Buka {ch.get('name', 'Peti')}"
+            if max(dx, dy) <= 1 and (is_storage or not is_open):
+                if is_storage and not unlocked and econ:
+                    ucost = econ.get_warehouse_chest_unlock_cost(cid)
+                    p_txt = f"[E] Buka Kunci ({ucost}G)"
+                elif is_storage:
+                    p_txt = f"[E] Buka {ch.get('name', 'Peti Gudang')}"
+                else:
+                    p_txt = f"[E] Buka {ch.get('name', 'Peti')}"
                 ps = font_tiny.render(p_txt, True, (135, 65, 15))
                 pr = ps.get_rect(center=(crect.centerx, crect.top - 22))
                 card = pygame.Surface((pr.width + 12, pr.height + 6), SRCALPHA)
@@ -2799,7 +2686,7 @@ class ExplorationModeMixin:
                 self.screen.blit(card, (pr.x - 6, pr.y - 3))
                 self.screen.blit(ps, pr.topleft)
 
-        # 1. Gambar visual barang dagangan di meja etalase yang terbuka (Lv.1=1 meja/3 slot, Lv.2=2 meja/6 slot, Lv.3=3 meja/9 slot)
+        # 1. Gambar visual barang dagangan di meja etalase dari display_slots (harga manual ala Moonlighter)
         if econ:
             tables = poi.get("display_tables") or [
                 [[2, 10], [3, 10], [4, 10]],
@@ -2808,18 +2695,24 @@ class ExplorationModeMixin:
             ]
             unlocked_tables = econ.get_unlocked_table_count()
             is_gold_tier = econ.get_upgrade_level("table_tier") >= 3
-            rack_coords = [tuple(slot) for tbl in tables[:unlocked_tables] for slot in tbl[:3]]
             icon_sz = max(18, int(round(24 * self.camera.zoom)))
-            slot_i = 0
-            for iid, cnt in econ.display_stock.items():
-                info = econ.get_item_info(iid)
-                if not info or cnt <= 0:
-                    continue
-                price_txt = f"{econ.get_sell_price(iid)}G"
-                for _ in range(cnt):
-                    if slot_i >= len(rack_coords):
-                        break
-                    gx, gy = rack_coords[slot_i]
+
+            for tbl_idx in range(min(unlocked_tables, len(tables))):
+                tbl_coords = tables[tbl_idx][:3]
+                near_tbl = False
+                for sub_i, coord in enumerate(tbl_coords):
+                    slot_idx = tbl_idx * 3 + sub_i
+                    gx, gy = int(coord[0]), int(coord[1])
+                    if max(abs(self.player.grid[0] - gx), abs(self.player.grid[1] - gy)) <= 1:
+                        near_tbl = True
+                    slot = econ.display_slots[slot_idx] if slot_idx < len(econ.display_slots) else None
+                    if not slot:
+                        continue
+                    iid = slot["item_id"]
+                    info = econ.get_item_info(iid)
+                    if not info:
+                        continue
+                    price_txt = f"{econ.get_sell_price(iid)}G"
                     wx, wy = self.map.world_to_px((gx, gy))
                     sx, sy = self.camera.world_to_screen(wx, wy)
                     pad_r = max(11, icon_sz // 2 + 2)
@@ -2838,7 +2731,38 @@ class ExplorationModeMixin:
                     pygame.draw.rect(pbg, (42, 28, 18, 200), pbg.get_rect(), border_radius=3)
                     self.screen.blit(pbg, (pr.x - 3, pr.y - 1))
                     self.screen.blit(pt, pr.topleft)
-                    slot_i += 1
+
+                # Prompt [E] Atur Meja saat Bolu di dekat meja yang sudah terbuka
+                if near_tbl:
+                    mid_slot = tbl_coords[1] if len(tbl_coords) >= 2 else tbl_coords[0]
+                    wx, wy = self.map.world_to_px(tuple(mid_slot))
+                    sx, sy = self.camera.world_to_screen(wx, wy)
+                    p_txt = f"[E] Atur Meja {tbl_idx + 1}"
+                    ps = font_tiny.render(p_txt, True, (135, 65, 15))
+                    pr = ps.get_rect(center=(int(sx), int(sy - icon_sz // 2 - 18)))
+                    card = pygame.Surface((pr.width + 12, pr.height + 6), SRCALPHA)
+                    pygame.draw.rect(card, (255, 252, 244, 245), card.get_rect(), border_radius=5)
+                    pygame.draw.rect(card, (205, 165, 95), card.get_rect(), 1, border_radius=5)
+                    self.screen.blit(card, (pr.x - 6, pr.y - 3))
+                    self.screen.blit(ps, pr.topleft)
+
+            # Prompt Kasir Manual [E] Layani Pembeli saat ada pembeli menunggu Bolu di meja kasir
+            waiting_c = mas.get_waiting_player_customer() if (mas and hasattr(mas, "get_waiting_player_customer")) else None
+            if waiting_c:
+                c_spot = tuple(poi.get("cashier_spot", (5, 4)))
+                wx, wy = self.map.world_to_px(c_spot)
+                sx, sy = self.camera.world_to_screen(wx, wy)
+                if waiting_c.get("manual_bargain_offer"):
+                    c_txt = f"[E] Terima {waiting_c['manual_bargain_offer']}G | [X] Tolak"
+                else:
+                    c_txt = f"[E] Layani Pembeli (+{waiting_c.get('base_price', 0)}G)"
+                cs = font_tiny.render(c_txt, True, (26, 118, 52))
+                cr = cs.get_rect(center=(int(sx), int(sy - 26)))
+                ccard = pygame.Surface((cr.width + 14, cr.height + 8), SRCALPHA)
+                pygame.draw.rect(ccard, (238, 252, 240, 248), ccard.get_rect(), border_radius=6)
+                pygame.draw.rect(ccard, (42, 148, 72), ccard.get_rect(), 2, border_radius=6)
+                self.screen.blit(ccard, (cr.x - 7, cr.y - 4))
+                self.screen.blit(cs, cr.topleft)
 
             # Tampilkan label terkunci di atas meja yang belum di-upgrade
             for tbl_idx in range(unlocked_tables, len(tables)):
@@ -3104,9 +3028,134 @@ class ExplorationModeMixin:
         cy = (ref.bottom + 6) if ref else 50
         cx = sw - cw - 14
         rect = pygame.Rect(cx, cy, cw, ch)
+        self.day_clock_pill_rect = rect
         pill = pygame.Surface((cw, ch), SRCALPHA)
         pygame.draw.rect(pill, bg_col, pill.get_rect(), border_radius=8)
         pygame.draw.rect(pill, bd_col, pill.get_rect(), 1, border_radius=8)
         self.screen.blit(pill, rect.topleft)
         self.screen.blit(t_surf, t_surf.get_rect(center=rect.center))
+
+    def _get_coin_anim_frames(self) -> List[pygame.Surface]:
+        """Memuat 8 frame rotasi koin emas dari assets/coin/... untuk animasi berputar."""
+        cached = getattr(self, "_coin_hud_frames", None)
+        if cached is not None:
+            return cached
+
+        frame_order = [
+            "south.png",
+            "south-east.png",
+            "east.png",
+            "north-east.png",
+            "north.png",
+            "north-west.png",
+            "west.png",
+            "south-west.png",
+        ]
+        base_dirs = [
+            os.path.join(config.ASSET_DIR, "coin", "a_shining_gold_coin_with_a_cat", "rotations"),
+            os.path.join(config.ASSET_DIR, "ui", "shop_icons", "coin", "a_shining_gold_coin_with_a_cat", "rotations"),
+        ]
+        frames: List[pygame.Surface] = []
+        for bdir in base_dirs:
+            if not os.path.isdir(bdir):
+                continue
+            for fn in frame_order:
+                fpath = os.path.join(bdir, fn)
+                if os.path.exists(fpath):
+                    try:
+                        img = pygame.image.load(fpath).convert_alpha()
+                        frames.append(pygame.transform.smoothscale(img, (24, 24)))
+                    except Exception:
+                        pass
+            if frames:
+                break
+
+        self._coin_hud_frames = frames
+        return frames
+
+    def _draw_coin_hud_pill(self) -> None:
+        """Merender UI animasi koin 8-frame beserta total koin pemain di pojok kanan atas."""
+        econ = getattr(self, "shop_economy", None)
+        gold_val = int(getattr(econ, "gold", 0)) if econ else 0
+        frames = self._get_coin_anim_frames()
+
+        font_val = self.fonts.get("bubble", self.fonts.get("sm"))
+        font_lbl = self.fonts.get("tiny", self.fonts.get("sm"))
+
+        val_surf = font_val.render(f"{gold_val:,}", True, (150, 88, 12))
+        unit_surf = font_lbl.render("Koin", True, (135, 108, 74))
+
+        icon_sz = 24
+        pad_x = 10
+        gap_icon = 7
+        gap_unit = 5
+        pw = pad_x + icon_sz + gap_icon + val_surf.get_width() + gap_unit + unit_surf.get_width() + pad_x
+        ph = 32
+
+        sw = self.screen.get_width()
+        clock_rect = getattr(self, "day_clock_pill_rect", None)
+        guide_rect = getattr(self, "btn_guide_pill", None)
+        if clock_rect is not None:
+            px = clock_rect.left - pw - 8
+            py = clock_rect.centery - ph // 2
+        elif guide_rect is not None:
+            px = sw - pw - 14
+            py = guide_rect.bottom + 6
+        else:
+            px = sw - pw - 14
+            py = 50
+
+        rect = pygame.Rect(px, py, pw, ph)
+        self.coin_hud_pill_rect = rect
+
+        # Drop shadow lembut
+        shadow = pygame.Surface((pw, ph), SRCALPHA)
+        pygame.draw.rect(shadow, (0, 0, 0, 28), shadow.get_rect(), border_radius=10)
+        self.screen.blit(shadow, (px + 2, py + 2))
+
+        # Background pill hangat bernuansa emas
+        pill = pygame.Surface((pw, ph), SRCALPHA)
+        pygame.draw.rect(pill, (255, 250, 236, 244), pill.get_rect(), border_radius=10)
+        pygame.draw.rect(pill, (205, 145, 38), pill.get_rect(), 2, border_radius=10)
+        pygame.draw.line(pill, (255, 255, 255, 210), (10, 2), (pw - 10, 2), 1)
+        self.screen.blit(pill, rect.topleft)
+
+        # Animasi 8-frame koin berputar mulus (~9 FPS)
+        ix = px + pad_x
+        iy = py + (ph - icon_sz) // 2
+        if frames:
+            frame_idx = (pygame.time.get_ticks() // 110) % len(frames)
+            self.screen.blit(frames[frame_idx], (ix, iy))
+        else:
+            pygame.draw.circle(self.screen, (230, 175, 35), (ix + icon_sz // 2, iy + icon_sz // 2), 10)
+            pygame.draw.circle(self.screen, (165, 110, 20), (ix + icon_sz // 2, iy + icon_sz // 2), 10, 2)
+
+        # Total koin + label
+        tx = ix + icon_sz + gap_icon
+        ty_val = py + (ph - val_surf.get_height()) // 2
+        self.screen.blit(val_surf, (tx, ty_val))
+        tx_unit = tx + val_surf.get_width() + gap_unit
+        ty_unit = py + (ph - unit_surf.get_height()) // 2 + 1
+        self.screen.blit(unit_surf, (tx_unit, ty_unit))
+
+        # Pill Status Buka / Tutup Toko [O] khusus saat berada di dalam warung
+        if getattr(self, "active_map_id", "world") == "shop" and econ:
+            is_open = bool(getattr(econ, "shop_is_open", False))
+            s_lbl = "TOKO: BUKA [O]" if is_open else "TOKO: TUTUP [O]"
+            s_fg = (24, 118, 52) if is_open else (172, 48, 42)
+            s_bg = (234, 250, 238, 244) if is_open else (252, 238, 234, 244)
+            s_bd = (52, 158, 82) if is_open else (196, 78, 68)
+            s_surf = font_lbl.render(s_lbl, True, s_fg)
+            sw_p = s_surf.get_width() + 20
+            sh_p = 30
+            sx_p = px - sw_p - 8
+            sy_p = py + (ph - sh_p) // 2
+            self.btn_shop_open_pill = pygame.Rect(sx_p, sy_p, sw_p, sh_p)
+            sp = pygame.Surface((sw_p, sh_p), SRCALPHA)
+            pygame.draw.rect(sp, s_bg, sp.get_rect(), border_radius=9)
+            pygame.draw.rect(sp, s_bd, sp.get_rect(), 2, border_radius=9)
+            self.screen.blit(sp, self.btn_shop_open_pill.topleft)
+            self.screen.blit(s_surf, s_surf.get_rect(center=self.btn_shop_open_pill.center))
+        else:
+            self.btn_shop_open_pill = pygame.Rect(0, 0, 0, 0)
 

@@ -34,6 +34,8 @@ class Player:
         self.atk_bonus = 0
         self.def_bonus = 0
         self.inventory = []
+        self.max_inventory_slots = 7
+        self.inventory_upgrade_level = 0
         self.rune_keys = []  # Kunci Rune dari peti untuk membuka Abandoned Tower (plan_dev.md)
         self.is_hidden = False  # Status kamuflase / stealth di dalam semak
 
@@ -95,6 +97,23 @@ class Player:
         return False
 
     # ------------------------------------------------------------------ #
+    def is_inventory_full(self) -> bool:
+        return len(self.inventory) >= self.max_inventory_slots
+
+    def can_add_inventory_item(self) -> bool:
+        return len(self.inventory) < self.max_inventory_slots
+
+    def add_inventory_item(self, item_id: str) -> bool:
+        """Tambahkan item ke tas inventaris jika slot belum penuh."""
+        if self.is_inventory_full():
+            return False
+        self.inventory.append(item_id)
+        return True
+
+    def get_inventory_upgrade_cost(self) -> int:
+        """Biaya koin untuk menambah +1 kapasitas slot tas inventaris."""
+        return 50 + self.inventory_upgrade_level * 25
+
     def show_call_bubble(self):
         self.call_bubble_visible = True
         self.call_bubble_timer = config.CALL_BUBBLE_TIME

@@ -215,8 +215,8 @@ class PreBattleModeMixin:
             "Belati Bayangan Kage": "item_dagger",
             "Tongkat Sihir Shiro": "mega_potion",
         }
-        for it in (self.player.inventory or ["item_sword"]):
-            img_key = name_to_key.get(it, it)
+        for it in (self.player.inventory or []):
+            img_key = name_to_key.get(it, str(it).lower())
             if img_key in self.item_images:
                 if ix > max_ix:
                     ix = px + 14

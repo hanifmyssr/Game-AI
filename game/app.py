@@ -34,6 +34,8 @@ from .ui.planning_overlay import PlanningOverlay
 from .ui.guide_modal import GuideModal
 from .ui.shop_chat_ui import ShopChatBarUI
 from .ui.shop_upgrade_modal import ShopUpgradeModal
+from .ui.warehouse_chest_modal import WarehouseChestModal
+from .ui.display_table_modal import DisplayTableModal
 from .ui.llm_trace_modal import LLMTraceModal
 from .agents import ShopEconomy, PersonaAgentManager, ShopMultiAgentCoordinator
 from .world.shop_npc_entity import ShopNPCEntity
@@ -70,6 +72,8 @@ K_4 = getattr(pygame, "K_4", 52)
 K_5 = getattr(pygame, "K_5", 53)
 K_w = getattr(pygame, "K_w", 119)
 K_e = getattr(pygame, "K_e", 101)
+K_o = getattr(pygame, "K_o", 111)
+K_x = getattr(pygame, "K_x", 120)
 K_RETURN = getattr(pygame, "K_RETURN", 13)
 K_KP_ENTER = getattr(pygame, "K_KP_ENTER", 1073741912)
 K_UP = getattr(pygame, "K_UP", 1073741906)
@@ -392,6 +396,10 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         # State Animasi Gacha / Loot Peti
         if hasattr(self, "_init_shop_chests"):
             self._init_shop_chests()
+        if hasattr(self, "warehouse_chest_modal") and self.warehouse_chest_modal:
+            self.warehouse_chest_modal.close()
+        if hasattr(self, "display_table_modal") and self.display_table_modal:
+            self.display_table_modal.close()
         self.active_gacha_chest = None
         self.gacha_active = False
         self.gacha_timer = 0.0
@@ -481,6 +489,9 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
         self._spawn_world_shop_candidates()
         self.shop_chat_ui = ShopChatBarUI()
         self.shop_upgrade_modal = ShopUpgradeModal(self.fonts, self)
+        self.warehouse_chest_modal = WarehouseChestModal(self)
+        self.display_table_modal = DisplayTableModal(self)
+        self.btn_shop_open_pill = pygame.Rect(0, 0, 0, 0)
         self.llm_trace_modal = LLMTraceModal(self.fonts, self)
         self.chat_input_active = False
         self.chat_input_text = ""
@@ -514,6 +525,10 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             ]
         if hasattr(self, "_init_shop_chests"):
             self._init_shop_chests()
+        if hasattr(self, "warehouse_chest_modal") and self.warehouse_chest_modal:
+            self.warehouse_chest_modal.close()
+        if hasattr(self, "display_table_modal") and self.display_table_modal:
+            self.display_table_modal.close()
         self.active_gacha_chest = None
         self.gacha_active = False
         self.gacha_showcase = None
@@ -528,6 +543,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             self.player.def_bonus = 0
             if hasattr(self.player, "inventory"):
                 self.player.inventory.clear()
+            self.player.max_inventory_slots = 7
+            self.player.inventory_upgrade_level = 0
             self.player._shop_synced_items = set()
             if hasattr(self.player, "rune_keys"):
                 self.player.rune_keys.clear()
@@ -789,6 +806,10 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
 
         if getattr(self, "map_fade_alpha", 0.0) > 0.0:
             self.map_fade_alpha = max(0.0, self.map_fade_alpha - dt * 1100.0)
+        if getattr(self, "warehouse_chest_modal", None):
+            self.warehouse_chest_modal.update(dt)
+        if getattr(self, "display_table_modal", None):
+            self.display_table_modal.update(dt)
 
         if hasattr(self, "persona_manager") and self.persona_manager:
             for trace in self.persona_manager.poll_async_replies():
@@ -802,21 +823,27 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                     if hasattr(self, "_on_new_day"):
                         self._on_new_day()
                 self.player.update(dt)
+                shop_open = bool(getattr(getattr(self, "shop_economy", None), "shop_is_open", False))
                 if in_shop:
                     if hasattr(self, "shop_mas") and self.shop_mas:
                         self.shop_mas.update_in_shop(dt)
                     door_trig = tuple(getattr(self.world_map, "world_shop_door", {}).get("trigger", (15, 43)))
+                    door_ret = tuple(getattr(self.world_map, "world_shop_door", {}).get("return", (15, 44)))
                     for ent in getattr(self, "world_shop_customers", {}).values():
                         if ent.visible:
                             ent.paused_for_chat = False
-                            ent.update(dt)
+                            ent.update(dt, shop_is_open=shop_open)
                             if not ent.moving and tuple(ent.grid) == door_trig and ent.shop_reentry_cooldown <= 0.0:
                                 mas = getattr(self, "shop_mas", None)
-                                if mas and mas.customer_enter_from_world(ent.npc_id):
+                                if shop_open and mas and mas.customer_enter_from_world(ent.npc_id):
                                     ent.visible = False
                                     ent.in_shop = True
                                     ent.heading_to_shop = False
                                     ent.path = []
+                                elif ent.heading_to_shop or not shop_open:
+                                    ent.heading_to_shop = False
+                                    ent.shop_reentry_cooldown = 8.0
+                                    ent.set_target_grid(door_ret)
                 else:
                     self.npc.update(dt)
                     self.npc_kuro.update(dt)
@@ -825,24 +852,26 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                         if ent.visible:
                             is_chat = getattr(self, "chat_input_active", False) and getattr(self, "chat_target_npc_id", None) == ent.npc_id
                             ent.paused_for_chat = is_chat
-                            ent.update(dt)
+                            ent.update(dt, shop_is_open=shop_open)
                     door_trig = tuple(getattr(self.world_map, "world_shop_door", {}).get("trigger", (15, 43)))
+                    door_ret = tuple(getattr(self.world_map, "world_shop_door", {}).get("return", (15, 44)))
                     for ent in getattr(self, "world_shop_customers", {}).values():
                         if ent.visible:
                             # Pembeli tidak berhenti dekat Bolu agar tetap bisa melangkah masuk ke pintu toko
                             ent.paused_for_chat = False
-                            ent.update(dt)
+                            ent.update(dt, shop_is_open=shop_open)
                             if not ent.moving and tuple(ent.grid) == door_trig and ent.shop_reentry_cooldown <= 0.0:
                                 mas = getattr(self, "shop_mas", None)
-                                if mas and mas.customer_enter_from_world(ent.npc_id):
+                                if shop_open and mas and mas.customer_enter_from_world(ent.npc_id):
                                     ent.visible = False
                                     ent.in_shop = True
                                     ent.heading_to_shop = False
                                     ent.path = []
-                                elif ent.heading_to_shop:
-                                    # Toko penuh; mundur 1 langkah ke luar pintu dan lanjut berkeliling
+                                elif ent.heading_to_shop or not shop_open:
+                                    # Toko tutup / penuh; mundur 1 langkah ke luar pintu dan lanjut berkeliling
                                     ent.heading_to_shop = False
-                                    ent.set_target_grid(tuple(getattr(self.world_map, "world_shop_door", {}).get("return", (15, 44))))
+                                    ent.shop_reentry_cooldown = 8.0
+                                    ent.set_target_grid(door_ret)
                     if hasattr(self, "shop_mas") and self.shop_mas:
                         self.shop_mas.tick_background(dt)
                 if not self.player.moving and not self.gacha_active and not self.gacha_showcase and not getattr(self, "chat_input_active", False):
@@ -1049,19 +1078,7 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                     self.npc_defeat_anim = None
                     if anim.get("loot"):
                         loot_data = anim["loot"]
-                        if hasattr(self.player, "inventory") and isinstance(self.player.inventory, list):
-                            if loot_data["name"] not in self.player.inventory:
-                                self.player.inventory.append(loot_data["name"])
-                        if hasattr(self, "shop_economy") and self.shop_economy:
-                            self.shop_economy.sync_from_player_inventory(self.player)
-                            if hasattr(self, "shop_mas") and self.shop_mas:
-                                self.shop_mas.post_message(
-                                    "Bolu",
-                                    "Gudang",
-                                    "BATTLE_SPOILS",
-                                    f"Rampasan battle '{loot_data['name']}' masuk ke Gudang Warung.",
-                                )
-                                self.shop_mas.request_restock(silent_if_pending=True)
+                        # Item rampasan tetap tersimpan di tas inventaris pemain; koin hanya bertambah saat item dijual
                         self.loot_modal = {
                             "loot": loot_data,
                             "old_npc": anim["npc"],
@@ -1136,6 +1153,12 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                 continue
             if getattr(self, "guide_modal", None) and self.guide_modal.is_open:
                 if self.guide_modal.handle_event(event):
+                    continue
+            if getattr(self, "display_table_modal", None) and self.display_table_modal.visible:
+                if self.display_table_modal.handle_event(event):
+                    continue
+            if getattr(self, "warehouse_chest_modal", None) and self.warehouse_chest_modal.visible:
+                if self.warehouse_chest_modal.handle_event(event):
                     continue
             if getattr(self, "shop_upgrade_modal", None) and self.shop_upgrade_modal.is_open:
                 if self.shop_upgrade_modal.handle_event(event):
@@ -1285,6 +1308,11 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                         return
                     if getattr(self, "btn_pause_pill", None) and self.btn_pause_pill.collidepoint(pos):
                         self.demo_paused = not self.demo_paused
+                        return
+                    if getattr(self, "btn_shop_open_pill", None) and self.btn_shop_open_pill.width > 0 and self.btn_shop_open_pill.collidepoint(pos):
+                        if getattr(self, "shop_economy", None):
+                            _, msg = self.shop_economy.toggle_shop_open()
+                            self.ai_ticker_info = {"title": "[STATUS WARUNG]", "detail": msg, "timer": 3.0}
                         return
                     if getattr(self, "btn_guide_pill", None) and self.btn_guide_pill.collidepoint(pos):
                         self.guide_modal.toggle()
@@ -1524,8 +1552,37 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                 or (getattr(self, "planning_overlay", None) and self.planning_overlay.visible)
                 or (getattr(self, "overlay", None) and getattr(self.overlay, "graph_modal", None) and self.overlay.graph_modal.visible)
             )
+            if key == K_o and not modal_open and getattr(self, "active_map_id", "world") == "shop":
+                if getattr(self, "shop_economy", None):
+                    _, msg = self.shop_economy.toggle_shop_open()
+                    self.ai_ticker_info = {"title": "[STATUS WARUNG]", "detail": msg, "timer": 3.0}
+                return
+
+            if key == K_x and not modal_open and getattr(self, "active_map_id", "world") == "shop":
+                mas = getattr(self, "shop_mas", None)
+                if mas and hasattr(mas, "get_waiting_player_customer") and mas.get_waiting_player_customer():
+                    _, msg = mas.serve_waiting_customer_by_player(accept_bargain=False)
+                    self.ai_ticker_info = {"title": "[KASIR MANUAL]", "detail": msg, "timer": 3.0}
+                return
+
             if key == K_e and not modal_open:
                 if getattr(self, "active_map_id", "world") == "shop":
+                    # 1. Layani pembeli manual di meja kasir jika ada yang menunggu Bolu
+                    mas = getattr(self, "shop_mas", None)
+                    poi = getattr(self.shop_map, "shop_poi", {}) if getattr(self, "shop_map", None) else {}
+                    if mas and hasattr(mas, "get_waiting_player_customer") and mas.get_waiting_player_customer():
+                        c_spot = tuple(poi.get("cashier_spot", (5, 4)))
+                        q_spot = tuple(poi.get("customer_queue", [[5, 6]])[0])
+                        near_counter = (
+                            max(abs(self.player.grid[0] - c_spot[0]), abs(self.player.grid[1] - c_spot[1])) <= 2
+                            or max(abs(self.player.grid[0] - q_spot[0]), abs(self.player.grid[1] - q_spot[1])) <= 2
+                        )
+                        if near_counter:
+                            _, msg = mas.serve_waiting_customer_by_player(accept_bargain=True)
+                            self.ai_ticker_info = {"title": "[KASIR MANUAL]", "detail": msg, "timer": 3.0}
+                            return
+
+                    # 2. Buka Peti Gudang (WarehouseChestModal)
                     for ch in getattr(self, "shop_chests", []):
                         dx = abs(self.player.grid[0] - ch["pos"][0])
                         dy = abs(self.player.grid[1] - ch["pos"][1])
@@ -1533,6 +1590,20 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
                             if hasattr(self, "_open_shop_chest"):
                                 self._open_shop_chest(ch)
                             return
+
+                    # 3. Buka Meja Penjualan & Buku Harga (DisplayTableModal)
+                    tables = poi.get("display_tables") or [
+                        [[2, 10], [3, 10], [4, 10]],
+                        [[12, 10], [13, 10], [14, 10]],
+                        [[12, 5], [13, 5], [14, 5]],
+                    ]
+                    unlocked_t = self.shop_economy.get_unlocked_table_count() if getattr(self, "shop_economy", None) else 1
+                    for tbl_idx in range(min(unlocked_t, len(tables))):
+                        for coord in tables[tbl_idx][:3]:
+                            if max(abs(self.player.grid[0] - int(coord[0])), abs(self.player.grid[1] - int(coord[1]))) <= 1:
+                                if getattr(self, "display_table_modal", None):
+                                    self.display_table_modal.open(tbl_idx)
+                                return
                     return
                 # Buka peti harta jika berjarak <= 1 langkah ubin (termasuk diagonal)
                 for ch in self.chests:
@@ -1634,6 +1705,8 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             self._draw_guide_pill_button()
             if hasattr(self, "_draw_day_clock_pill"):
                 self._draw_day_clock_pill()
+            if hasattr(self, "_draw_coin_hud_pill"):
+                self._draw_coin_hud_pill()
             self._draw_ai_ticker_banner()
             if getattr(self, "chat_input_active", False) and hasattr(self, "_draw_active_chat_bar"):
                 self._draw_active_chat_bar()
@@ -1668,6 +1741,10 @@ class App(ExplorationModeMixin, PreBattleModeMixin, BattleModeMixin):
             self.logic_overlay.draw(self.screen)
         if getattr(self, "shop_upgrade_modal", None) and self.shop_upgrade_modal.is_open:
             self.shop_upgrade_modal.draw(self.screen)
+        if getattr(self, "warehouse_chest_modal", None) and self.warehouse_chest_modal.visible:
+            self.warehouse_chest_modal.draw(self.screen, self.fonts)
+        if getattr(self, "display_table_modal", None) and self.display_table_modal.visible:
+            self.display_table_modal.draw(self.screen, self.fonts)
         if getattr(self, "llm_trace_modal", None) and self.llm_trace_modal.is_open:
             self.llm_trace_modal.draw(self.screen)
 

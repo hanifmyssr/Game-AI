@@ -140,9 +140,10 @@ class NPC:
                 self.speech_bubble = None
 
         if self.investigating and not self.moving:
+            moved_step = False
             if self.investigate_target and self.grid != self.investigate_target:
-                self._patrol_step_towards(self.investigate_target)
-            else:
+                moved_step = self._patrol_step_towards(self.investigate_target)
+            if not moved_step:
                 self.investigate_timer -= dt
                 if self.investigate_timer <= 0.0:
                     self.investigating = False
@@ -174,7 +175,9 @@ class NPC:
                     self.speech_bubble = "Kembali ke pos!"
                     self.speech_timer = 1.5
                 else:
-                    self._patrol_step_towards(closest_wp)
+                    if not self._patrol_step_towards(closest_wp):
+                        # Target waypoint tak terjangkau (misal jembatan putus) -> hentikan loop macet
+                        self.is_returning_to_patrol = False
         elif self.is_patrol and not self.moving and self.waypoints:
             self.patrol_timer += dt
             target_wp = self.waypoints[self.current_waypoint_idx]
@@ -209,14 +212,16 @@ class NPC:
             return True
         return False
 
-    def _patrol_step_towards(self, target_grid):
+    def _patrol_step_towards(self, target_grid) -> bool:
         if self.moving or self.grid == tuple(target_grid):
-            return
+            return False
         run = self.dispatch.get(self.algorithm, self.dispatch["A_STAR_MANHATTAN"])
         result = run(self.grid, tuple(target_grid), self.grid_manager, None)
         path = result.get("path", [])
         if len(path) > 1:
             self.move_to_grid(path[1])
+            return True
+        return False
 
     def _is_search_focused(self) -> bool:
         """Cek apakah NPC ini yang menjadi fokus visualisasi pathfinding & metrik Tab Search."""

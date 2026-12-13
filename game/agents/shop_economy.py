@@ -7,6 +7,7 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 from ..core import config
+from ..core.item_catalog import get_full_item_catalog, get_item_meta
 
 
 class ShopEconomy:
@@ -16,6 +17,15 @@ class ShopEconomy:
     MAX_DISPLAY_SLOTS = 9
     POTION_COST_GOLD = 40
     SUPPLY_CRATE_COST_GOLD = 100
+    WAREHOUSE_CHEST_ORDER = ("storage_vault", "storage_vault_2", "storage_vault_3")
+    WAREHOUSE_CHEST_BASE_CAP = 10
+    WAREHOUSE_CHEST_MAX_CAP = 20
+    WAREHOUSE_CHEST_CAP_STEP = 2
+    WAREHOUSE_CHEST_UNLOCK_COSTS: Dict[str, int] = {
+        "storage_vault": 0,
+        "storage_vault_2": 120,
+        "storage_vault_3": 220,
+    }
     COIN_ICON_PATH = "ui/shop_icons/coin/a_shining_gold_coin_with_a_cat/rotations/south.png"
     UPGRADE_DEFS: Dict[str, Dict[str, Any]] = {
         "table_tier": {
@@ -157,16 +167,56 @@ class ShopEconomy:
             for al in item.get("aliases", []):
                 self.alias_to_id[str(al).lower()] = iid
 
+        # Daftarkan juga seluruh item dari item_catalog (ui/items + Icons) agar bisa dijual di toko
+        for cid, cmeta in get_full_item_catalog().items():
+            if cid not in self.catalog:
+                self.catalog[cid] = {
+                    "id": cid,
+                    "name": cmeta["name"],
+                    "category": cmeta.get("category", "Artefak"),
+                    "rarity": "Langka",
+                    "base_price": int(cmeta.get("base_price", 75)),
+                    "atk_stat": cmeta.get("stat_text", ""),
+                    "icon_path": cmeta.get("icon_path", ""),
+                    "lore_rag": cmeta.get("desc", ""),
+                    "aliases": [cid.lower(), cmeta["name"].lower()],
+                    "sellable": True,
+                }
+            self.alias_to_id.setdefault(cid.lower(), cid)
+            self.alias_to_id.setdefault(cmeta["name"].lower(), cid)
+
     def reset(self) -> None:
         self.gold = 50
-        self.warehouse_stock = {
-            "ancient_bronze_sword": 2,
-            "golden_amulet": 1,
-            "weathered_stone_tablet": 1,
+        self.warehouse_chests_state: Dict[str, Dict[str, Any]] = {
+            "storage_vault": {
+                "id": "storage_vault",
+                "name": "Peti Gudang 1",
+                "unlocked": True,
+                "capacity": self.WAREHOUSE_CHEST_BASE_CAP,
+                "upgrade_level": 0,
+                "items": [],
+            },
+            "storage_vault_2": {
+                "id": "storage_vault_2",
+                "name": "Peti Gudang 2",
+                "unlocked": False,
+                "capacity": self.WAREHOUSE_CHEST_BASE_CAP,
+                "upgrade_level": 0,
+                "items": [],
+            },
+            "storage_vault_3": {
+                "id": "storage_vault_3",
+                "name": "Peti Gudang 3",
+                "unlocked": False,
+                "capacity": self.WAREHOUSE_CHEST_BASE_CAP,
+                "upgrade_level": 0,
+                "items": [],
+            },
         }
-        self.display_stock = {
-            "ancient_bronze_sword": 1,
-        }
+        self._rebuild_warehouse_stock_from_chests()
+        self.display_slots: List[Optional[Dict[str, Any]]] = [None] * self.MAX_DISPLAY_SLOTS
+        self.display_stock: Dict[str, int] = {}
+        self.shop_is_open: bool = False
         self.hired_cashier = None
         self.hired_stocker = None
         self.hired_orchestrator = None
@@ -233,6 +283,251 @@ class ShopEconomy:
         lv = self.get_upgrade_level("cashier_tier")
         return dict(self.UPGRADE_DEFS["cashier_tier"]["levels"][lv])
 
+    def _rebuild_display_stock_from_slots(self) -> None:
+        """Sinkronkan kamus agregat display_stock dari 9 slot meja etalase."""
+        agg: Dict[str, int] = {}
+        max_slots = self.get_max_display_slots()
+        for idx, slot in enumerate(self.display_slots):
+            if idx >= max_slots or not slot:
+                continue
+            iid = slot.get("item_id")
+            if iid:
+                agg[iid] = agg.get(iid, 0) + 1
+        self.display_stock = agg
+
+    def place_item_on_display_slot(
+        self,
+        player: Any,
+        source: str,
+        source_ref: Any,
+        slot_idx: int,
+    ) -> Tuple[bool, str]:
+        """Memajang 1 item ke slot meja etalase tertentu dengan harga jual katalog."""
+        max_slots = self.get_max_display_slots()
+        if slot_idx < 0 or slot_idx >= max_slots:
+            return False, "Slot meja etalase ini belum terbuka (upgrade Meja & Etalase)."
+        if self.display_slots[slot_idx] is not None:
+            return False, "Slot meja ini sudah terisi! Ambil dulu atau pilih slot kosong."
+
+        iid: Optional[str] = None
+        if source == "player":
+            if not player or not hasattr(player, "inventory"):
+                return False, "Tas inventaris tidak ditemukan."
+            inv_idx = int(source_ref)
+            if inv_idx < 0 or inv_idx >= len(player.inventory):
+                return False, "Slot tas tidak valid."
+            raw_key = str(player.inventory[inv_idx])
+            if self.is_forbidden_item(raw_key):
+                return False, "Kunci Rune tidak boleh dijual di meja etalase."
+            iid = self.resolve_item_id(raw_key)
+            if not iid or iid not in self.catalog:
+                return False, f"Item '{raw_key}' tidak bisa dijual."
+            player.inventory.pop(inv_idx)
+            atk_b, def_b = self.ITEM_STAT_BUFFS.get(raw_key, (None, None))
+            if atk_b is None:
+                meta = get_item_meta(raw_key)
+                atk_b = int(meta.get("atk_bonus", 0))
+                def_b = int(meta.get("def_bonus", 0))
+            player.atk_bonus = max(0, int(getattr(player, "atk_bonus", 0)) - atk_b)
+            player.def_bonus = max(0, int(getattr(player, "def_bonus", 0)) - def_b)
+        elif source == "chest":
+            chest_id, item_idx = source_ref
+            st = self.warehouse_chests_state.get(chest_id)
+            if not st or not st.get("unlocked", False):
+                return False, "Peti gudang tidak terbuka."
+            if item_idx < 0 or item_idx >= len(st["items"]):
+                return False, "Slot peti gudang tidak valid."
+            iid = st["items"].pop(item_idx)
+            self._rebuild_warehouse_stock_from_chests()
+        else:
+            return False, "Sumber item tidak dikenal."
+
+        sell_price = self.get_sell_price(iid)
+        self.display_slots[slot_idx] = {"item_id": iid, "price": sell_price, "reserved_by": None}
+        self._rebuild_display_stock_from_slots()
+        info = self.catalog.get(iid, {})
+        return True, f"{info.get('name', iid)} dipajang di Slot {slot_idx + 1} ({sell_price}G)!"
+
+    def remove_item_from_display_slot(self, player: Any, slot_idx: int) -> Tuple[bool, str]:
+        """Mengambil kembali item dari slot meja ke Tas Bolu (atau Peti Gudang jika tas penuh)."""
+        if slot_idx < 0 or slot_idx >= len(self.display_slots):
+            return False, "Slot tidak valid."
+        slot = self.display_slots[slot_idx]
+        if not slot:
+            return False, "Slot meja sudah kosong."
+        if slot.get("reserved_by"):
+            return False, "Item sedang dibawa pelanggan ke meja kasir!"
+
+        iid = slot["item_id"]
+        info = self.catalog.get(iid, {})
+        if player and hasattr(player, "is_inventory_full") and not player.is_inventory_full():
+            player.inventory.append(iid)
+            meta = get_item_meta(iid)
+            if meta.get("atk_bonus", 0):
+                player.atk_bonus = int(getattr(player, "atk_bonus", 0)) + int(meta["atk_bonus"])
+            if meta.get("def_bonus", 0):
+                player.def_bonus = int(getattr(player, "def_bonus", 0)) + int(meta["def_bonus"])
+            self.display_slots[slot_idx] = None
+            self._rebuild_display_stock_from_slots()
+            return True, f"{info.get('name', iid)} diambil kembali ke Tas Bolu."
+
+        # Fallback: coba masukkan ke Peti Gudang yang terbuka
+        ok, _ = self.deposit_spoils(iid, qty=1)
+        if ok:
+            self.display_slots[slot_idx] = None
+            self._rebuild_display_stock_from_slots()
+            return True, f"Tas penuh — {info.get('name', iid)} dikembalikan ke Peti Gudang."
+        return False, "Tas Bolu dan semua Peti Gudang penuh!"
+
+    def unreserve_display_slot(self, npc_id: str) -> None:
+        for slot in self.display_slots:
+            if slot and slot.get("reserved_by") == npc_id:
+                slot["reserved_by"] = None
+
+    def toggle_shop_open(self) -> Tuple[bool, str]:
+        self.shop_is_open = not self.shop_is_open
+        if self.shop_is_open:
+            return True, "WARUNG DIBUKA! Pelanggan mulai berdatangan."
+        return False, "WARUNG DITUTUP! Kamu bisa menata meja & harga dengan santai."
+
+    def _rebuild_warehouse_stock_from_chests(self) -> None:
+        """Sinkronkan kamus agregat warehouse_stock dari isi seluruh peti gudang yang terbuka."""
+        agg: Dict[str, int] = {}
+        for cid in self.WAREHOUSE_CHEST_ORDER:
+            st = self.warehouse_chests_state.get(cid)
+            if not st or not st.get("unlocked", False):
+                continue
+            for iid in st.get("items", []):
+                agg[iid] = agg.get(iid, 0) + 1
+        self.warehouse_stock = agg
+
+    def get_warehouse_chest(self, chest_id: str) -> Optional[Dict[str, Any]]:
+        return self.warehouse_chests_state.get(chest_id)
+
+    def is_warehouse_chest_unlocked(self, chest_id: str) -> bool:
+        st = self.warehouse_chests_state.get(chest_id)
+        return bool(st and st.get("unlocked", False))
+
+    def get_warehouse_chest_unlock_cost(self, chest_id: str) -> int:
+        return int(self.WAREHOUSE_CHEST_UNLOCK_COSTS.get(chest_id, 150))
+
+    def get_warehouse_chest_upgrade_cost(self, chest_id: str) -> int:
+        st = self.warehouse_chests_state.get(chest_id)
+        lv = int(st.get("upgrade_level", 0)) if st else 0
+        return 60 + lv * 25
+
+    def unlock_warehouse_chest(self, chest_id: str) -> Tuple[bool, str]:
+        """Membuka kunci Peti Gudang 2 / 3 menggunakan Gold."""
+        st = self.warehouse_chests_state.get(chest_id)
+        if not st:
+            return False, "Peti gudang tidak ditemukan."
+        if st.get("unlocked", False):
+            return False, f"{st['name']} sudah terbuka."
+        cost = self.get_warehouse_chest_unlock_cost(chest_id)
+        if self.gold < cost:
+            return False, f"Koin tidak cukup (butuh {cost}G, saldo {self.gold}G)."
+        self.gold -= cost
+        st["unlocked"] = True
+        self._rebuild_warehouse_stock_from_chests()
+        return True, f"{st['name']} berhasil dibuka (-{cost}G)! Kapasitas {st['capacity']} slot."
+
+    def upgrade_warehouse_chest_capacity(self, chest_id: str) -> Tuple[bool, str]:
+        """Menambah kapasitas slot peti gudang (+2 slot, maksimal 20 slot) menggunakan Gold."""
+        st = self.warehouse_chests_state.get(chest_id)
+        if not st:
+            return False, "Peti gudang tidak ditemukan."
+        if not st.get("unlocked", False):
+            return False, f"Buka kunci {st['name']} terlebih dahulu."
+        cur_cap = int(st.get("capacity", self.WAREHOUSE_CHEST_BASE_CAP))
+        if cur_cap >= self.WAREHOUSE_CHEST_MAX_CAP:
+            return False, f"{st['name']} sudah mencapai kapasitas maksimal ({self.WAREHOUSE_CHEST_MAX_CAP} slot)."
+        cost = self.get_warehouse_chest_upgrade_cost(chest_id)
+        if self.gold < cost:
+            return False, f"Koin tidak cukup (butuh {cost}G, saldo {self.gold}G)."
+        self.gold -= cost
+        new_cap = min(self.WAREHOUSE_CHEST_MAX_CAP, cur_cap + self.WAREHOUSE_CHEST_CAP_STEP)
+        st["capacity"] = new_cap
+        st["upgrade_level"] = int(st.get("upgrade_level", 0)) + 1
+        return True, f"Kapasitas {st['name']} naik ke {new_cap}/{self.WAREHOUSE_CHEST_MAX_CAP} slot (-{cost}G)!"
+
+    def transfer_player_item_to_chest(self, player: Any, inv_index: int, chest_id: str) -> Tuple[bool, str]:
+        """Memindahkan 1 item secara manual dari tas inventaris Bolu ke Peti Gudang tertentu."""
+        if not player or not hasattr(player, "inventory"):
+            return False, "Inventaris pemain tidak ditemukan."
+        st = self.warehouse_chests_state.get(chest_id)
+        if not st:
+            return False, "Peti gudang tidak ditemukan."
+        if not st.get("unlocked", False):
+            return False, f"{st['name']} masih terkunci! Upgrade untuk membukanya."
+        if len(st["items"]) >= int(st["capacity"]):
+            return False, f"{st['name']} penuh ({len(st['items'])}/{st['capacity']})! Upgrade kapasitas peti."
+        if inv_index < 0 or inv_index >= len(player.inventory):
+            return False, "Slot item tas tidak valid."
+
+        raw_key = str(player.inventory[inv_index])
+        if self.is_forbidden_item(raw_key):
+            return False, "Kunci Rune tidak boleh dipindahkan ke peti gudang."
+        iid = self.resolve_item_id(raw_key)
+        if not iid or iid not in self.catalog:
+            return False, f"Item '{raw_key}' tidak bisa disimpan di peti gudang."
+
+        # Hapus dari tas & lepas buff stat jika ada
+        player.inventory.pop(inv_index)
+        atk_b, def_b = self.ITEM_STAT_BUFFS.get(raw_key, (None, None))
+        if atk_b is None:
+            meta = get_item_meta(raw_key)
+            atk_b = int(meta.get("atk_bonus", 0))
+            def_b = int(meta.get("def_bonus", 0))
+        player.atk_bonus = max(0, int(getattr(player, "atk_bonus", 0)) - atk_b)
+        player.def_bonus = max(0, int(getattr(player, "def_bonus", 0)) - def_b)
+
+        st["items"].append(iid)
+        self._rebuild_warehouse_stock_from_chests()
+        info = self.catalog.get(iid, {})
+        return True, f"{info.get('name', iid)} dipindahkan ke {st['name']}."
+
+    def transfer_chest_item_to_player(self, player: Any, chest_id: str, item_index: int) -> Tuple[bool, str]:
+        """Mengambil 1 item secara manual dari Peti Gudang kembali ke tas inventaris Bolu."""
+        if not player or not hasattr(player, "inventory"):
+            return False, "Inventaris pemain tidak ditemukan."
+        st = self.warehouse_chests_state.get(chest_id)
+        if not st or not st.get("unlocked", False):
+            return False, "Peti gudang tidak tersedia."
+        if item_index < 0 or item_index >= len(st["items"]):
+            return False, "Slot item peti tidak valid."
+        if hasattr(player, "is_inventory_full") and player.is_inventory_full():
+            max_s = getattr(player, "max_inventory_slots", 7)
+            return False, f"Tas inventaris Bolu penuh ({len(player.inventory)}/{max_s})!"
+
+        iid = st["items"].pop(item_index)
+        player.inventory.append(iid)
+        # Pasang kembali buff stat jika item punya bonus tempur (item dari ui/items)
+        meta = get_item_meta(iid)
+        atk_b = int(meta.get("atk_bonus", 0))
+        def_b = int(meta.get("def_bonus", 0))
+        if atk_b:
+            player.atk_bonus = int(getattr(player, "atk_bonus", 0)) + atk_b
+        if def_b:
+            player.def_bonus = int(getattr(player, "def_bonus", 0)) + def_b
+
+        self._rebuild_warehouse_stock_from_chests()
+        info = self.catalog.get(iid, {})
+        return True, f"{info.get('name', iid)} diambil kembali ke tas Bolu."
+
+    def upgrade_player_inventory(self, player: Any, max_slots_cap: int = 20) -> Tuple[bool, str]:
+        """Menambah +1 slot kapasitas tas inventaris pemain menggunakan Gold/Koin."""
+        if not player or not hasattr(player, "max_inventory_slots"):
+            return False, "Player tidak ditemukan."
+        if player.max_inventory_slots >= max_slots_cap:
+            return False, f"Kapasitas tas sudah maksimal ({max_slots_cap} slot)."
+        cost = player.get_inventory_upgrade_cost()
+        if self.gold < cost:
+            return False, f"Koin tidak cukup (butuh {cost}G, saldo {self.gold}G)."
+        self.gold -= cost
+        player.max_inventory_slots += 1
+        player.inventory_upgrade_level += 1
+        return True, f"Slot tas bertambah menjadi {player.max_inventory_slots} (-{cost}G)!"
+
     def purchase_upgrade(self, key: str) -> Tuple[bool, str]:
         u = self.UPGRADE_DEFS.get(key)
         if not u:
@@ -289,7 +584,7 @@ class ShopEconomy:
         return int(round(base))
 
     def deposit_spoils(self, raw_item_name: str, qty: int = 1) -> Tuple[bool, str]:
-        """Menyetor rampasan perang / item non-kunci ke Gudang Warung (Guardrail: tolak Kunci Rune)."""
+        """Menyetor rampasan perang / item non-kunci ke Peti Gudang Warung yang masih memiliki slot kosong."""
         if self.is_forbidden_item(raw_item_name):
             return False, f"HARNESS REJECT: '{raw_item_name}' adalah Kunci Misi (tidak boleh dijual)."
         iid = self.resolve_item_id(raw_item_name)
@@ -298,8 +593,25 @@ class ShopEconomy:
         info = self.catalog[iid]
         if not info.get("sellable", True):
             return False, f"Item '{info['name']}' berstatus tidak untuk dijual."
-        self.warehouse_stock[iid] = self.warehouse_stock.get(iid, 0) + max(1, qty)
-        return True, f"{info['name']} x{qty} masuk ke Gudang Warung."
+        need = max(1, qty)
+        placed = 0
+        for cid in self.WAREHOUSE_CHEST_ORDER:
+            st = self.warehouse_chests_state.get(cid)
+            if not st or not st.get("unlocked", False):
+                continue
+            free = int(st["capacity"]) - len(st["items"])
+            if free <= 0:
+                continue
+            take = min(free, need - placed)
+            for _ in range(take):
+                st["items"].append(iid)
+            placed += take
+            if placed >= need:
+                break
+        if placed <= 0:
+            return False, "Semua Peti Gudang penuh! Upgrade kapasitas atau buka kunci peti baru."
+        self._rebuild_warehouse_stock_from_chests()
+        return True, f"{info['name']} x{placed} masuk ke Gudang Warung."
 
     def sync_from_player_inventory(self, player: Any) -> int:
         """Menyetor item rampasan dari tas Bolu ke Gudang, menghapusnya dari tas & melepas buff senjatanya."""
@@ -342,7 +654,11 @@ class ShopEconomy:
                 ok, _ = self.deposit_spoils(key_str, qty=1)
                 if ok:
                     added += 1
-                    atk_b, def_b = self.ITEM_STAT_BUFFS.get(key_str, (0, 0))
+                    atk_b, def_b = self.ITEM_STAT_BUFFS.get(key_str, (None, None))
+                    if atk_b is None:
+                        meta = get_item_meta(key_str)
+                        atk_b = int(meta.get("atk_bonus", 0))
+                        def_b = int(meta.get("def_bonus", 0))
                     player.atk_bonus = max(0, int(getattr(player, "atk_bonus", 0)) - atk_b)
                     player.def_bonus = max(0, int(getattr(player, "def_bonus", 0)) - def_b)
                     continue
@@ -387,10 +703,32 @@ class ShopEconomy:
         actual = min(qty, self.warehouse_stock.get(target_id, 0), max_slots - self.total_display_count())
         if actual <= 0:
             return None
-        self.warehouse_stock[target_id] -= actual
-        if self.warehouse_stock[target_id] <= 0:
-            del self.warehouse_stock[target_id]
-        self.display_stock[target_id] = self.display_stock.get(target_id, 0) + actual
+        # Hapus item dari peti gudang yang menyimpannya
+        removed = 0
+        for cid in self.WAREHOUSE_CHEST_ORDER:
+            st = self.warehouse_chests_state.get(cid)
+            if not st or not st.get("unlocked", False):
+                continue
+            while removed < actual and target_id in st["items"]:
+                st["items"].remove(target_id)
+                removed += 1
+            if removed >= actual:
+                break
+        self._rebuild_warehouse_stock_from_chests()
+        # Masukkan ke slot meja etalase kosong pertama dengan harga jual katalog
+        placed_slots = 0
+        sell_p = self.get_sell_price(target_id)
+        for s_idx in range(max_slots):
+            if placed_slots >= actual:
+                break
+            if self.display_slots[s_idx] is None:
+                self.display_slots[s_idx] = {
+                    "item_id": target_id,
+                    "price": sell_p,
+                    "reserved_by": None,
+                }
+                placed_slots += 1
+        self._rebuild_display_stock_from_slots()
         return target_id
 
     def complete_sale(
@@ -401,23 +739,50 @@ class ShopEconomy:
         cashier_name: Optional[str] = None,
         final_price_override: Optional[int] = None,
         negotiation_note: str = "",
+        slot_idx: Optional[int] = None,
+        manual_by_player: bool = False,
     ) -> Optional[Dict[str, Any]]:
         """Mencatat transaksi penjualan dari etalase beserta potongan komisi kontrak Kasir."""
-        if self.display_stock.get(item_id, 0) <= 0:
+        # Cari slot meja yang sesuai
+        chosen_slot_idx = None
+        if slot_idx is not None and 0 <= slot_idx < len(self.display_slots):
+            s = self.display_slots[slot_idx]
+            if s and s.get("item_id") == item_id:
+                chosen_slot_idx = slot_idx
+        if chosen_slot_idx is None:
+            for idx, s in enumerate(self.display_slots):
+                if s and s.get("item_id") == item_id:
+                    chosen_slot_idx = idx
+                    break
+
+        if chosen_slot_idx is None and self.display_stock.get(item_id, 0) <= 0:
             return None
         info = self.catalog.get(item_id)
         if not info:
             return None
 
-        self.display_stock[item_id] -= 1
-        if self.display_stock[item_id] <= 0:
-            del self.display_stock[item_id]
+        slot_price = None
+        if chosen_slot_idx is not None:
+            slot_price = self.display_slots[chosen_slot_idx].get("price")
+            self.display_slots[chosen_slot_idx] = None
+            self._rebuild_display_stock_from_slots()
+        else:
+            self.display_stock[item_id] -= 1
+            if self.display_stock[item_id] <= 0:
+                del self.display_stock[item_id]
 
         if final_price_override is not None and final_price_override > 0:
-            gross = max(10, int(final_price_override))
+            gross = max(1, int(final_price_override))
+        elif slot_price is not None and slot_price > 0:
+            gross = max(1, int(round(slot_price * price_multiplier)))
         else:
-            gross = max(10, int(round(self.get_sell_price(item_id) * price_multiplier)))
-        comm_rate = float(self.hired_cashier.get("commission", 0.15)) if self.hired_cashier else 0.0
+            gross = max(1, int(round(self.get_sell_price(item_id) * price_multiplier)))
+
+        # Jika Bolu melayani sendiri di kasir -> 0% komisi!
+        if manual_by_player:
+            comm_rate = 0.0
+        else:
+            comm_rate = float(self.hired_cashier.get("commission", 0.15)) if self.hired_cashier else 0.0
         commission = int(round(gross * comm_rate))
         net = max(1, gross - commission)
 
@@ -442,7 +807,7 @@ class ShopEconomy:
             "commission_pct": int(round(comm_rate * 100)),
             "net_gold": net,
             "note": negotiation_note,
-            "cashier": cashier_name or (self.hired_cashier["name"] if self.hired_cashier else "Bolu"),
+            "cashier": "Bolu (Manual)" if manual_by_player else (cashier_name or (self.hired_cashier["name"] if self.hired_cashier else "Bolu")),
             "timestamp": time.strftime("%H:%M:%S"),
         }
         self.sales_ledger.insert(0, entry)

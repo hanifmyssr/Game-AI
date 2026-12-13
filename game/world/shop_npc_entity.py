@@ -24,11 +24,19 @@ class SheetSprite:
             "up": [],
             "idle": [],
         }
+        self.idle_frames: Dict[str, pygame.Surface] = {}
         self.dir = "down"
         self.walk_index = 0
         self.timer = 0.0
         self._load_directory(directory)
         self.current_image = self._get_idle_frame()
+
+    @staticmethod
+    def _crop_tight(img: pygame.Surface) -> pygame.Surface:
+        bbox = img.get_bounding_rect()
+        if bbox.width > 0 and bbox.height > 0:
+            return img.subsurface(bbox).copy()
+        return img
 
     def _load_directory(self, directory: str) -> None:
         if not directory or not os.path.isdir(directory):
@@ -43,27 +51,40 @@ class SheetSprite:
             dir_map = {"down": "south", "right": "east", "left": "west", "up": "north"}
             any_loaded = False
             for game_dir, pix_dir in dir_map.items():
-                seq: List[pygame.Surface] = []
+                idle_img: Optional[pygame.Surface] = None
                 rot_p = os.path.join(rot_root, f"{pix_dir}.png")
                 if os.path.exists(rot_p):
                     try:
                         raw = pygame.image.load(rot_p)
-                        seq.append(raw.convert_alpha() if has_display else raw)
+                        idle_img = self._crop_tight(raw.convert_alpha() if has_display else raw)
                     except Exception:
                         pass
+
+                walk_seq: List[pygame.Surface] = []
                 wdir = os.path.join(walk_root, pix_dir)
                 if os.path.isdir(wdir):
                     for fn in sorted(f for f in os.listdir(wdir) if f.lower().endswith(".png")):
                         try:
                             raw = pygame.image.load(os.path.join(wdir, fn))
-                            seq.append(raw.convert_alpha() if has_display else raw)
+                            cropped = self._crop_tight(raw.convert_alpha() if has_display else raw)
+                            walk_seq.append(cropped)
                         except Exception:
                             pass
-                if seq:
-                    self.frames[game_dir] = seq
+
+                if idle_img is not None:
+                    self.idle_frames[game_dir] = idle_img
                     any_loaded = True
+                if walk_seq:
+                    self.frames[game_dir] = walk_seq
+                    any_loaded = True
+                elif idle_img is not None:
+                    self.frames[game_dir] = [idle_img]
+
             if any_loaded:
-                self.frames["idle"] = list(self.frames["down"])
+                if "down" in self.idle_frames:
+                    self.frames["idle"] = [self.idle_frames["down"]]
+                else:
+                    self.frames["idle"] = list(self.frames["down"])
                 return
 
         files = sorted(f for f in os.listdir(directory) if f.lower().endswith(".png"))
@@ -96,7 +117,16 @@ class SheetSprite:
             self.frames["up"] = loaded
             self.frames["idle"] = loaded
 
+        # Perbaiki arah hadap sprite sheet Wizard, Cleric, dan Orc yang baris 'right'-nya menghadap kiri
+        dir_low = directory.lower()
+        if any(k in dir_low for k in ("wizard", "cleric", "orc")) and self.frames["right"]:
+            self.frames["right"] = [pygame.transform.flip(img, True, False) for img in self.frames["right"]]
+
     def _get_idle_frame(self) -> pygame.Surface:
+        if self.dir in self.idle_frames:
+            return self.idle_frames[self.dir]
+        if "down" in self.idle_frames:
+            return self.idle_frames["down"]
         seq = self.frames.get(self.dir) or self.frames.get("down")
         if seq:
             return seq[0]
@@ -116,7 +146,7 @@ class SheetSprite:
             return
         if is_moving:
             self.timer += dt
-            if self.timer >= 0.13:
+            if self.timer >= 0.10:
                 self.timer = 0.0
                 self.walk_index = (self.walk_index + 1) % len(seq)
             self.current_image = seq[self.walk_index % len(seq)]
@@ -124,7 +154,7 @@ class SheetSprite:
             # Berdiri diam di pose idle (tidak beranimasi jalan di tempat)
             self.walk_index = 0
             self.timer = 0.0
-            self.current_image = seq[0]
+            self.current_image = self._get_idle_frame()
 
 
 class ShopNPCEntity:
@@ -228,13 +258,20 @@ class ShopNPCEntity:
         self.moving = True
         return True
 
-    def update(self, dt: float) -> None:
+    def update(self, dt: float, shop_is_open: bool = True) -> None:
         if self.shop_reentry_cooldown > 0.0:
             self.shop_reentry_cooldown = max(0.0, self.shop_reentry_cooldown - dt)
         if self.speech_timer > 0.0:
             self.speech_timer = max(0.0, self.speech_timer - dt)
             if self.speech_timer <= 0.0 and self.kind != "CANDIDATE":
                 self.speech_bubble = ""
+
+        # Jika toko ditutup saat pelanggan sedang menuju pintu, batalkan agar tidak menumpuk di pintu
+        if self.kind == "CUSTOMER" and self.heading_to_shop and not shop_is_open:
+            self.heading_to_shop = False
+            self.path = []
+            self.speech_bubble = ""
+            self.shop_reentry_cooldown = 8.0
 
         # Jika sedang diam dan siap mulai melangkah
         if not self.moving and self.path and not self.paused_for_chat:
@@ -268,9 +305,10 @@ class ShopNPCEntity:
                 self.wander_timer = random.uniform(1.6, 3.8)
                 self.heading_to_shop = False
 
-                # Potensi pelanggan berjalan menuju pintu toko untuk masuk belanja
+                # Potensi pelanggan berjalan menuju pintu toko hanya saat toko sedang BUKA
                 if (
-                    self.kind == "CUSTOMER"
+                    shop_is_open
+                    and self.kind == "CUSTOMER"
                     and self.shop_reentry_cooldown <= 0.0
                     and self.shop_door_target is not None
                     and self.grid != self.shop_door_target

@@ -5591,24 +5591,24 @@
     ],
     "orchestrator_spot": [
       8,
-      5
+      3
     ],
     "cashier_spot": [
-      11,
-      6
+      5,
+      4
     ],
     "customer_queue": [
       [
-        9,
+        5,
+        6
+      ],
+      [
+        6,
         7
       ],
       [
-        8,
-        8
-      ],
-      [
         7,
-        9
+        8
       ]
     ],
     "display_shelves": [
@@ -5627,52 +5627,115 @@
     ],
     "display_tables": [
       [
-        [2, 10],
-        [3, 10],
-        [4, 10]
+        [
+          2,
+          10
+        ],
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          10
+        ]
       ],
       [
-        [12, 10],
-        [13, 10],
-        [14, 10]
+        [
+          12,
+          10
+        ],
+        [
+          13,
+          10
+        ],
+        [
+          14,
+          10
+        ]
       ],
       [
-        [12, 5],
-        [13, 5],
-        [14, 5]
+        [
+          12,
+          5
+        ],
+        [
+          13,
+          5
+        ],
+        [
+          14,
+          5
+        ]
       ]
     ],
     "display_rack_slots": [
-      [2, 10],
-      [3, 10],
-      [4, 10],
-      [12, 10],
-      [13, 10],
-      [14, 10],
-      [12, 5],
-      [13, 5],
-      [14, 5]
+      [
+        2,
+        10
+      ],
+      [
+        3,
+        10
+      ],
+      [
+        4,
+        10
+      ],
+      [
+        12,
+        10
+      ],
+      [
+        13,
+        10
+      ],
+      [
+        14,
+        10
+      ],
+      [
+        12,
+        5
+      ],
+      [
+        13,
+        5
+      ],
+      [
+        14,
+        5
+      ]
     ],
     "shop_chests": [
       {
-        "id": "supply_weapons",
-        "name": "Peti Suplai Senjata",
-        "kind": "LOOT",
-        "pos": [15, 3],
-        "loot": ["iron_battle_axe", "steel_kite_shield", "horned_knight_helm"]
-      },
-      {
-        "id": "supply_artefacts",
-        "name": "Peti Artefak Kolektor",
-        "kind": "LOOT",
-        "pos": [15, 13],
-        "loot": ["amber_gemstone", "crimson_orb", "sapphire_pendant", "ancient_spell_scroll", "pure_blue_elixir"]
-      },
-      {
         "id": "storage_vault",
-        "name": "Peti Gudang Warung",
+        "name": "Peti Gudang 1",
         "kind": "STORAGE",
-        "pos": [1, 4],
+        "pos": [
+          1,
+          4
+        ],
+        "loot": []
+      },
+      {
+        "id": "storage_vault_2",
+        "name": "Peti Gudang 2",
+        "kind": "STORAGE",
+        "pos": [
+          1,
+          3
+        ],
+        "loot": []
+      },
+      {
+        "id": "storage_vault_3",
+        "name": "Peti Gudang 3",
+        "kind": "STORAGE",
+        "pos": [
+          3,
+          3
+        ],
         "loot": []
       }
     ]

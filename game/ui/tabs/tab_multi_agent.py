@@ -79,22 +79,6 @@ class TabMultiAgent:
         )
         self.status_msg: str = ""
         self.status_timer: float = 0.0
-        self._coin_surf: Optional[pygame.Surface] = None
-
-    def _get_coin_icon(self) -> Optional[pygame.Surface]:
-        if self._coin_surf is not None:
-            return self._coin_surf
-        rel = "ui/shop_icons/coin/a_shining_gold_coin_with_a_cat/rotations/south.png"
-        full = os.path.join(config.ASSET_DIR, rel.replace("/", os.sep))
-        if os.path.exists(full):
-            try:
-                raw = pygame.image.load(full)
-                if pygame.display.get_surface() is not None:
-                    raw = raw.convert_alpha()
-                self._coin_surf = pygame.transform.smoothscale(raw, (18, 18))
-            except Exception:
-                self._coin_surf = None
-        return self._coin_surf
 
     def _on_open_upgrade(self) -> None:
         modal = getattr(self.app, "shop_upgrade_modal", None)
@@ -192,14 +176,11 @@ class TabMultiAgent:
             surface.blit(font_sm.render("Modul Multi-Agent Warung belum aktif.", True, config.COLOR_TEXT_SECONDARY), (cx + 12, cy + 24))
             return
 
-        # 1. METRIK GOLD (dengan Ikon Koin Asli) & STOK GUDANG / ETALASE
+        # 1. METRIK GOLD & STOK GUDANG / ETALASE
         tile_w = (card_w - 10) // 2
         tile_h = 56
         gold_tile = pygame.Rect(cx, cy, tile_w, tile_h)
-        draw_metric_tile(surface, gold_tile, f"Gold Warung (Lv.{econ.get_shop_overall_level()})", f"      {econ.gold} G", val_color=config.COLOR_ACCENT_GOLD, font_lbl=font_tiny, font_val=font_sm)
-        coin_ic = self._get_coin_icon()
-        if coin_ic:
-            surface.blit(coin_ic, (gold_tile.x + 10, gold_tile.y + 27))
+        draw_metric_tile(surface, gold_tile, f"Gold Warung (Lv.{econ.get_shop_overall_level()})", f"{econ.gold} G", val_color=config.COLOR_ACCENT_GOLD, font_lbl=font_tiny, font_val=font_sm)
         draw_metric_tile(surface, pygame.Rect(cx + tile_w + 10, cy, tile_w, tile_h), "Stok (Gudang / Rak)", f"{econ.total_warehouse_count()} / {econ.total_display_count()} ({econ.get_max_display_slots()} max)", val_color=config.COLOR_ACCENT_BLUE, font_lbl=font_tiny, font_val=font_sm)
 
         # 2. KARTU PEGAWAI & KONTRAK AKTIF

@@ -16,6 +16,7 @@ from ..ai.battle_ai import (
     MAX_POTIONS,
 )
 from .npc_squad import NPCSquad, NPCMember
+from ..core.item_catalog import pick_random_loot_item_id, get_item_meta
 
 
 # Pemetaan aksi -> teks pendek yang ditampilkan di atas karakter
@@ -106,73 +107,24 @@ class BattleSystem:
         self.last_loot = None
 
     def _get_spoils_of_war(self, npc_member: Optional[NPCMember]) -> Dict[str, Any]:
-        """Menghasilkan hadiah rampasan perang (Spoils of War) berdasarkan kelas NPC yang dikalahkan."""
-        ctype = getattr(npc_member, "char_type", "warrior").lower() if npc_member else "warrior"
-        if ctype == "warrior":
-            return {
-                "id": "sword_warrior",
-                "image_key": "item_sword",
-                "name": "Pedang Ksatria Oyen",
-                "icon": "⚔️",
-                "atk_bonus": 4,
-                "def_bonus": 1,
-                "potions": 0,
-                "stat_text": "+4 ATK, +1 DEF",
-                "desc": "Senjata rampasan dari Warrior. Kekuatan tebasan meningkat!",
-                "color": (255, 175, 45),
-            }
-        elif ctype == "ranger":
-            return {
-                "id": "bow_ranger",
-                "image_key": "item_bow",
-                "name": "Busur Presisi Kuro",
-                "icon": "🏹",
-                "atk_bonus": 3,
-                "def_bonus": 0,
-                "potions": 1,
-                "stat_text": "+3 ATK, +1 Ramuan Cadangan",
-                "desc": "Busur lincah dari Ranger. Menembus pertahanan lawan!",
-                "color": (50, 215, 100),
-            }
-        elif ctype == "assassin":
-            return {
-                "id": "dagger_assassin",
-                "image_key": "item_dagger",
-                "name": "Belati Bayangan Kage",
-                "icon": "🗡️",
-                "atk_bonus": 5,
-                "def_bonus": 0,
-                "potions": 0,
-                "stat_text": "+5 ATK Lethal",
-                "desc": "Belati beracun dari Assassin. Serangan kritis mematikan!",
-                "color": (205, 75, 235),
-            }
-        elif ctype == "mage":
-            return {
-                "id": "staff_mage",
-                "image_key": "mega_potion",
-                "name": "Tongkat Sihir Shiro",
-                "icon": "🔮",
-                "atk_bonus": 3,
-                "def_bonus": 2,
-                "potions": 0,
-                "stat_text": "+3 ATK, +2 DEF",
-                "desc": "Pusaka magis dari Mage. Melindungi dan memperkuat sihir!",
-                "color": (70, 175, 255),
-            }
-        else:
-            return {
-                "id": "shield_tank",
-                "image_key": "item_shield",
-                "name": "Perisai Tempur Kucing",
-                "icon": "🛡️",
-                "atk_bonus": 3,
-                "def_bonus": 2,
-                "potions": 0,
-                "stat_text": "+3 ATK, +2 DEF",
-                "desc": "Perisai baja penahan benturan musuh!",
-                "color": (255, 215, 60),
-            }
+        """Menghasilkan hadiah rampasan perang acak dari seluruh pool item (ui/items + Icons)."""
+        item_id = pick_random_loot_item_id()
+        meta = get_item_meta(item_id)
+        npc_name = getattr(npc_member, "name", "Musuh") if npc_member else "Musuh"
+        return {
+            "id": meta["id"],
+            "image_key": meta["id"],
+            "name": meta["name"],
+            "icon": "🎁",
+            "atk_bonus": int(meta.get("atk_bonus", 0)),
+            "def_bonus": int(meta.get("def_bonus", 0)),
+            "potions": int(meta.get("potions", 0)),
+            "heal_hp": int(meta.get("heal_hp", 0)),
+            "stat_text": meta.get("stat_text", meta.get("badge", "Artefak")),
+            "desc": f"Rampasan dari {npc_name}: {meta.get('desc', 'Item petualangan.')}",
+            "color": meta.get("color", (255, 175, 45)),
+            "stored_in_bag": True,
+        }
 
     def reset_with_squad(
         self,
@@ -514,12 +466,33 @@ class BattleSystem:
                 self.state.player_heavy_cd = 0
                 self.last_second_wind_heal = heal_amount
 
-                # Sistem Rampasan Perang (Spoils of War): Dapatkan item dari musuh yang tumbang!
+                # Sistem Rampasan Perang (Spoils of War): Dapatkan item acak dari musuh yang tumbang!
                 loot = self._get_spoils_of_war(active)
-                self.state.player_atk_bonus += loot["atk_bonus"]
-                self.state.player_def_bonus += loot["def_bonus"]
-                if loot.get("potions", 0) > 0:
-                    self.state.player_potions = min(MAX_POTIONS, self.state.player_potions + loot["potions"])
+                stored = True
+                if hasattr(self, "player") and self.player:
+                    if hasattr(self.player, "add_inventory_item"):
+                        stored = self.player.add_inventory_item(loot["id"])
+                    elif hasattr(self.player, "inventory") and isinstance(self.player.inventory, list):
+                        max_s = getattr(self.player, "max_inventory_slots", 7)
+                        if len(self.player.inventory) < max_s:
+                            self.player.inventory.append(loot["id"])
+                        else:
+                            stored = False
+
+                loot["stored_in_bag"] = stored
+                if stored:
+                    self.state.player_atk_bonus += loot["atk_bonus"]
+                    self.state.player_def_bonus += loot["def_bonus"]
+                    if loot.get("potions", 0) > 0:
+                        self.state.player_potions = min(MAX_POTIONS, self.state.player_potions + loot["potions"])
+                    if loot.get("heal_hp", 0) > 0:
+                        self.state.player_hp = min(self.state.player_max_hp, self.state.player_hp + loot["heal_hp"])
+                else:
+                    max_s = getattr(self.player, "max_inventory_slots", 7) if getattr(self, "player", None) else 7
+                    loot["stat_text"] = f"TAS PENUH ({max_s}/{max_s})"
+                    loot["desc"] = f"Tas inventaris penuh! {loot['name']} tidak bisa dimasukkan. Upgrade kapasitas tas dengan koin di Tab 1."
+                    loot["color"] = (195, 55, 55)
+
                 self.last_loot = loot
 
                 if hasattr(self, "player") and self.player:
@@ -527,15 +500,13 @@ class BattleSystem:
                     self.player.persistent_potions = self.state.player_potions
                     self.player.atk_bonus = self.state.player_atk_bonus
                     self.player.def_bonus = self.state.player_def_bonus
-                    if hasattr(self.player, "inventory") and isinstance(self.player.inventory, list):
-                        if loot["name"] not in self.player.inventory:
-                            self.player.inventory.append(loot["name"])
-                        if loot.get("image_key") and loot["image_key"] not in self.player.inventory:
-                            self.player.inventory.append(loot["image_key"])
 
                 self.log(f"[KO] {active.name if active else 'NPC'} Tumbang! {next_npc.name} masuk ke arena duel!")
                 self.log(f"[+] SECOND WIND! Player pulih +{heal_amount} HP, +1 Potion, Cooldown Heavy Attack siap!")
-                self.log(f"[LOOT] RAMPASAN PERANG: Merebut {loot['name']}! ({loot['desc']})")
+                if stored:
+                    self.log(f"[LOOT] RAMPASAN PERANG: {loot['name']} masuk ke tas inventaris! ({loot['stat_text']})")
+                else:
+                    self.log(f"[TAS PENUH] {loot['name']} tidak dapat dimasukkan karena slot tas penuh!")
                 self._set_action_text("PLAYER", "SECOND WIND!", f"(+{heal_amount} HP, +1 Pot)")
                 self._set_action_text("NPC", "TAG-IN!", next_npc.name)
 
@@ -574,15 +545,38 @@ class BattleSystem:
                 final_active = self.squad.get_active_member() if self.squad else None
                 if final_active:
                     final_loot = self._get_spoils_of_war(final_active)
-                    self.state.player_atk_bonus += final_loot["atk_bonus"]
-                    self.state.player_def_bonus += final_loot["def_bonus"]
+                    stored = True
                     if hasattr(self, "player") and self.player:
+                        if hasattr(self.player, "add_inventory_item"):
+                            stored = self.player.add_inventory_item(final_loot["id"])
+                        elif hasattr(self.player, "inventory") and isinstance(self.player.inventory, list):
+                            max_s = getattr(self.player, "max_inventory_slots", 7)
+                            if len(self.player.inventory) < max_s:
+                                self.player.inventory.append(final_loot["id"])
+                            else:
+                                stored = False
+
+                    final_loot["stored_in_bag"] = stored
+                    if stored:
+                        self.state.player_atk_bonus += final_loot["atk_bonus"]
+                        self.state.player_def_bonus += final_loot["def_bonus"]
+                        if final_loot.get("potions", 0) > 0:
+                            self.state.player_potions = min(MAX_POTIONS, self.state.player_potions + final_loot["potions"])
+                        if final_loot.get("heal_hp", 0) > 0:
+                            self.state.player_hp = min(self.state.player_max_hp, self.state.player_hp + final_loot["heal_hp"])
+                    else:
+                        max_s = getattr(self.player, "max_inventory_slots", 7) if getattr(self, "player", None) else 7
+                        final_loot["stat_text"] = f"TAS PENUH ({max_s}/{max_s})"
+                        final_loot["desc"] = f"Tas inventaris penuh! {final_loot['name']} tidak bisa dimasukkan. Upgrade kapasitas tas dengan koin di Tab 1."
+                        final_loot["color"] = (195, 55, 55)
+
+                    if hasattr(self, "player") and self.player:
+                        self.player.persistent_hp = self.state.player_hp
+                        self.player.persistent_potions = self.state.player_potions
                         self.player.atk_bonus = self.state.player_atk_bonus
                         self.player.def_bonus = self.state.player_def_bonus
-                        if hasattr(self.player, "inventory") and isinstance(self.player.inventory, list):
-                            if final_loot["name"] not in self.player.inventory:
-                                self.player.inventory.append(final_loot["name"])
-                            if final_loot.get("image_key") and final_loot["image_key"] not in self.player.inventory:
-                                self.player.inventory.append(final_loot["image_key"])
-                    self.log(f"[LOOT] RAMPASAN FINAL: Merebut {final_loot['name']}! ({final_loot['desc']})")
+                    if stored:
+                        self.log(f"[LOOT] RAMPASAN FINAL: {final_loot['name']} masuk ke tas inventaris! ({final_loot['stat_text']})")
+                    else:
+                        self.log(f"[TAS PENUH] {final_loot['name']} tidak dapat dimasukkan karena slot tas penuh!")
                     self.last_loot = final_loot

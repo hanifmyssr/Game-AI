@@ -478,7 +478,7 @@ class TabMultiAgent:
                 r_txt = f"- {row['item_name']} -> {row['buyer']} (+{row['net_gold']}G){note_s}"
                 l_entries.append((self._wrap_text(font_tiny, r_txt, l_max_w), config.COLOR_TEXT_SECONDARY))
         elif not self.status_msg:
-            l_entries.append((self._wrap_text(font_tiny, "Belum ada transaksi penjualan tercatat.", config.COLOR_TEXT_MUTED), config.COLOR_TEXT_MUTED))
+            l_entries.append((self._wrap_text(font_tiny, "Belum ada transaksi penjualan tercatat.", l_max_w), config.COLOR_TEXT_MUTED))
 
         l_pad_top = 5
         l_gap = 5

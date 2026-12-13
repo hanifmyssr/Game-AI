@@ -335,8 +335,13 @@ class ShopMultiAgentCoordinator:
         if len(self.task_ledger) > 20:
             self.task_ledger = self.task_ledger[:20]
 
+        requester_name = (
+            self.orchestrator_entity.name
+            if (getattr(econ, "hired_orchestrator", None) and self.orchestrator_entity)
+            else cashier_name
+        )
         self.post_message(
-            cashier_name,
+            requester_name,
             stocker_name,
             "RESTOCK_REQUEST",
             f"Stok {item_name} di etalase perlu diisi dari gudang!",
@@ -619,9 +624,14 @@ class ShopMultiAgentCoordinator:
                         msg_sum = f"{len(moved_ids)} barang ditata sekaligus (Logistik Lv.{econ.get_upgrade_level('stocker_tier')})."
                     else:
                         msg_sum = f"{iname} sudah ditata di meja etalase."
+                    report_to = (
+                        self.orchestrator_entity.name
+                        if (getattr(econ, "hired_orchestrator", None) and self.orchestrator_entity)
+                        else cashier_name
+                    )
                     self.post_message(
                         self.stocker_entity.name,
-                        cashier_name,
+                        report_to,
                         "RESTOCK_DONE",
                         msg_sum,
                     )

@@ -19771,13 +19771,6 @@
           "atlas_y": 0
         },
         {
-          "x": 31,
-          "y": 21,
-          "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
-          "atlas_x": 4,
-          "atlas_y": 2
-        },
-        {
           "x": 32,
           "y": 21,
           "src": "tilesets/sprout/Tilled_Dirt.png",
@@ -19867,13 +19860,6 @@
           "src": "tilesets/sprout/Wood_Bridge.png",
           "atlas_x": 0,
           "atlas_y": 0
-        },
-        {
-          "x": 30,
-          "y": 22,
-          "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
-          "atlas_x": 0,
-          "atlas_y": 1
         },
         {
           "x": 32,
@@ -21010,13 +20996,6 @@
           "atlas_y": 5
         },
         {
-          "x": 38,
-          "y": 29,
-          "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
-          "atlas_x": 5,
-          "atlas_y": 2
-        },
-        {
           "x": 40,
           "y": 29,
           "src": "tilesets/sprout/Tilled_Dirt.png",
@@ -21175,13 +21154,6 @@
           "y": 30,
           "src": "tilesets/tubes/Painters House.png",
           "atlas_x": 4,
-          "atlas_y": 0
-        },
-        {
-          "x": 39,
-          "y": 30,
-          "src": "tilesets/shining_fields/Shining Fields_free_v1.1/Sprites/Objects/Objects.png",
-          "atlas_x": 3,
           "atlas_y": 0
         },
         {
@@ -22193,6 +22165,13 @@
           "atlas_y": 1
         },
         {
+          "x": 12,
+          "y": 38,
+          "src": "tilesets/sprout/Tilled_Dirt.png",
+          "atlas_x": 2,
+          "atlas_y": 5
+        },
+        {
           "x": 14,
           "y": 38,
           "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
@@ -22282,6 +22261,13 @@
           "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
           "atlas_x": 5,
           "atlas_y": 2
+        },
+        {
+          "x": 12,
+          "y": 39,
+          "src": "tilesets/sprout/Tilled_Dirt.png",
+          "atlas_x": 2,
+          "atlas_y": 5
         },
         {
           "x": 14,
@@ -22865,11 +22851,39 @@
           "atlas_y": 0
         },
         {
+          "x": 26,
+          "y": 43,
+          "src": "tilesets/sprout/Tilled_Dirt.png",
+          "atlas_x": 2,
+          "atlas_y": 5
+        },
+        {
+          "x": 28,
+          "y": 43,
+          "src": "tilesets/sprout/Tilled_Dirt.png",
+          "atlas_x": 2,
+          "atlas_y": 5
+        },
+        {
+          "x": 29,
+          "y": 43,
+          "src": "tilesets/sprout/Tilled_Dirt.png",
+          "atlas_x": 2,
+          "atlas_y": 5
+        },
+        {
+          "x": 30,
+          "y": 43,
+          "src": "tilesets/sprout/Tilled_Dirt.png",
+          "atlas_x": 2,
+          "atlas_y": 5
+        },
+        {
           "x": 31,
           "y": 43,
-          "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
-          "atlas_x": 0,
-          "atlas_y": 1
+          "src": "tilesets/sprout/Tilled_Dirt.png",
+          "atlas_x": 2,
+          "atlas_y": 5
         },
         {
           "x": 32,
@@ -22947,6 +22961,20 @@
           "src": "tilesets/sprout/Tilled_Dirt.png",
           "atlas_x": 1,
           "atlas_y": 6
+        },
+        {
+          "x": 27,
+          "y": 44,
+          "src": "tilesets/sprout/Tilled_Dirt.png",
+          "atlas_x": 2,
+          "atlas_y": 5
+        },
+        {
+          "x": 28,
+          "y": 44,
+          "src": "tilesets/sprout/Tilled_Dirt.png",
+          "atlas_x": 2,
+          "atlas_y": 5
         },
         {
           "x": 30,
@@ -40217,13 +40245,6 @@
       "atlas_y": 0
     },
     {
-      "x": 31,
-      "y": 21,
-      "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
-      "atlas_x": 4,
-      "atlas_y": 2
-    },
-    {
       "x": 32,
       "y": 21,
       "src": "tilesets/sprout/Tilled_Dirt.png",
@@ -40292,13 +40313,6 @@
       "src": "tilesets/sprout/Grass.png",
       "atlas_x": 2,
       "atlas_y": 0
-    },
-    {
-      "x": 30,
-      "y": 22,
-      "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
-      "atlas_x": 0,
-      "atlas_y": 1
     },
     {
       "x": 32,
@@ -41071,13 +41085,6 @@
       "atlas_y": 5
     },
     {
-      "x": 38,
-      "y": 29,
-      "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
-      "atlas_x": 5,
-      "atlas_y": 2
-    },
-    {
       "x": 40,
       "y": 29,
       "src": "tilesets/sprout/Tilled_Dirt.png",
@@ -41153,13 +41160,6 @@
       "src": "tilesets/sprout/Tilled_Dirt.png",
       "atlas_x": 1,
       "atlas_y": 6
-    },
-    {
-      "x": 39,
-      "y": 30,
-      "src": "tilesets/shining_fields/Shining Fields_free_v1.1/Sprites/Objects/Objects.png",
-      "atlas_x": 3,
-      "atlas_y": 0
     },
     {
       "x": 40,
@@ -41848,6 +41848,13 @@
       "atlas_y": 1
     },
     {
+      "x": 12,
+      "y": 38,
+      "src": "tilesets/sprout/Tilled_Dirt.png",
+      "atlas_x": 2,
+      "atlas_y": 5
+    },
+    {
       "x": 14,
       "y": 38,
       "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
@@ -41930,6 +41937,13 @@
       "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
       "atlas_x": 5,
       "atlas_y": 2
+    },
+    {
+      "x": 12,
+      "y": 39,
+      "src": "tilesets/sprout/Tilled_Dirt.png",
+      "atlas_x": 2,
+      "atlas_y": 5
     },
     {
       "x": 20,
@@ -42268,11 +42282,39 @@
       "atlas_y": 6
     },
     {
+      "x": 26,
+      "y": 43,
+      "src": "tilesets/sprout/Tilled_Dirt.png",
+      "atlas_x": 2,
+      "atlas_y": 5
+    },
+    {
+      "x": 28,
+      "y": 43,
+      "src": "tilesets/sprout/Tilled_Dirt.png",
+      "atlas_x": 2,
+      "atlas_y": 5
+    },
+    {
+      "x": 29,
+      "y": 43,
+      "src": "tilesets/sprout/Tilled_Dirt.png",
+      "atlas_x": 2,
+      "atlas_y": 5
+    },
+    {
+      "x": 30,
+      "y": 43,
+      "src": "tilesets/sprout/Tilled_Dirt.png",
+      "atlas_x": 2,
+      "atlas_y": 5
+    },
+    {
       "x": 31,
       "y": 43,
-      "src": "tilesets/sprout/Basic_Grass_Biom_things.png",
-      "atlas_x": 0,
-      "atlas_y": 1
+      "src": "tilesets/sprout/Tilled_Dirt.png",
+      "atlas_x": 2,
+      "atlas_y": 5
     },
     {
       "x": 32,
@@ -42322,6 +42364,20 @@
       "src": "tilesets/sprout/Tilled_Dirt.png",
       "atlas_x": 1,
       "atlas_y": 6
+    },
+    {
+      "x": 27,
+      "y": 44,
+      "src": "tilesets/sprout/Tilled_Dirt.png",
+      "atlas_x": 2,
+      "atlas_y": 5
+    },
+    {
+      "x": 28,
+      "y": 44,
+      "src": "tilesets/sprout/Tilled_Dirt.png",
+      "atlas_x": 2,
+      "atlas_y": 5
     },
     {
       "x": 32,
@@ -47725,20 +47781,6 @@
       "atlas_y": 1
     },
     {
-      "x": 30,
-      "y": 21,
-      "src": "",
-      "atlas_x": 0,
-      "atlas_y": 1
-    },
-    {
-      "x": 31,
-      "y": 21,
-      "src": "",
-      "atlas_x": 0,
-      "atlas_y": 1
-    },
-    {
       "x": 43,
       "y": 21,
       "src": "",
@@ -47810,13 +47852,6 @@
     },
     {
       "x": 27,
-      "y": 22,
-      "src": "",
-      "atlas_x": 0,
-      "atlas_y": 1
-    },
-    {
-      "x": 30,
       "y": 22,
       "src": "",
       "atlas_x": 0,
@@ -48838,13 +48873,6 @@
       "atlas_y": 1
     },
     {
-      "x": 38,
-      "y": 29,
-      "src": "",
-      "atlas_x": 0,
-      "atlas_y": 1
-    },
-    {
       "x": 0,
       "y": 30,
       "src": "",
@@ -48993,13 +49021,6 @@
     },
     {
       "x": 37,
-      "y": 30,
-      "src": "",
-      "atlas_x": 0,
-      "atlas_y": 1
-    },
-    {
-      "x": 39,
       "y": 30,
       "src": "",
       "atlas_x": 0,
@@ -50329,13 +50350,6 @@
       "atlas_y": 1
     },
     {
-      "x": 31,
-      "y": 42,
-      "src": "",
-      "atlas_x": 0,
-      "atlas_y": 1
-    },
-    {
       "x": 41,
       "y": 42,
       "src": "",
@@ -50393,13 +50407,6 @@
     },
     {
       "x": 17,
-      "y": 43,
-      "src": "",
-      "atlas_x": 0,
-      "atlas_y": 1
-    },
-    {
-      "x": 31,
       "y": 43,
       "src": "",
       "atlas_x": 0,
@@ -51052,10 +51059,6 @@
         16
       ],
       [
-        30,
-        21
-      ],
-      [
         43,
         22
       ],
@@ -51162,10 +51165,6 @@
       [
         41,
         41
-      ],
-      [
-        31,
-        42
       ],
       [
         36,
@@ -53092,14 +53091,6 @@
         "y": 21,
         "src": "tilesets/sprout/Grass.png",
         "atlas_x": 4,
-        "atlas_y": 5,
-        "type": "grass"
-      },
-      {
-        "x": 31,
-        "y": 22,
-        "src": "tilesets/sprout/Grass.png",
-        "atlas_x": 0,
         "atlas_y": 5,
         "type": "grass"
       },

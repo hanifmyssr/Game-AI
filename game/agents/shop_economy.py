@@ -121,6 +121,10 @@ class ShopEconomy:
         },
     }
 
+    # init ekonomi, modal awal, upgrade, peti gudang
+    # Menyiapkan katalog barang dagangan, batas upgrade, serta mereset seluruh status ekonomi warung.
+    # Dipanggil di `game/app.py` saat game mulai untuk membuat `app.shop_economy`.
+    # Menginisialisasi modal awal 50G, stok gudang/etalase, peti gudang, dan slot pegawai.
     def __init__(self, catalog_path: Optional[str] = None):
         self.catalog_path = catalog_path or getattr(
             config, "SHOP_CATALOG_FILE", os.path.join(config.DATA_DIR, "shop_catalog.json")
@@ -152,6 +156,10 @@ class ShopEconomy:
         # Starter stock awal agar warung siap didemokan begitu pegawai direkrut
         self.reset()
 
+    # load katalog, shop_catalog, lore_rag
+    # Memuat data item dagangan dari `data/shop_catalog.json` beserta nama aliasnya.
+    # Dipanggil dari `ShopEconomy.__init__()` di `game/agents/shop_economy.py`.
+    # Menjadi sumber harga dasar, statistik item, ikon, dan teks `lore_rag` untuk seluruh sistem RAG toko.
     def _load_catalog(self) -> None:
         if not os.path.exists(self.catalog_path):
             return
@@ -185,6 +193,10 @@ class ShopEconomy:
             self.alias_to_id.setdefault(cid.lower(), cid)
             self.alias_to_id.setdefault(cmeta["name"].lower(), cid)
 
+    # reset ekonomi, reset gold, reset stok
+    # Mengembalikan Gold, gudang, etalase, peti gudang, kontrak pegawai, dan laporan penjualan ke kondisi awal.
+    # Dipanggil saat inisialisasi dan saat game diulang lewat `App.reset_game_state()` di `game/app.py`.
+    # Seluruh progres ekonomi warung dimulai ulang secara bersih saat sesi baru dijalankan.
     def reset(self) -> None:
         self.gold = 50
         self.warehouse_chests_state: Dict[str, Dict[str, Any]] = {
@@ -235,10 +247,18 @@ class ShopEconomy:
         self.elixir_purchases = {"atk_elixir": 0, "def_elixir": 0}
         self.elixir_purchases: Dict[str, int] = {"atk_elixir": 0, "def_elixir": 0}
 
+    # harness kunci rune, forbidden item, guardrail item misi
+    # Memeriksa apakah suatu item adalah item misi terlarang (Kunci Rune) yang tidak boleh dijual.
+    # Dipanggil sebagai guardrail di `deposit_spoils()`, `sync_from_player_inventory()`, `transfer_player_item_to_chest()`, dan `persona_agent.py`.
+    # Melindungi Kunci Rune agar pemain tidak bisa kehilangan progres menuju Boss Menara.
     def is_forbidden_item(self, raw_name: str) -> bool:
         low = str(raw_name).lower()
         return any(pref in low for pref in self.forbidden_prefixes)
 
+    # alias item, resolve id, rampasan duel
+    # Mengubah nama item bebas (ID katalog, nama Indonesia, atau alias rampasan duel) menjadi ID katalog resmi.
+    # Dipanggil di `deposit_spoils()`, `sync_from_player_inventory()`, dan `PersonaAgentManager.get_player_inventory()`.
+    # Barang hasil duel maupun peti suplai tetap cocok dengan katalog warung tanpa salah nama atau ikon.
     def resolve_item_id(self, raw_name: str) -> Optional[str]:
         if not raw_name or self.is_forbidden_item(raw_name):
             return None
@@ -250,12 +270,20 @@ class ShopEconomy:
                 return iid
         return None
 
+    # info item, harga dasar, metadata katalog
+    # Mengambil dictionary metadata lengkap sebuah item berdasarkan ID katalognya.
+    # Dipanggil oleh `shop_mas.py`, `persona_agent.py`, `display_table_modal.py`, dan tab UI untuk membaca nama/harga/lore.
+    # Memastikan informasi barang yang ditampilkan di UI, bubble chat, dan RAG selalu konsisten.
     def get_item_info(self, item_id: str) -> Optional[Dict[str, Any]]:
         return self.catalog.get(item_id)
 
     def get_upgrade_level(self, key: str) -> int:
         return int(self.upgrades.get(key, 1))
 
+    # level warung, overall level, badge lv
+    # Menghitung level keseluruhan warung dari rata-rata level upgrade meja, tukang stok, dan kasir.
+    # Dipanggil dari tampilan UI Tab 9 (`tab_multi_agent.py`) dan header `shop_upgrade_modal.py`.
+    # Menampilkan badge tingkat perkembangan warung (`Lv.1`, `Lv.2`, `Lv.3`).
     def get_shop_overall_level(self) -> int:
         vals = [self.get_upgrade_level(k) for k in ("table_tier", "stocker_tier", "cashier_tier")]
         return max(1, sum(vals) // 3)
@@ -283,6 +311,10 @@ class ShopEconomy:
         lv = self.get_upgrade_level("cashier_tier")
         return dict(self.UPGRADE_DEFS["cashier_tier"]["levels"][lv])
 
+    # sinkron etalase, display_stock, slot meja
+    # Memperbarui kamus `display_stock` agar selalu sinkron dengan isi 9 slot meja etalase.
+    # Dipanggil internal setelah barang ditaruh/diambil/terjual dari meja etalase di `shop_economy.py`.
+    # Mencegah perbedaan jumlah stok antara tampilan fisik di meja dan data di laporan UI.
     def _rebuild_display_stock_from_slots(self) -> None:
         """Sinkronkan kamus agregat display_stock dari 9 slot meja etalase."""
         agg: Dict[str, int] = {}
@@ -528,6 +560,10 @@ class ShopEconomy:
         player.inventory_upgrade_level += 1
         return True, f"Slot tas bertambah menjadi {player.max_inventory_slots} (-{cost}G)!"
 
+    # upgrade warung, meja etalase, logistik stok, layanan kasir
+    # Membeli peningkatan level untuk meja etalase, logistik tukang stok, atau layanan kasir.
+    # Dipanggil saat tombol Upgrade diklik di `game/ui/shop_upgrade_modal.py`.
+    # Memotong Gold warung lalu membuka slot meja tambahan, mempercepat A* stok, atau menambah bonus harga jual.
     def purchase_upgrade(self, key: str) -> Tuple[bool, str]:
         u = self.UPGRADE_DEFS.get(key)
         if not u:
@@ -546,6 +582,10 @@ class ShopEconomy:
         eff = u["levels"][new_lv]["desc"]
         return True, f"{u['name']} naik ke Lv.{new_lv}! {eff}"
 
+    # peti suplai, supply crate, 100g, restok gudang
+    # Memesan ulang peti suplai seharga 100G agar peti loot di dalam toko tertutup dan bisa diambil lagi.
+    # Dipanggil dari tombol Pesan Peti Suplai di `game/ui/shop_upgrade_modal.py`.
+    # Memberi pemain cara cepat mengisi stok gudang menggunakan Gold warung.
     def buy_supply_crate(self, shop_chests: Optional[List[Dict[str, Any]]] = None) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         """Membeli Peti Suplai Pedagang (100G) untuk mengisi ulang chest loot di map toko (atau langsung masuk gudang)."""
         if self.gold < self.SUPPLY_CRATE_COST_GOLD:
@@ -568,6 +608,10 @@ class ShopEconomy:
         names = self.add_chest_loot_to_warehouse(picks)
         return True, f"Peti Suplai (-{self.SUPPLY_CRATE_COST_GOLD}G) langsung masuk Gudang: {', '.join(names)}.", None
 
+    # harga jual, bonus bram, bonus upgrade
+    # Menghitung harga jual sebuah item dengan mempertimbangkan bonus Bram (senjata) serta upgrade meja dan kasir.
+    # Dipanggil oleh `shop_mas.py` saat pembeli melihat/menawar item dan oleh `complete_sale()` di `shop_economy.py`.
+    # Label harga di atas meja etalase langsung naik saat Bram bekerja atau warung di-upgrade.
     def get_sell_price(self, item_id: str) -> int:
         info = self.catalog.get(item_id)
         if not info:
@@ -583,6 +627,10 @@ class ShopEconomy:
         base *= (1.0 + tbl_bonus + csh_bonus)
         return int(round(base))
 
+    # setor gudang, deposit spoils, guardrail kunci rune
+    # Memasukkan satu barang dagangan ke gudang warung setelah melewati guardrail Kunci Rune.
+    # Dipanggil oleh `sync_from_player_inventory()`, `shop_mas.py`, atau pengujian di `scratch/verify_shop_m10_m11.py`.
+    # Menambah stok siap jual di gudang sekaligus menolak item misi agar tidak ikut terjual.
     def deposit_spoils(self, raw_item_name: str, qty: int = 1) -> Tuple[bool, str]:
         """Menyetor rampasan perang / item non-kunci ke Peti Gudang Warung yang masih memiliki slot kosong."""
         if self.is_forbidden_item(raw_item_name):
@@ -613,6 +661,10 @@ class ShopEconomy:
         self._rebuild_warehouse_stock_from_chests()
         return True, f"{info['name']} x{placed} masuk ke Gudang Warung."
 
+    # setor loot, pindah tas ke gudang, cabut buff senjata
+    # Memindahkan barang rampasan dari tas Bolu ke gudang warung dan mencabut buff pasif senjata yang disetor.
+    # Dipanggil saat tombol `Setor Loot` di Tab 9 atau interaksi Peti Gudang `[E]` di `game/app.py`.
+    # Menciptakan pilihan nyata antara memakai senjata untuk duel atau menjualnya menjadi Gold.
     def sync_from_player_inventory(self, player: Any) -> int:
         """Menyetor item rampasan dari tas Bolu ke Gudang, menghapusnya dari tas & melepas buff senjatanya."""
         if not player or not hasattr(player, "inventory"):
@@ -684,6 +736,10 @@ class ShopEconomy:
     def total_display_count(self) -> int:
         return sum(max(0, v) for v in self.display_stock.values())
 
+    # restok etalase, pindah gudang ke meja, display
+    # Memindahkan item dari gudang warung ke meja etalase yang terbuka.
+    # Dipanggil oleh `StockerAgent` di `game/agents/shop_mas.py` saat tiba di rak atau saat simulasi background.
+    # Barang langsung terpajang di atas meja etalase dengan label harga sehingga bisa dilihat dan dibeli pelanggan.
     def move_warehouse_to_display(self, item_id: Optional[str] = None, qty: int = 1) -> Optional[str]:
         """Memindahkan barang dari Gudang ke Etalase jika slot meja yang terbuka masih tersedia."""
         max_slots = self.get_max_display_slots()
@@ -731,6 +787,10 @@ class ShopEconomy:
         self._rebuild_display_stock_from_slots()
         return target_id
 
+    # transaksi jual, complete_sale, komisi kasir, shop ledger
+    # Menyelesaikan satu transaksi penjualan (kurangi etalase, hitung harga akhir, potong komisi kasir, catat ke ledger).
+    # Dipanggil oleh `_finalize_bargain_customer()`, `_finalize_serving_customer()`, `_finalize_manual_player_sale()`, dan `tick_background()` di `shop_mas.py`.
+    # Saldo Gold warung bertambah, stok etalase berkurang, dan riwayat transaksi muncul di Shop Ledger Tab 9.
     def complete_sale(
         self,
         item_id: str,
@@ -819,6 +879,10 @@ class ShopEconomy:
         """Menukar Gold hasil warung dengan +1 Health Potion untuk petualangan Bolu."""
         return self.buy_player_potion("hp_potion", player)
 
+    # kedai ramuan, beli potion, eliksir atk def
+    # Membeli ramuan atau eliksir peningkat status permanen Bolu memakai Gold warung.
+    # Dipanggil dari tombol di sub-tab Kedai Ramuan pada `game/ui/shop_upgrade_modal.py`.
+    # Mengurangi Gold warung dan langsung menambah potion tempur, memulihkan HP, atau menambah ATK/DEF Bolu.
     def buy_player_potion(self, potion_key: str, player: Any) -> Tuple[bool, str]:
         """Membeli salah satu dari 4 jenis potion/eliksir Kedai Ramuan memakai Gold warung."""
         pdef = self.POTION_SHOP_DEFS.get(potion_key)
@@ -856,6 +920,10 @@ class ShopEconomy:
             return True, f"Eliksir Perisai (-{cost}G)! DEF Bolu sekarang +{getattr(player, 'def_bonus', 2)}."
         return False, "Ramuan tidak dikenal."
 
+    # rag, retrieve_rag_context, katalog, lore_rag, semantic memory
+    # Fungsi RAG sederhana yang mencari `top_k` item paling relevan di katalog berdasarkan kata kunci dan stok etalase.
+    # Dipanggil oleh `PersonaAgentManager._build_prompts()` (`persona_agent.py`) dan negosiasi kasir (`shop_mas.py`).
+    # Menyediakan referensi `lore_rag` nyata ke prompt LLM sehingga NPC tidak mengarang harga atau status barang.
     def retrieve_rag_context(self, query_text: str, top_k: int = 2) -> List[Dict[str, Any]]:
         """RAG sederhana atas shop_catalog.json untuk menjawab pertanyaan pembeli/kandidat tanpa halusinasi."""
         q = str(query_text or "").lower()
@@ -875,6 +943,10 @@ class ShopEconomy:
         scored.sort(key=lambda x: x[0], reverse=True)
         return [it for _, it in scored[:top_k]]
 
+    # kontrak pegawai, daftar staf aktif
+    # Mengembalikan daftar kontrak seluruh pegawai aktif (Kasir, Tukang Stok, dan Orchestrator).
+    # Dipanggil oleh `get_total_daily_wage()`, `process_daily_payroll()`, dan tampilan Tab 9 (`tab_multi_agent.py`).
+    # Menjadi sumber daftar beban gaji harian yang harus dibayar setiap pergantian hari.
     def get_active_staff_contracts(self) -> List[Dict[str, Any]]:
         staff: List[Dict[str, Any]] = []
         for c in (self.hired_cashier, self.hired_stocker, getattr(self, "hired_orchestrator", None)):
@@ -885,6 +957,10 @@ class ShopEconomy:
     def get_total_daily_wage(self) -> int:
         return sum(int(c.get("daily_wage", 0)) for c in self.get_active_staff_contracts())
 
+    # gaji harian, payroll, tunggakan, unpaid_wages, ganti hari
+    # Memproses pembayaran gaji harian semua pegawai saat berganti hari dan mencatat tunggakan jika Gold kurang.
+    # Dipanggil dari `App._update()` saat `day_cycle.py` berpindah hari atau saat tombol `Lanjut Hari` diklik di Tab 9.
+    # Saldo Gold terpotong sesuai hasil negosiasi gaji; jika kurang, `unpaid_wages` naik dan auto-restock berhenti sementara.
     def process_daily_payroll(self, day_number: int) -> Dict[str, Any]:
         """Memotong gaji harian pegawai aktif sesuai kesepakatan kontrak saat berganti hari."""
         staff = self.get_active_staff_contracts()
@@ -912,6 +988,10 @@ class ShopEconomy:
                 self.payroll_history = self.payroll_history[:15]
         return rec
 
+    # lunasi gaji, bayar tunggakan
+    # Melunasi tunggakan gaji pegawai (`unpaid_wages`) menggunakan Gold warung yang tersedia.
+    # Dipanggil saat tombol `Lunasi Gaji` diklik di `game/ui/tabs/tab_multi_agent.py`.
+    # Jika tunggakan menjadi 0G, status peringatan hilang dan Tukang Stok kembali aktif bekerja otomatis.
     def pay_unpaid_wages(self) -> Tuple[bool, str]:
         if self.unpaid_wages <= 0:
             return False, "Tidak ada tunggakan gaji."

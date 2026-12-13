@@ -15,12 +15,20 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 from ..core import config
 
 
+# dotenv, env, api key, konfigurasi, load_dotenv
+# Membaca pasangan kunci=nilai dari file `.env` untuk mengambil API key, base URL, dan nama model.
+# Dipanggil di `game/agents/llm_client.py` dari `LLMClient.refresh_credentials()`; memeriksa file `.env` di folder `Game-AI/` maupun induknya.
+# Menentukan apakah fitur chat NPC dan negosiasi toko dapat memakai mode ONLINE atau hanya OFFLINE fallback.
 def _load_dotenv_vars() -> Dict[str, str]:
     env_vars: Dict[str, str] = {}
     candidates = [
         os.path.join(config.BASE_DIR, ".env"),
         os.path.join(os.path.dirname(config.BASE_DIR), ".env"),
     ]
+    # loop env, baca file env, parsing env
+    # Mengecek setiap lokasi kandidat file `.env` yang ada di disk dan mem-parsing baris konfigurasi.
+    # Berjalan di dalam `_load_dotenv_vars()` di `game/agents/llm_client.py` sebelum nilai dikembalikan ke `refresh_credentials()`.
+    # Konfigurasi koneksi LLM dapat terbaca baik saat game dijalankan dari folder utama maupun subfolder.
     for path in candidates:
         if not os.path.exists(path):
             continue
@@ -54,6 +62,10 @@ class LLMClient:
         ("gemini-2.5-flash-lite", "Gemini 2.5 Flash Lite (Direct)"),
     ]
 
+    # init llm, antrean async, mode offline, live status
+    # Menyiapkan antrean hasil asinkron, status live streaming, mode awal OFFLINE, lalu memuat kredensial.
+    # Dipanggil saat `PersonaAgentManager` di `game/agents/persona_agent.py` membuat instance `LLMClient()` ketika game mulai.
+    # Game selalu siap berjalan di mode OFFLINE yang stabil sejak detik pertama tanpa mewajibkan API key.
     def __init__(self):
         self._result_queue: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self.pending_count: int = 0
@@ -69,6 +81,10 @@ class LLMClient:
         }
         self.refresh_credentials()
 
+    # refresh key, reload env, gemini key, openai key, base url
+    # Memuat ulang API key, endpoint URL, dan model default dari environment variable maupun file `.env`.
+    # Dipanggil dari `LLMClient.__init__()` serta tombol toggle mode di `game/ui/tabs/tab_llm_agent.py` dan `tab_settings.py`.
+    # Perubahan isi `.env` langsung terbaca saat menekan tombol ONLINE/OFFLINE tanpa perlu restart game.
     def refresh_credentials(self) -> None:
         dotenv = _load_dotenv_vars()
         self._dotenv = dotenv
@@ -93,9 +109,17 @@ class LLMClient:
             raw_model = self._normalize_direct_gemini(raw_model)
         self.model_name = raw_model
 
+    # cek gemini langsung, direct gemini
+    # Mengecek apakah klien hanya memiliki Gemini API key langsung tanpa OpenAI-compatible key.
+    # Dipanggil internal oleh `refresh_credentials()`, `resolve_model()`, `get_model_options()`, dan `_invoke_online()` di `llm_client.py`.
+    # Menentukan apakah pilihan dropdown dan request API diarahkan langsung ke server Google Gemini.
     def _is_direct_gemini_only(self) -> bool:
         return bool(self.gemini_key and not self.openai_key)
 
+    # format model gemini, normalisasi model, hapus prefix
+    # Menyesuaikan format ID model (menghapus prefix `gemini/` atau mengganti ke default) agar valid untuk API Gemini langsung.
+    # Dipanggil internal di `game/agents/llm_client.py` saat mode direct Gemini aktif sebelum request dikirim.
+    # Mencegah error nama model tidak dikenal ketika pemain memakai `GEMINI_API_KEY` langsung tanpa 9Router.
     def _normalize_direct_gemini(self, model_id: str) -> str:
         m = str(model_id or "").strip()
         if m.startswith("gemini/"):
@@ -104,6 +128,10 @@ class LLMClient:
             return "gemini-2.5-flash"
         return m
 
+    # multi-model, resolve model, pilih model npc, model override
+    # Menentukan ID model LLM yang dipakai oleh satu NPC berdasarkan urutan prioritas env, profil, lalu default global.
+    # Dipanggil oleh `PersonaAgentManager.get_npc_model()` di `game/agents/persona_agent.py` saat menampilkan dropdown maupun mengirim chat.
+    # Setiap NPC dapat memakai model LLM yang berbeda sesuai konfigurasi masing-masing.
     def resolve_model(self, npc_id: str = "", profile_model: str = "") -> str:
         """Menentukan model LLM per NPC: env LLM_MODEL_<NPC> -> profil NPC -> LLM_MODEL global."""
         chosen = ""
@@ -120,6 +148,10 @@ class LLMClient:
             return self._normalize_direct_gemini(chosen)
         return chosen
 
+    # label model, nama dropdown, format label
+    # Mengubah ID model teknis menjadi label singkat yang mudah dibaca di antarmuka dropdown.
+    # Dipanggil oleh `get_model_options()` di `game/agents/llm_client.py`.
+    # Daftar model di dropdown Tab 8 (LLM Agent) tampil rapi dan mudah dikenali saat presentasi.
     @classmethod
     def format_model_label(cls, model_id: str) -> str:
         for mid, lbl in cls.CURATED_MODEL_OPTIONS:
@@ -130,6 +162,10 @@ class LLMClient:
             return f"{name} ({prov})"
         return model_id
 
+    # daftar model, opsi dropdown, curated models
+    # Menyusun daftar opsi `(model_id, label)` tanpa duplikasi untuk pilihan dropdown model per NPC.
+    # Dipanggil oleh `PersonaAgentManager.get_available_model_options()` lalu diteruskan ke `game/ui/tabs/tab_llm_agent.py`.
+    # Pemain dapat mengganti model LLM tiap NPC langsung dari panel UI tanpa mengedit kode.
     def get_model_options(self, extra_models: Optional[Iterable[str]] = None) -> List[Tuple[str, str]]:
         """Daftar opsi (model_id, label) rapi untuk UI dropdown tanpa duplikasi."""
         base_list = self.DIRECT_GEMINI_OPTIONS if self._is_direct_gemini_only() else self.CURATED_MODEL_OPTIONS
@@ -151,9 +187,17 @@ class LLMClient:
                 options.append((mid, self.format_model_label(mid)))
         return options
 
+    # cek api key, has key
+    # Memeriksa apakah setidaknya satu API key (Gemini atau OpenAI-compatible) tersedia.
+    # Dipanggil oleh `set_mode()`, `toggle_mode()`, dan `run_sync()` di `llm_client.py`, serta `shop_mas.py` sebelum memanggil LLM toko.
+    # Mencegah aplikasi memanggil jaringan jika belum ada API key dan menjaga fallback tetap aman.
     def has_api_key(self) -> bool:
         return bool(self.gemini_key or self.openai_key)
 
+    # set mode, online, offline, status provider
+    # Mengubah mode klien antara ONLINE dan OFFLINE serta memperbarui catatan status provider.
+    # Dipanggil oleh `toggle_mode()` di `llm_client.py` maupun langsung saat pengujian di `scratch/verify_shop_m10_m11.py`.
+    # Menentukan apakah dialog NPC dan negosiasi toko memakai API LLM sungguhan atau simulasi deterministik.
     def set_mode(self, mode: str) -> str:
         m = str(mode).upper()
         if m == "ONLINE" and self.has_api_key():
@@ -164,6 +208,10 @@ class LLMClient:
             self.last_provider_note = "Offline Fallback (Siap tanpa API Key)" if not self.has_api_key() else "Offline Fallback (Manual)"
         return self.mode
 
+    # toggle mode, tombol online offline
+    # Membalik status mode saat ini (OFFLINE ke ONLINE jika key ada, atau sebaliknya).
+    # Dipanggil saat tombol mode diklik di `game/ui/tabs/tab_llm_agent.py` atau `game/ui/tabs/tab_settings.py`.
+    # Mengaktifkan atau mematikan pemanggilan LLM online secara langsung ketika game sedang berjalan.
     def toggle_mode(self) -> str:
         if self.mode == "OFFLINE":
             if self.has_api_key():
@@ -172,6 +220,10 @@ class LLMClient:
             return "OFFLINE"
         return self.set_mode("OFFLINE")
 
+    # parse json, extract json, format output llm
+    # Mengambil dan mem-parsing blok JSON valid dari teks mentah balasan LLM (termasuk jika dibungkus markdown).
+    # Dipanggil internal oleh `_invoke_gemini_stream()`, `_invoke_openai_stream()`, dan `_invoke_online()` di `llm_client.py`.
+    # Memastikan balasan LLM dapat dibaca terstruktur (`reply`, `trust_delta`, `intent`, dll.) tanpa membuat game error.
     def _extract_json_block(self, raw_text: str) -> Optional[Dict[str, Any]]:
         txt = raw_text.strip()
         if "```" in txt:
@@ -192,6 +244,10 @@ class LLMClient:
                 return None
         return None
 
+    # gemini stream, sse streaming, thought, reasoning preview
+    # Memanggil Google Gemini API secara streaming (SSE) agar potongan teks dan proses berpikir muncul bertahap.
+    # Dipanggil oleh `_invoke_online()` di `llm_client.py` saat `gemini_key` tersedia dan nama model tidak mengandung `/`.
+    # Mengisi `live_status["reasoning_preview"]` dan `stream_preview` yang tampil langsung di Tab 8 saat status THINKING.
     def _invoke_gemini_stream(
         self,
         active_model: str,
@@ -260,6 +316,10 @@ class LLMClient:
             return parsed
         return None
 
+    # openai stream, 9router stream, sse, reasoning_content, streaming
+    # Memanggil endpoint OpenAI-compatible (seperti 9Router atau Groq) secara streaming (SSE).
+    # Dipanggil oleh `_invoke_online()` di `llm_client.py` saat `openai_key` tersedia; membaca `reasoning_content` dan `content` per potongan.
+    # Menampilkan teks jawaban dan proses berpikir model secara real-time di Tab 8 tanpa menunggu seluruh balasan selesai.
     def _invoke_openai_stream(
         self,
         active_model: str,
@@ -330,6 +390,10 @@ class LLMClient:
             return parsed
         return None
 
+    # panggil api, invoke online, fallback non-stream, timeout
+    # Mengatur urutan percobaan pemanggilan LLM online (Gemini stream -> Gemini non-stream -> OpenAI stream -> OpenAI non-stream).
+    # Dipanggil dari `run_sync()` di `llm_client.py` ketika `mode == "ONLINE"` dan API key tersedia.
+    # Menjaga koneksi AI tetap tahan gagal dengan mencoba jalur non-stream bila jalur streaming bermasalah.
     def _invoke_online(
         self,
         system_prompt: str,
@@ -431,6 +495,10 @@ class LLMClient:
                 return parsed
         return None
 
+    # run sync, offline fallback, latensi, estimasi token
+    # Menjalankan satu permintaan LLM secara sinkron (mencoba online jika aktif, lalu otomatis fallback bila gagal).
+    # Dipanggil oleh `submit_async()` di thread terpisah, `PersonaAgentManager.send_player_message(sync=True)`, dan thread toko di `shop_mas.py`.
+    # Menjamin dialog NPC dan negosiasi harga selalu menghasilkan dict JSON lengkap beserta latensi dan estimasi token.
     def run_sync(
         self,
         system_prompt: str,
@@ -466,6 +534,10 @@ class LLMClient:
         self.live_status["stage"] = "HARNESS_OK"
         return out
 
+    # non-blocking, async, threading, queue, 60 fps
+    # Menjalankan panggilan `run_sync()` di background thread terpisah lalu menaruh hasilnya ke `queue.Queue`.
+    # Dipanggil oleh `PersonaAgentManager.send_player_message()` di `game/agents/persona_agent.py` saat pemain mengirim pesan di dialog `[C]`.
+    # Game loop 60 FPS tetap berjalan mulus tanpa macet selama menunggu balasan dari server LLM.
     def submit_async(
         self,
         request_id: str,
@@ -491,6 +563,10 @@ class LLMClient:
         t = threading.Thread(target=_worker, daemon=True)
         t.start()
 
+    # poll results, ambil antrean, balasan async
+    # Mengambil seluruh hasil balasan LLM yang sudah selesai dari antrean tanpa memblokir game loop.
+    # Dipanggil setiap frame oleh `PersonaAgentManager.poll_async_replies()` yang dipanggil dari `App._update()` di `game/app.py`.
+    # Balasan NPC langsung muncul di kotak dialog, bubble chat, dan panel inspeksi begitu server selesai merespons.
     def poll_results(self) -> list:
         items = []
         while True:

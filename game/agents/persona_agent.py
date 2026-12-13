@@ -20,6 +20,10 @@ class PersonaAgentManager:
 
     MAX_SLIDING_WINDOW = 6
 
+    # init persona, materi 10, state npc, trace
+    # Menyiapkan klien LLM, memuat profil kandidat serta pelanggan dari JSON, dan mereset status awal agen.
+    # Dipanggil di `game/app.py` saat game pertama kali dimulai untuk membuat `app.persona_manager`.
+    # Seluruh 5 kandidat pegawai siap diajak bicara dan direkrut dengan nilai trust, gaji, dan komisi awal masing-masing.
     def __init__(self, app_ref: Any, llm_client: Optional[LLMClient] = None, profiles_path: Optional[str] = None):
         self.app = app_ref
         self.llm = llm_client or LLMClient()
@@ -66,6 +70,10 @@ class PersonaAgentManager:
         self._load_profiles()
         self.reset()
 
+    # load json, npc_profiles, kandidat, pelanggan
+    # Membaca file `data/npc_profiles.json` dan memisahkan data kandidat pegawai dengan profil pelanggan toko.
+    # Dipanggil dari `PersonaAgentManager.__init__()` di `game/agents/persona_agent.py`.
+    # Menentukan nama, sifat, syarat rekrutmen, gaji minimal, dan model LLM bawaan setiap NPC.
     def _load_profiles(self) -> None:
         if not os.path.exists(self.profiles_path):
             return
@@ -75,6 +83,10 @@ class PersonaAgentManager:
             self.profiles[p["id"]] = p
         self.customer_profiles = list(doc.get("customers", []))
 
+    # reset chat, reset trust, awal sesi
+    # Mengembalikan seluruh status percakapan kandidat (trust, riwayat chat, memori episodik, status rekrut) ke kondisi awal.
+    # Dipanggil dari `__init__()` serta saat game direset melalui `App.reset_game_state()` di `game/app.py`.
+    # Memulai ulang sesi wawancara rekrutmen dari nol ketika permainan diulang.
     def reset(self) -> None:
         self.states = {}
         for nid, prof in self.profiles.items():
@@ -97,12 +109,20 @@ class PersonaAgentManager:
     # ------------------------------------------------------------------ #
     # Read-Only Tools (Grounding ke state nyata Game)
     # ------------------------------------------------------------------ #
+    # model npc, multi-model, get model
+    # Mengambil model LLM aktif milik satu NPC (pilihan dropdown -> env -> profil JSON -> default).
+    # Dipanggil oleh `send_player_message()`, `get_available_model_options()`, Tab 8 UI, dan `shop_mas.py` (kasir).
+    # Memungkinkan setiap NPC memakai model AI berbeda sesuai pengaturan pemain.
     def get_npc_model(self, npc_id: str) -> str:
         if npc_id in self.model_overrides and self.model_overrides[npc_id]:
             return self.model_overrides[npc_id]
         prof = self.profiles.get(npc_id, {})
         return self.llm.resolve_model(npc_id, prof.get("llm_model", ""))
 
+    # ganti model, dropdown model, set model
+    # Menyimpan pilihan model LLM baru untuk satu NPC saat pemain mengganti dropdown di UI.
+    # Dipanggil dari handler dropdown di `game/ui/tabs/tab_llm_agent.py`.
+    # Pesan berikutnya ke NPC tersebut langsung memakai model baru yang dipilih.
     def set_npc_model(self, npc_id: str, model_id: str) -> str:
         """Mengubah model LLM untuk NPC tertentu secara dinamis dari UI."""
         cleaned = str(model_id or "").strip()
@@ -110,10 +130,18 @@ class PersonaAgentManager:
             self.model_overrides[npc_id] = cleaned
         return self.get_npc_model(npc_id)
 
+    # opsi dropdown, daftar model npc
+    # Menggabungkan daftar model bawaan klien dengan model milik seluruh profil kandidat untuk dropdown UI.
+    # Dipanggil dari `game/ui/tabs/tab_llm_agent.py` lalu meneruskannya ke `LLMClient.get_model_options()`.
+    # Dropdown model menampilkan pilihan yang lengkap tanpa entri ganda.
     def get_available_model_options(self) -> List[Tuple[str, str]]:
         extras = [self.get_npc_model(nid) for nid in self.profiles]
         return self.llm.get_model_options(extra_models=extras)
 
+    # read tool, profil kandidat, trust, gaji
+    # Read Tool yang membaca identitas, trust, peran favorit, gaji, komisi, dan status rekrut satu kandidat.
+    # Dipanggil dari sistem inspeksi atau UI untuk mengambil data nyata kandidat di `persona_agent.py`.
+    # Menyediakan fakta akurat tentang kandidat agar tidak ada ketidaksesuaian antara status game dan dialog.
     def get_candidate_profile(self, npc_id: str) -> Dict[str, Any]:
         prof = self.profiles.get(npc_id, {})
         st = self.states.get(npc_id, {})
@@ -130,6 +158,10 @@ class PersonaAgentManager:
             "min_daily_wage": st.get("min_daily_wage", 15),
         }
 
+    # read tool, inventaris, tas bolu, gudang, kunci rune
+    # Read Tool yang membaca barang layak jual di tas Bolu dan isi gudang warung (mengecualikan Kunci Rune).
+    # Dipanggil oleh `is_requirement_met()`, `_build_prompts()`, `_offline_fallback()`, dan `_apply_turn_result()` di `persona_agent.py`.
+    # Mencegah NPC berhalusinasi tentang kepemilikan senjata dan menjadi bukti syarat rekrutmen Bram.
     def get_player_inventory(self) -> Dict[str, Any]:
         player = getattr(self.app, "player", None)
         econ = getattr(self.app, "shop_economy", None)
@@ -155,10 +187,18 @@ class PersonaAgentManager:
             "rune_keys_count": len(getattr(player, "rune_keys", [])) if player else 0,
         }
 
+    # read tool, rekor duel, syarat raka
+    # Read Tool yang membaca jumlah kemenangan duel Bolu melawan penjaga peta utama.
+    # Dipanggil oleh `is_requirement_met()`, `_build_prompts()`, dan `_apply_turn_result()` di `persona_agent.py`.
+    # Menjadi bukti nyata untuk syarat perekrutan Raka (minimal 1 kemenangan duel).
     def get_combat_record(self) -> Dict[str, Any]:
         wins = int(getattr(self.app, "duel_wins", 0))
         return {"duel_wins": wins, "has_duel_win": wins >= 1}
 
+    # read tool, status toko, gold, slot pegawai
+    # Read Tool yang membaca saldo Gold, keterisian slot Kasir/Tukang Stok/Orchestrator, serta jumlah stok gudang dan etalase.
+    # Dipanggil oleh `is_requirement_met()`, `_build_prompts()`, dan `_apply_turn_result()` di `persona_agent.py`.
+    # Menjadi acuan syarat rekrutmen Mandor Kiki dan konteks kondisi warung bagi LLM.
     def get_shop_status(self) -> Dict[str, Any]:
         econ = getattr(self.app, "shop_economy", None)
         if not econ:
@@ -172,6 +212,10 @@ class PersonaAgentManager:
             "display_total": econ.total_display_count(),
         }
 
+    # harness, syarat rekrut, validasi nyata, requirement
+    # Memeriksa apakah syarat dunia nyata milik seorang kandidat sudah terpenuhi secara faktual di dalam game.
+    # Dipanggil oleh Harness `recruit_npc()` dan `_apply_turn_result()` di `persona_agent.py`, serta tampilan UI Tab 8.
+    # Memblokir rekrutmen jika syarat belum sah meski pemain mencoba merayu LLM lewat teks.
     def is_requirement_met(self, npc_id: str) -> Tuple[bool, str]:
         prof = self.profiles.get(npc_id, {})
         st = self.states.get(npc_id, {})
@@ -205,6 +249,10 @@ class PersonaAgentManager:
     # ------------------------------------------------------------------ #
     # Write Tool + Harness Guardrails
     # ------------------------------------------------------------------ #
+    # write tool, recruit_npc, kontrak kerja, harness guardrail, komisi, gaji
+    # Write Tool ber-Harness yang mengesahkan kontrak kerja pegawai setelah melewati seluruh validasi keamanan.
+    # Dipanggil dari `_apply_turn_result()` saat LLM/fallback memberi `OFFER_RECRUIT` atau tombol Rekrut di `tab_llm_agent.py`; memanggil `app.on_npc_recruited()`.
+    # Menyimpan kontrak gaji dan komisi ke `ShopEconomy` lalu memindahkan NPC bertugas di interior warung.
     def recruit_npc(
         self,
         npc_id: str,
@@ -277,6 +325,10 @@ class PersonaAgentManager:
     # ------------------------------------------------------------------ #
     # Prompt & Deterministic Offline Fallback
     # ------------------------------------------------------------------ #
+    # regex komisi, parse persen, negosiasi komisi
+    # Mengekstrak tawaran angka persentase komisi (contoh `20%` -> `0.20`) dari kalimat pemain.
+    # Dipanggil oleh `_offline_fallback()` di `game/agents/persona_agent.py`.
+    # Memungkinkan negosiasi komisi tetap berfungsi akurat meskipun game berjalan di mode OFFLINE.
     def _parse_commission_from_text(self, text: str) -> Optional[float]:
         m = re.search(r"(\d{1,2})\s*(?:%|persen)", text.lower())
         if not m:
@@ -284,6 +336,10 @@ class PersonaAgentManager:
         val = int(m.group(1))
         return val / 100.0
 
+    # regex gaji, parse gaji harian, negosiasi gaji
+    # Mengekstrak tawaran angka gaji harian (contoh `30 koin/hari` -> `30`) dari kalimat pemain.
+    # Dipanggil oleh `_offline_fallback()` dan `_apply_turn_result()` di `game/agents/persona_agent.py`.
+    # Tawaran gaji dari percakapan pemain selalu tercatat rapi untuk dipotong setiap pergantian hari.
     def _parse_daily_wage_from_text(self, text: str) -> Optional[int]:
         low = text.lower()
         patterns = [
@@ -296,6 +352,10 @@ class PersonaAgentManager:
                 return int(m.group(1))
         return None
 
+    # system prompt, user prompt, rag, sliding window, format json
+    # Menyusun System Prompt dan User Prompt berisi persona NPC, Read Tools, RAG katalog (top_k=2), dan sliding window (6 pesan).
+    # Dipanggil oleh `send_player_message()` di `persona_agent.py` sebelum dikirim ke `LLMClient`.
+    # Menjaga balasan LLM tetap sesuai karakter, sadar fakta game, dan tidak mengarang nama atau harga item.
     def _build_prompts(self, npc_id: str, player_text: str) -> Tuple[str, str, List[Dict[str, Any]]]:
         prof = self.profiles[npc_id]
         st = self.states[npc_id]
@@ -328,6 +388,10 @@ class PersonaAgentManager:
         )
         return system_prompt, user_prompt, rag_items
 
+    # offline fallback, deterministik, kata kunci chat
+    # Menghasilkan balasan JSON deterministik berbasis kata kunci ketika mode OFFLINE atau API LLM gagal/timeout.
+    # Diberikan sebagai `fallback_fn` dari `send_player_message()` ke `LLMClient.run_sync()` / `submit_async()`.
+    # Percakapan rekrutmen tetap bisa dimainkan sampai selesai meski tidak ada internet atau API key.
     def _offline_fallback(self, npc_id: str, player_text: str) -> Dict[str, Any]:
         prof = self.profiles[npc_id]
         st = self.states[npc_id]
@@ -464,6 +528,10 @@ class PersonaAgentManager:
             "agreed_daily_wage": wage_offer,
         }
 
+    # harness clamp, trust_delta, episodic memory, trace modal, batas 28 kata
+    # Memvalidasi dan menerapkan output JSON LLM ke state NPC (Harness clamp, update memori, panggil `recruit_npc`, simpan trace).
+    # Dipanggil dari `send_player_message()` (sync/offline) atau `poll_async_replies()` (async) di `game/agents/persona_agent.py`.
+    # Memperbarui Trust, gaji, komisi, riwayat chat, bubble dialog, dan mengisi data modal Inspect Prompt & Trace.
     def _apply_turn_result(
         self,
         npc_id: str,
@@ -588,6 +656,10 @@ class PersonaAgentManager:
         })
         return self.last_trace
 
+    # kirim pesan, chat npc, pipeline 5 tahap, live pipeline
+    # Titik masuk utama ketika Bolu mengirim satu pesan chat ke kandidat NPC.
+    # Dipanggil dari `game/ui/shop_chat_ui.py` / `game/app.py`; menyusun prompt, memperbarui pipeline live, lalu memanggil `LLMClient`.
+    # Memicu status THINKING di Tab 8 dan mengirim permintaan balasan NPC tanpa menghentikan animasi game.
     def send_player_message(self, npc_id: str, player_text: str, sync: bool = False) -> Optional[Dict[str, Any]]:
         txt = str(player_text or "").strip()[:200]
         if not txt or npc_id not in self.profiles:
@@ -621,6 +693,10 @@ class PersonaAgentManager:
         self.llm.submit_async(req_id, npc_id, sys_p, usr_p, _fb, max_output_tokens=160, model_override=npc_model)
         return None
 
+    # polling async, ambil balasan llm, update frame
+    # Memeriksa hasil balasan LLM yang sudah selesai di background thread lalu menerapkannya ke NPC terkait.
+    # Dipanggil setiap frame dari `App._update()` di `game/app.py`; mengambil data dari `LLMClient.poll_results()`.
+    # Menampilkan balasan NPC secara otomatis begitu selesai direspons oleh server LLM.
     def poll_async_replies(self) -> List[Dict[str, Any]]:
         completed = []
         for item in self.llm.poll_results():

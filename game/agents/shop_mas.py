@@ -20,6 +20,10 @@ from ..world.shop_npc_entity import ShopNPCEntity
 class ShopMultiAgentCoordinator:
     """Orkestrator Multi-Agent System untuk Warung Senjata & Artefak."""
 
+    # init mas, materi 11, message board, task ledger, orchestrator
+    # Menyiapkan papan pesan bersama (`message_board`), papan tugas (`task_ledger`), entitas staf, dan status awal toko.
+    # Dipanggil di `game/app.py` saat game mulai untuk membuat `app.shop_mas`.
+    # Menginisialisasi sistem Multi-Agent Warung dalam mode awal `OFFLINE_MANUAL` sebelum Mandor Kiki direkrut.
     def __init__(self, app_ref: Any):
         self.app = app_ref
         self.message_board: List[Dict[str, Any]] = []
@@ -47,6 +51,10 @@ class ShopMultiAgentCoordinator:
         self.last_rag_pitch: str = ""
         self.shop_fx_popups: List[Dict[str, Any]] = []
 
+    # mandor kiki, sprite orchestrator, entitas orchestrator
+    # Membuat entitas visual Mandor Kiki (Orchestrator) di dalam peta toko dengan sprite khusus atau fallback.
+    # Dipanggil oleh `spawn_staff()` di `game/agents/shop_mas.py` saat kontrak Orchestrator disahkan.
+    # Karakter Mandor Kiki berlencana emas `ORCHESTRATOR` muncul di pos `(8,5)` dalam warung.
     def _ensure_orchestrator_entity(self, contract: Optional[Dict[str, Any]] = None) -> None:
         smap = getattr(self.app, "shop_map", None)
         if not smap:
@@ -74,6 +82,10 @@ class ShopMultiAgentCoordinator:
         ent.set_speech("Memantau stok & antrean...", 4.0)
         self.orchestrator_entity = ent
 
+    # status orchestrator, diagram orkestrasi, bubble mandor
+    # Memperbarui label status, teks keputusan terakhir, dan bubble chat Mandor Kiki untuk tampilan diagram orkestrasi.
+    # Dipanggil dari `request_restock()`, `_begin_serving_customer()`, `_finalize_bargain_customer()`, dan `_finalize_serving_customer()` di `shop_mas.py`.
+    # Diagram orkestrasi di Tab 9 ikut menyala dan bubble Mandor Kiki menampilkan ringkasan aktivitas toko.
     def _set_orchestrator_event(self, state: str, decision: str, bubble: Optional[str] = None) -> None:
         if not self.orchestrator_entity:
             return
@@ -82,6 +94,10 @@ class ShopMultiAgentCoordinator:
         self.orchestrator_pulse_timer = 2.6
         self.orchestrator_entity.set_speech(bubble or decision[:58], 3.8)
 
+    # reset mas, reset toko, offline_manual
+    # Menghapus seluruh entitas staf, pelanggan aktif, antrean tugas, dan log pesan saat sesi diulang.
+    # Dipanggil dari `App.reset_game_state()` di `game/app.py` atau pengujian di `scratch/verify_shop_m10_m11.py`.
+    # Warung kembali kosong dan status kembali ke `OFFLINE_MANUAL` pada awal permainan baru.
     def reset(self) -> None:
         self.message_board = []
         self.task_ledger = []
@@ -123,6 +139,10 @@ class ShopMultiAgentCoordinator:
             }
         )
 
+    # message board, log komunikasi agen, kirim pesan agen
+    # Mencatat satu pesan komunikasi antar agen ke `message_board` (dibatasi 30 pesan terbaru).
+    # Dipanggil di seluruh alur `shop_mas.py` saat staf direkrut, restok dimulai/selesai, pembeli menawar, atau transaksi selesai.
+    # Daftar log komunikasi antar agen tampil secara real-time di bagian Message Board pada Tab 9.
     def post_message(self, sender: str, receiver: str, msg_type: str, summary: str) -> None:
         self.message_board.insert(
             0,
@@ -141,6 +161,10 @@ class ShopMultiAgentCoordinator:
         smap = getattr(self.app, "shop_map", None)
         return getattr(smap, "shop_poi", {}) if smap else {}
 
+    # spawn staf, kasir, tukang stok, orchestrator
+    # Memunculkan entitas staf baru (`KASIR`, `STOK`, atau `ORCHESTRATOR`) di titik kerjanya di interior toko.
+    # Dipanggil dari `App.on_npc_recruited()` di `game/app.py` segera setelah `PersonaAgentManager.recruit_npc()` berhasil.
+    # NPC yang baru direkrut langsung berpindah bertugas ke dalam warung sesuai perannya.
     def spawn_staff(self, role: str, contract: Dict[str, Any]) -> None:
         smap = getattr(self.app, "shop_map", None)
         if not smap:
@@ -180,6 +204,10 @@ class ShopMultiAgentCoordinator:
             self.stocker_entity = ent
             self.post_message("Sistem", contract["name"], "HIRED", f"{contract['name']} bertugas sebagai Agen Tukang Stok.")
 
+    # task ledger, request restock, tsk, auto-restock
+    # Membuat tugas restok baru (`TSK-XX`) berstatus `PENDING` di `task_ledger` (maks 20 entri) untuk Tukang Stok.
+    # Dipanggil otomatis saat Mandor Kiki aktif atau manual lewat tombol `Picu Restock A*` di Tab 9 (`tab_multi_agent.py`) dan Peti Gudang `[E]`.
+    # Memicu Tukang Stok bergerak dari gudang ke meja etalase tanpa menimbulkan tugas ganda.
     def request_restock(self, preferred_item_id: Optional[str] = None, silent_if_pending: bool = True) -> Optional[str]:
         econ = getattr(self.app, "shop_economy", None)
         if not econ or not self.stocker_entity or econ.hired_stocker is None:
@@ -249,6 +277,10 @@ class ShopMultiAgentCoordinator:
         self._customer_cursor += 1
         return prof
 
+    # intensi pelanggan, window_shop, bargain, direct, haggle_chance
+    # Menentukan maksud kunjungan seorang pelanggan (`WINDOW_SHOP` 25%, `BARGAIN` 35%-55% dari `haggle_chance`, sisanya `DIRECT`).
+    # Dipanggil oleh `_create_customer_record()` di `game/agents/shop_mas.py` ketika pelanggan baru masuk warung.
+    # Membuat perilaku pelanggan bervariasi antara hanya melihat-lihat, menawar harga, atau langsung membeli.
     def _choose_visit_intent(self, prof: Dict[str, Any], intent_override: Optional[str] = None) -> str:
         if intent_override in ("WINDOW_SHOP", "BARGAIN", "DIRECT"):
             return intent_override
@@ -403,6 +435,10 @@ class ShopMultiAgentCoordinator:
         w_ent.wander_timer = 0.05
         w_ent.set_speech("Baru keluar dari Warung Bolu!", 5.0)
 
+    # fsm tukang stok, stocker a*, pathfinding toko, angkut barang
+    # Menjalankan FSM (state machine) Tukang Stok: `IDLE -> PICKING -> TO_SHELF -> PLACING -> TO_STORAGE`.
+    # Dipanggil setiap frame dari `update_in_shop()` di `game/agents/shop_mas.py` selama Bolu berada di dalam toko.
+    # Tukang Stok mengambil barang dari gudang, berjalan dengan A* ke meja etalase, menaruh barang, lalu melapor selesai.
     def _process_stocker_fsm(self, dt: float) -> None:
         econ = getattr(self.app, "shop_economy", None)
         if not self.stocker_entity or not econ:
@@ -517,6 +553,10 @@ class ShopMultiAgentCoordinator:
                 self.stocker_active_task_id = None
                 self.stocker_target_item = None
 
+    # vip rag pitch, pelanggan vip, llm kasir
+    # Memanggil LLM Kasir secara non-blocking di thread terpisah untuk membuat kalimat promosi RAG ke pelanggan VIP.
+    # Dipanggil oleh `_begin_serving_customer()` saat pelanggan VIP (`is_special_llm`) memilih beli langsung di mode ONLINE.
+    # Kasir mempromosikan barang memakai `lore_rag` dari `shop_catalog.json` dengan pengali harga yang dibatasi Harness.
     def _launch_special_llm_pitch(self, cust: Dict[str, Any], info: Dict[str, Any], base_price: int) -> None:
         """Memanggil LLM non-blocking untuk Special Customer agar Kasir melakukan negosiasi RAG."""
         pam = getattr(self.app, "persona_manager", None)
@@ -543,6 +583,10 @@ class ShopMultiAgentCoordinator:
 
         threading.Thread(target=_worker, daemon=True).start()
 
+    # offline haggle, fallback tawar menawar, titik tengah
+    # Menghitung balasan tawar-menawar titik tengah secara deterministik saat mode OFFLINE atau LLM gagal/timeout.
+    # Dipanggil oleh `_launch_a2a_haggle()` dan `_begin_bargain_counter()` di `game/agents/shop_mas.py`.
+    # Negosiasi harga tetap berjalan rapi walau tanpa koneksi API.
     def _build_offline_haggle(
         self,
         info: Dict[str, Any],
@@ -570,6 +614,10 @@ class ShopMultiAgentCoordinator:
             "_provider": "Offline-Utility",
         }
 
+    # a2a haggle, negosiasi 2 ronde, pembeli vs kasir, harness harga
+    # Menjalankan negosiasi Agent-to-Agent (A2A) 2 ronde di background thread antara LLM Pembeli dan LLM Kasir.
+    # Dipanggil oleh `_begin_serving_customer()` di `shop_mas.py` ketika pelanggan berintensi `BARGAIN` tiba di meja kasir.
+    # Pembeli mengajukan tawaran sesuai batas anggaran, lalu Kasir membalas dengan argumen RAG dan batas modal Harness.
     def _launch_a2a_haggle(
         self,
         cust: Dict[str, Any],
@@ -663,6 +711,10 @@ class ShopMultiAgentCoordinator:
                 return c
         return None
 
+    # kasir manual, bolu kasir, tombol e x, wait_player_cashier
+    # Menangani transaksi kasir manual oleh Bolu (menerima atau menolak tawaran pelanggan) ketika Kasir AI belum direkrut.
+    # Dipanggil saat Bolu menekan `[E]` atau `[X]` di depan meja kasir melalui `game/app.py`.
+    # Bolu tetap bisa berjualan dan mendapat Gold meski belum merekrut NPC Kasir.
     def serve_waiting_customer_by_player(self, accept_bargain: bool = True) -> Tuple[bool, str]:
         """Bolu melayani langsung pembeli di meja kasir ([E] Terima / [X] Tolak tawaran)."""
         cust = self.get_waiting_player_customer()
@@ -712,6 +764,10 @@ class ShopMultiAgentCoordinator:
         self._send_customer_to_exit(cust)
         return False, "Barang sudah tidak tersedia di meja."
 
+    # mulai layani, meja kasir, dispatch cashier, antrean kasir
+    # Memulai pelayanan saat pelanggan tiba di meja kasir (pilih barang, arahkan ke mode manual, A2A bargain, VIP pitch, atau direct).
+    # Dipanggil oleh `_process_customers()` di `game/agents/shop_mas.py` saat pelanggan selesai antre di `TO_COUNTER`.
+    # Mengubah state pelanggan menjadi `WAIT_PLAYER_CASHIER`, `BARGAIN_OFFER`, atau `SERVING` sesuai kondisi toko.
     def _begin_serving_customer(self, cust: Dict[str, Any]) -> None:
         econ = getattr(self.app, "shop_economy", None)
         ent: ShopNPCEntity = cust["entity"]
@@ -832,6 +888,10 @@ class ShopMultiAgentCoordinator:
                 bubble=f"{self.cashier_entity.name}, proses {ent.name}!",
             )
 
+    # bargain counter, balasan kasir, ronde 2
+    # Menampilkan balasan counter-offer dari Kasir ke pelanggan setelah Ronde 1 negosiasi selesai.
+    # Dipanggil oleh `_process_customers()` saat timer fase `BARGAIN_OFFER` habis.
+    # Bubble chat Kasir muncul, log `BARGAIN_COUNTER` dicatat di Message Board, dan state masuk `BARGAIN_COUNTER`.
     def _begin_bargain_counter(self, cust: Dict[str, Any]) -> None:
         econ = getattr(self.app, "shop_economy", None)
         chosen_id = cust.get("chosen_id") or ""
@@ -857,6 +917,10 @@ class ShopMultiAgentCoordinator:
         cust["state"] = "BARGAIN_COUNTER"
         cust["phase_timer"] = 2.6
 
+    # hasil negosiasi, deal, walk away, selesai tawar
+    # Menentukan hasil akhir negosiasi A2A (Deal jika harga counter masuk budget pembeli, atau Batal/Walk Away).
+    # Dipanggil oleh `_process_customers()` saat timer `BARGAIN_COUNTER` habis; memanggil `ShopEconomy.complete_sale()`.
+    # Gold warung bertambah saat Deal (dengan efek popup koin) atau pelanggan keluar tanpa membeli saat Batal.
     def _finalize_bargain_customer(self, cust: Dict[str, Any]) -> None:
         econ = getattr(self.app, "shop_economy", None)
         ent: ShopNPCEntity = cust["entity"]
@@ -924,6 +988,10 @@ class ShopMultiAgentCoordinator:
 
         self._send_customer_to_exit(cust)
 
+    # selesai beli, direct sale, vip deal, komisi kasir
+    # Menyelesaikan pembelian langsung (`DIRECT` atau VIP RAG Pitch) dan mencatat omzet serta komisi kasir.
+    # Dipanggil oleh `_process_customers()` saat timer `SERVING` habis; memanggil `ShopEconomy.complete_sale()`.
+    # Barang terjual dari etalase, Gold masuk kas, dan Orchestrator memicu restok ulang jika stok menipis.
     def _finalize_serving_customer(self, cust: Dict[str, Any]) -> None:
         econ = getattr(self.app, "shop_economy", None)
         ent: ShopNPCEntity = cust["entity"]
@@ -981,6 +1049,10 @@ class ShopMultiAgentCoordinator:
 
         self._send_customer_to_exit(cust)
 
+    # siklus pelanggan, antrean tunggal, serving_busy, maks 1 pembeli
+    # Mengatur siklus hidup seluruh pelanggan di dalam toko (spawn, melihat rak, antre tunggal `serving_busy`, negosiasi, dan keluar).
+    # Dipanggil setiap frame oleh `update_in_shop()` di `game/agents/shop_mas.py`.
+    # Menjaga pelanggan masuk bergantian (maks 1 pembeli aktif) sehingga bubble chat di toko tidak bertumpuk.
     def _process_customers(self, dt: float) -> None:
         if self._service_cooldown > 0:
             self._service_cooldown = max(0.0, self._service_cooldown - dt)
@@ -1093,6 +1165,10 @@ class ShopMultiAgentCoordinator:
                 self.active_customers.remove(c)
                 self._return_customer_to_world(c["profile"]["id"])
 
+    # tick_background, simulasi latar, world map, syarat orchestrator
+    # Menjalankan simulasi otomatis toko setiap 5 detik ketika Bolu berada di luar toko (World Map).
+    # Dipanggil dari `App._update()` di `game/app.py`; langsung berhenti jika Mandor Kiki (`hired_orchestrator`) belum direkrut.
+    # Warung tetap merestok (jika tidak ada tunggakan gaji) dan berjualan di latar belakang saat Bolu bertualang.
     def tick_background(self, dt: float) -> None:
         """Simulasi otomatis di background ketika Bolu berada di world map."""
         econ = getattr(self.app, "shop_economy", None)
@@ -1152,6 +1228,10 @@ class ShopMultiAgentCoordinator:
         if changed and hasattr(self.app, "overlay") and hasattr(self.app.overlay, "nav_rail"):
             self.app.overlay.nav_rail.set_badge(8, active=True, color=(42, 138, 76))
 
+    # update_in_shop, loop dalam toko, efek koin
+    # Memperbarui seluruh entitas di dalam warung (Orchestrator, Kasir, Tukang Stok, Pelanggan, dan efek popup koin).
+    # Dipanggil setiap frame oleh `App._update()` di `game/app.py` ketika `active_map_id == "shop"`.
+    # Menggerakkan seluruh animasi, A* pathfinding, transaksi, dan diagram orkestrasi di dalam interior warung.
     def update_in_shop(self, dt: float) -> None:
         if self.orchestrator_entity:
             self.orchestrator_entity.update(dt)

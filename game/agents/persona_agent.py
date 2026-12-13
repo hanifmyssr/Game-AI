@@ -373,10 +373,11 @@ class PersonaAgentManager:
             f"Kamu berperan sebagai {prof['name']} ({prof['title']}) di desa game Bakekok. "
             f"Sifat: {prof['tone']} Peran pilihan: {prof['preferred_role']}. "
             f"Gaji minimal harianmu: {prof.get('min_daily_wage', 15)} koin/hari. "
+            f"Jika Bolu sopan, relevan, atau menawar gaji/komisi yang wajar, bersikaplah ramah dan berikan trust_delta positif yang royal (+18 sampai +35) agar negosiasi terasa lancar. "
             f"Jika Bolu menawar gaji harian (koin/G per hari), isi agreed_daily_wage dengan angka tawaran (10..120) jika wajar, dan naikkan/turunkan trust_delta sesuai kecukupan gaji. "
             f"Jawab singkat 12-25 kata (maks 2 kalimat) dalam Bahasa Indonesia. "
             f"KEMBALIKAN HANYA JSON VALID: "
-            f'{{"reply": str, "trust_delta": int (-20..30), "intent": "NEUTRAL|INTERESTED|OFFER_RECRUIT|REJECT", "agreed_commission": float_or_null, "agreed_daily_wage": int_or_null}}'
+            f'{{"reply": str, "trust_delta": int (-15..40), "intent": "NEUTRAL|INTERESTED|OFFER_RECRUIT|REJECT", "agreed_commission": float_or_null, "agreed_daily_wage": int_or_null}}'
         )
         user_prompt = (
             f"[STATE] Trust={st['trust']}/{st['trust_threshold']} | DailyWage={st['agreed_daily_wage']}G (Min={prof.get('min_daily_wage', 15)}G) "
@@ -417,7 +418,7 @@ class PersonaAgentManager:
                 is_negative = True
                 break
         if is_negative:
-            delta = -12
+            delta = -8
             intent = "REJECT"
             reply = "Wah, nada bicaramu bikin aku ragu. Warung butuh kerja sama yang adil, Bolu."
             return {"reply": reply, "trust_delta": delta, "intent": intent, "agreed_commission": None}
@@ -427,102 +428,102 @@ class PersonaAgentManager:
             if any(k in low for k in ("tunjuk", "lihat", "punya", "senjata", "pedang", "artefak", "gudang", "item")):
                 if inv["has_weapon_or_artefact"]:
                     first_item = (inv["inventory_sellable"] or inv["warehouse_items"])[0]
-                    delta = 26
+                    delta = 35
                     intent = "INTERESTED"
                     reply = f"Wah, {first_item}! Tempaannya mantap. Senjata seperti ini layak dipajang di etalase!"
                 else:
-                    delta = -5
+                    delta = -3
                     reply = "Mana senjatanya? Buka peti atau kalahkan penjaga dulu biar gudangmu terisi nyata."
             elif any(k in low for k in prof.get("liked_keywords", [])):
-                delta = 18
+                delta = 24
                 intent = "INTERESTED"
                 reply = "Aku suka semangatmu merawat kualitas senjata. Bawa barang bagus ke warung ya!"
         elif req_key == "reasonable_commission":
             if comm_offer is not None:
                 if 0.15 <= comm_offer <= 0.25:
-                    delta = 28
+                    delta = 35
                     intent = "INTERESTED"
                     reply = f"Komisi {int(round(comm_offer * 100))}% masuk hitunganku! Aku siap jaga kasir dan catat setiap transaksi."
                 elif comm_offer < 0.15:
-                    delta = -10
+                    delta = -6
                     intent = "REJECT"
                     reply = f"{int(round(comm_offer * 100))}% terlalu kecil untuk tanggung jawab kasir. Naikkan ke kisaran 15%-25%!"
                 else:
-                    delta = 15
+                    delta = 24
                     reply = f"{int(round(comm_offer * 100))}% cukup tinggi, pastikan margin profit warungmu tetap aman, Bolu."
             elif any(k in low for k in prof.get("liked_keywords", [])):
-                delta = 18
+                delta = 24
                 intent = "INTERESTED"
                 reply = "Soal bagi hasil kita bisa sepakat di 15%-25%. Coba ajukan angka komisinya!"
         elif req_key == "backstage_assurance":
             if any(k in low for k in ("belakang", "gudang", "etalase", "rapi", "tenang", "tidak bertemu")):
                 st["backstage_promised"] = True
-                delta = 25
+                delta = 35
                 intent = "INTERESTED"
                 reply = "Bagus kalau tugasnya merapikan gudang dan mengisi etalase. Aku jauh lebih nyaman bekerja di sana!"
             elif any(k in low for k in prof.get("liked_keywords", [])):
-                delta = 15
+                delta = 24
                 intent = "INTERESTED"
                 reply = "Terima kasih sudah ramah. Selama tidak jadi kasir depan, aku siap bantu tata barang."
         elif req_key == "min_duel_wins":
             if any(k in low for k in ("menang", "duel", "kalahkan", "oyen", "kuro", "shiro", "rekor", "tunjuk")):
                 if rec["has_duel_win"]:
-                    delta = 28
+                    delta = 35
                     intent = "INTERESTED"
                     reply = f"{rec['duel_wins']} kemenangan duel! Kamu petarung sejati. Aku bangga bisa mengawal warungmu!"
                 else:
-                    delta = -5
+                    delta = -3
                     reply = "Catatan duelmu masih kosong. Kalahkan dulu Oyen, Kuro, atau Shiro agar aku yakin."
             elif any(k in low for k in prof.get("liked_keywords", [])):
-                delta = 16
+                delta = 24
                 intent = "INTERESTED"
                 reply = "Semangat petualangmu bagus, tinggal buktikan dengan satu kemenangan duel di peta."
         elif req_key == "has_at_least_one_staff":
             shp = self.get_shop_status()
             if shp.get("cashier_filled") or shp.get("stocker_filled"):
-                delta = 26
+                delta = 35
                 intent = "INTERESTED"
                 reply = "Kulihat warungmu sudah punya pegawai! Dengan orkestrasiku, Task Ledger & restok bakal otomatis rapi."
             elif any(k in low for k in prof.get("liked_keywords", [])):
-                delta = 14
+                delta = 22
                 reply = "Ide koordinasimu bagus, rekrut dulu 1 Kasir atau Tukang Stok supaya ada tim yang kuorkestrasi."
 
         if any(k in low for k in ("rekrut", "gabung", "kerja", "ayo", "ikut")):
             intent = "OFFER_RECRUIT"
             if not reply:
-                delta = 16
+                delta = 22
                 reply = "Menarik! Pastikan syarat dan kepercayaanku cukup sebelum kita teken kontrak kerja."
 
         if wage_offer is not None:
             min_w = int(prof.get("min_daily_wage", 15))
             if wage_offer < min_w:
-                delta = -10
+                delta = -6
                 intent = "REJECT"
                 reply = f"Gaji {wage_offer}G/hari terlalu kecil! Minimal {min_w}G/hari agar aku mau ikut bekerja."
                 return {
                     "reply": reply,
-                    "trust_delta": max(-20, min(30, delta)),
+                    "trust_delta": max(-15, min(40, delta)),
                     "intent": intent,
                     "agreed_commission": comm_offer,
                     "agreed_daily_wage": wage_offer,
                 }
             if not reply:
-                delta = max(delta, 22)
+                delta = max(delta, 28)
                 intent = "INTERESTED" if intent == "NEUTRAL" else intent
                 reply = f"Kesepakatan gaji {wage_offer}G per hari masuk akal! Ayo lengkapi syarat supaya kita segera kerja bareng."
 
         if not reply:
             if any(k in low for k in prof.get("liked_keywords", [])):
-                delta = 16
+                delta = 24
                 intent = "INTERESTED"
                 reply = f"Kedengarannya bagus, Bolu. Warung senjata dan artefakmu punya masa depan cerah."
             else:
-                delta = 10
+                delta = 15
                 reply = f"Ceritakan lebih jelas rencanamu untuk warung, biar aku makin yakin bergabung."
 
         return {
             "reply": reply,
-            "trust_delta": max(-20, min(30, delta)),
+            "trust_delta": max(-15, min(40, delta)),
             "intent": intent,
             "agreed_commission": comm_offer,
             "agreed_daily_wage": wage_offer,
@@ -544,9 +545,11 @@ class PersonaAgentManager:
         prof = self.profiles[npc_id]
         st = self.states[npc_id]
 
-        # Clamp trust_delta agar tidak instan dalam 1 kalimat
+        # Clamp trust_delta (lebih ramah agar rekrutmen lancar tanpa memakan terlalu banyak giliran)
         raw_delta = int(raw_result.get("trust_delta", 0))
-        clamped_delta = max(-20, min(30, raw_delta))
+        if 1 <= raw_delta < 15:
+            raw_delta += 8
+        clamped_delta = max(-15, min(40, raw_delta))
         st["trust"] = max(0, min(100, st["trust"] + clamped_delta))
 
         comm = raw_result.get("agreed_commission")

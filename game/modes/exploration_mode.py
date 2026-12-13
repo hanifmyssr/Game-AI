@@ -2874,7 +2874,18 @@ class ExplorationModeMixin:
             return
         day_num = dc.day_number
         rec = econ.process_daily_payroll(day_num)
-        if rec["due"] > 0 or rec["paid"] > 0 or rec["unpaid"] > 0:
+        if rec.get("shop_was_closed") and rec.get("staff_count", 0) > 0:
+            extra = f" (Tunggakan lama: {rec['unpaid']}G)" if rec.get("unpaid", 0) > 0 else ""
+            msg = f"Hari {day_num}: Toko tutup seharian — gaji karyawan hari ini 0G{extra}."
+            self.ai_ticker_info = {
+                "title": f"[HARI {day_num}] Toko Tutup — Gaji Karyawan 0G",
+                "detail": f"Toko tidak dibuka kemarin, jadi gaji tidak dihitung{extra}.",
+                "timer": 4.0,
+            }
+            if mas:
+                sender = econ.hired_orchestrator["name"] if getattr(econ, "hired_orchestrator", None) else "Sistem"
+                mas.post_message(sender, "Bolu", "PAYROLL", msg)
+        elif rec["due"] > 0 or rec["paid"] > 0 or rec["unpaid"] > 0:
             summary_staff = ", ".join(rec["breakdown"])
             if rec["unpaid"] > 0:
                 msg = f"Hari {day_num}: Gaji dibayar {rec['paid']}G, TUNGGAKAN {rec['unpaid']}G ({summary_staff})."

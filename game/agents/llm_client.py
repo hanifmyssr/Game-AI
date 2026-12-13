@@ -6,6 +6,7 @@ Berjalan dengan threading.Thread + queue.Queue sehingga game loop 60 FPS tidak t
 import json
 import os
 import queue
+import re
 import threading
 import time
 import urllib.error
@@ -238,10 +239,16 @@ class LLMClient:
         start = txt.find("{")
         end = txt.rfind("}")
         if start != -1 and end > start:
+            candidate = txt[start : end + 1]
             try:
-                return json.loads(txt[start : end + 1])
+                return json.loads(candidate)
             except Exception:
-                return None
+                # Perbaiki koma menggantung sebelum } atau ] bila format LLM sedikit kurang rapi
+                try:
+                    cleaned = re.sub(r",\s*([}\]])", r"\1", candidate)
+                    return json.loads(cleaned)
+                except Exception:
+                    return None
         return None
 
     # gemini stream, sse streaming, thought, reasoning preview
@@ -278,7 +285,7 @@ class LLMClient:
         reason_parts: List[str] = []
         total_tok = 0
         reason_tok = 0
-        with urllib.request.urlopen(req, timeout=18.0) as resp:
+        with urllib.request.urlopen(req, timeout=35.0) as resp:
             for raw_line in resp:
                 line = raw_line.decode("utf-8", errors="ignore").strip()
                 if not line.startswith("data:"):
@@ -345,6 +352,7 @@ class LLMClient:
             headers={
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {self.openai_key}",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Bakekok-Game/1.0",
             },
             method="POST",
         )
@@ -352,7 +360,7 @@ class LLMClient:
         reason_parts: List[str] = []
         total_tok = 0
         reason_tok = 0
-        with urllib.request.urlopen(req, timeout=18.0) as resp:
+        with urllib.request.urlopen(req, timeout=35.0) as resp:
             for raw_line in resp:
                 line = raw_line.decode("utf-8", errors="ignore").strip()
                 if not line.startswith("data:"):
@@ -418,8 +426,8 @@ class LLMClient:
                 streamed = self._invoke_gemini_stream(active_model, system_prompt, user_prompt, max_output_tokens)
                 if streamed:
                     return streamed
-            except Exception:
-                pass
+            except Exception as exc:
+                print(f"[LLMClient] Stream error ({active_model}): {exc!r}")
             url = (
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
                 f"{active_model}:generateContent?key={self.gemini_key}"
@@ -439,7 +447,7 @@ class LLMClient:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=15.0) as resp:
+            with urllib.request.urlopen(req, timeout=25.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             text = data["candidates"][0]["content"]["parts"][0]["text"]
             parsed = self._extract_json_block(text)
@@ -457,8 +465,8 @@ class LLMClient:
                 streamed = self._invoke_openai_stream(active_model, system_prompt, user_prompt, max_output_tokens)
                 if streamed:
                     return streamed
-            except Exception:
-                pass
+            except Exception as exc:
+                print(f"[LLMClient] Stream error ({active_model}): {exc!r}")
             url = f"{self.openai_base}/chat/completions"
             payload = {
                 "model": active_model,
@@ -476,10 +484,11 @@ class LLMClient:
                 headers={
                     "Content-Type": "application/json",
                     "Authorization": f"Bearer {self.openai_key}",
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Bakekok-Game/1.0",
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=15.0) as resp:
+            with urllib.request.urlopen(req, timeout=25.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             msg_obj = data["choices"][0]["message"]
             text = msg_obj.get("content", "")
@@ -522,8 +531,19 @@ class LLMClient:
                     self.live_status["stage"] = "HARNESS_OK"
                     self.last_provider_note = res.get("_provider", "Online API")
                     return res
+                print(f"[LLMClient] Fallback ({model_override or self.model_name}): respons kosong / JSON tidak valid")
+                self.last_provider_note = "Fallback (JSON tidak valid)"
+            except urllib.error.HTTPError as exc:
+                detail = ""
+                try:
+                    detail = exc.read().decode("utf-8", errors="ignore").strip()[:80]
+                except Exception:
+                    pass
+                self.last_provider_note = f"Fallback (HTTP {exc.code})"
+                print(f"[LLMClient] HTTP {exc.code} ({model_override or self.model_name}): {detail}")
             except (urllib.error.URLError, Exception) as exc:
                 self.last_provider_note = f"Fallback (API Err: {str(exc)[:28]})"
+                print(f"[LLMClient] Error ({model_override or self.model_name}): {exc!r}")
         out = fallback_fn()
         out.setdefault("_provider", "Offline Fallback")
         out.setdefault("_tokens_est", max(24, len((system_prompt + user_prompt + out.get("reply", "")).split())))

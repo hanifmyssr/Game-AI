@@ -1,11 +1,13 @@
 """Tab 8 (M11): Multi-Agent System Warung Senjata & Artefak Bolu."""
 
 import os
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 import pygame
 
 from ...core import config
 from ..components import draw_card, draw_badge_pill, draw_metric_tile, UIButton, render_fitted_text
+
+MOUSEWHEEL = getattr(pygame, "MOUSEWHEEL", 1027)
 
 
 class TabMultiAgent:
@@ -79,6 +81,65 @@ class TabMultiAgent:
         )
         self.status_msg: str = ""
         self.status_timer: float = 0.0
+        self.board_scroll_y: float = 0.0
+        self.board_max_scroll: float = 0.0
+        self._board_card_rect = pygame.Rect(0, 0, 0, 0)
+        f_tiny = fonts.get("tiny") or pygame.font.Font(None, 12)
+        self.btn_board_up = UIButton(
+            pygame.Rect(0, 0, 22, 20),
+            "^",
+            f_tiny,
+            on_click=self._on_board_up,
+            bg_color=(244, 238, 228),
+            hover_color=(255, 252, 245),
+            active_color=(232, 222, 206),
+            border_color=config.COLOR_CARD_BORDER,
+        )
+        self.btn_board_down = UIButton(
+            pygame.Rect(0, 0, 22, 20),
+            "v",
+            f_tiny,
+            on_click=self._on_board_down,
+            bg_color=(244, 238, 228),
+            hover_color=(255, 252, 245),
+            active_color=(232, 222, 206),
+            border_color=config.COLOR_CARD_BORDER,
+        )
+
+    def _on_board_up(self) -> None:
+        self.board_scroll_y = max(0.0, self.board_scroll_y - 36.0)
+
+    def _on_board_down(self) -> None:
+        self.board_scroll_y = min(self.board_max_scroll, self.board_scroll_y + 36.0)
+
+    @staticmethod
+    def _wrap_text(font: pygame.font.Font, text: str, max_w: int) -> List[str]:
+        words = str(text or "").split(" ")
+        lines: List[str] = []
+        cur = ""
+        for w in words:
+            cand = f"{cur} {w}".strip() if cur else w
+            if font.size(cand)[0] <= max_w:
+                cur = cand
+            else:
+                if cur:
+                    lines.append(cur)
+                # Jika 1 kata lebih panjang dari max_w, potong aman
+                if font.size(w)[0] > max_w:
+                    chunk = ""
+                    for ch in w:
+                        if font.size(chunk + ch)[0] <= max_w:
+                            chunk += ch
+                        else:
+                            if chunk:
+                                lines.append(chunk)
+                            chunk = ch
+                    cur = chunk
+                else:
+                    cur = w
+        if cur:
+            lines.append(cur)
+        return lines or [""]
 
     def _on_open_upgrade(self) -> None:
         modal = getattr(self.app, "shop_upgrade_modal", None)
@@ -142,6 +203,20 @@ class TabMultiAgent:
         self.status_timer = 4.0
 
     def handle_event(self, event: pygame.event.Event) -> bool:
+        if self.btn_board_up.handle_event(event):
+            return True
+        if self.btn_board_down.handle_event(event):
+            return True
+        if event.type == MOUSEWHEEL:
+            mx, my = getattr(pygame.mouse, "get_pos", lambda: (0, 0))()
+            if self._board_card_rect.collidepoint((mx, my)) and self.board_max_scroll > 0:
+                new_scroll = max(
+                    0.0,
+                    min(self.board_max_scroll, self.board_scroll_y - event.y * 28.0),
+                )
+                if abs(new_scroll - self.board_scroll_y) > 0.01:
+                    self.board_scroll_y = new_scroll
+                    return True
         if self.btn_deposit.handle_event(event):
             return True
         if self.btn_buy_potion.handle_event(event):
@@ -311,30 +386,89 @@ class TabMultiAgent:
         if not econ.sales_ledger and not self.status_msg:
             render_fitted_text(surface, font_tiny, "Belum ada transaksi penjualan tercatat.", config.COLOR_TEXT_MUTED, (cx + 12, ly), card_w - 24)
 
-        # 4. TASK LEDGER & MESSAGE BOARD
+        # 4. TASK LEDGER & MESSAGE BOARD (SCROLLABLE & BEBAS TUMPUK)
         cy += c3_h + 10
-        c4_h = 186
-        draw_card(surface, pygame.Rect(cx, cy, card_w, c4_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
-        surface.blit(font_sm.render("Task Ledger & Message Board:", True, config.COLOR_TEXT_PRIMARY), (cx + 12, cy + 8))
+        c4_h = 220
+        board_card = pygame.Rect(cx, cy, card_w, c4_h)
+        self._board_card_rect = board_card
+        draw_card(surface, board_card, config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
 
-        ty = cy + 32
+        total_tasks = len(mas.task_ledger)
+        total_msgs = len(mas.message_board)
+        hdr_txt = f"Task ({total_tasks}) & Message Board ({total_msgs})"
+        render_fitted_text(surface, font_sm, hdr_txt, config.COLOR_TEXT_PRIMARY, (cx + 12, cy + 8), card_w - 72)
+
+        # Tombol scroll atas/bawah di pojok kanan atas kartu
+        self.btn_board_down.rect = pygame.Rect(cx + card_w - 30, cy + 6, 22, 20)
+        self.btn_board_up.rect = pygame.Rect(cx + card_w - 56, cy + 6, 22, 20)
+        self.btn_board_up.draw(surface)
+        self.btn_board_down.draw(surface)
+
+        # Area viewport scrollable dengan clipping ketat agar teks tidak pernah menumpuk/meluber
+        view_rect = pygame.Rect(cx + 8, cy + 32, card_w - 22, c4_h - 40)
+        pygame.draw.rect(surface, (252, 248, 240), view_rect, border_radius=6)
+        pygame.draw.rect(surface, (226, 214, 198), view_rect, 1, border_radius=6)
+
+        line_h = font_tiny.get_height() + 3
+        max_text_w = view_rect.width - 14
+
+        # Bangun daftar entri terbungkus (wrapped) secara dinamis
+        entries = []
         if mas.task_ledger:
-            for t in mas.task_ledger[:2]:
+            for t in mas.task_ledger:
                 tcol = config.COLOR_STATUS_SUCCESS if t["status"] == "DONE" else config.COLOR_ACCENT_GOLD
-                render_fitted_text(surface, font_tiny, f"[{t['status']}] {t['task_id']}: {t['item_name']} ({t['assigned_to']})", tcol, (cx + 12, ty), card_w - 24)
-                ty += 20
+                raw_t = f"[{t['status']}] {t['task_id']}: {t['item_name']} ({t['assigned_to']})"
+                entries.append((self._wrap_text(font_tiny, raw_t, max_text_w), tcol, True))
         else:
-            render_fitted_text(surface, font_tiny, "[Task] Menunggu tugas restock Gudang -> Etalase.", config.COLOR_TEXT_MUTED, (cx + 12, ty), card_w - 24)
-            ty += 20
+            entries.append((self._wrap_text(font_tiny, "[Task] Menunggu tugas restock Gudang -> Etalase.", max_text_w), config.COLOR_TEXT_MUTED, True))
 
-        ty += 6
         if mas.message_board:
-            for m in mas.message_board[:4]:
-                m_txt = f"{m['sender']}->{m['receiver']}: {m['summary']}"
-                render_fitted_text(surface, font_tiny, m_txt, config.COLOR_TEXT_SECONDARY, (cx + 12, ty), card_w - 24)
-                ty += 24
+            for m in mas.message_board:
+                t_str = f"[{m['time']}] " if m.get("time") else ""
+                raw_m = f"{t_str}{m['sender']} -> {m['receiver']}: {m['summary']}"
+                entries.append((self._wrap_text(font_tiny, raw_m, max_text_w), config.COLOR_TEXT_SECONDARY, False))
         else:
-            render_fitted_text(surface, font_tiny, "MessageBoard kosong (rekrut Kasir/Stok untuk mulai).", config.COLOR_TEXT_MUTED, (cx + 12, ty), card_w - 24)
+            entries.append((self._wrap_text(font_tiny, "MessageBoard kosong (rekrut Kasir/Stok untuk mulai).", max_text_w), config.COLOR_TEXT_MUTED, False))
+
+        # Hitung tinggi total konten untuk batas scroll
+        pad_top = 6
+        entry_gap = 6
+        total_content_h = pad_top
+        for lines, _, _ in entries:
+            total_content_h += len(lines) * line_h + entry_gap
+        total_content_h += 4
+
+        self.board_max_scroll = max(0.0, float(total_content_h - view_rect.height))
+        self.board_scroll_y = max(0.0, min(self.board_scroll_y, self.board_max_scroll))
+
+        # Gambar isi dengan clipping agar bersih
+        prev_clip = surface.get_clip()
+        surface.set_clip(view_rect.clip(prev_clip) if prev_clip.width > 0 else view_rect)
+        cur_y = view_rect.y + pad_top - int(round(self.board_scroll_y))
+        for idx_e, (lines, col, is_task) in enumerate(entries):
+            block_h = len(lines) * line_h
+            if cur_y + block_h >= view_rect.y - 4 and cur_y <= view_rect.bottom + 4:
+                for ln in lines:
+                    surface.blit(font_tiny.render(ln, True, col), (view_rect.x + 7, cur_y))
+                    cur_y += line_h
+                # Garis pemisah tipis antar entri agar mudah dibaca & tidak terlihat menumpuk
+                if idx_e < len(entries) - 1:
+                    sep_y = cur_y + 2
+                    pygame.draw.line(surface, (234, 224, 208), (view_rect.x + 6, sep_y), (view_rect.right - 6, sep_y), 1)
+                cur_y += entry_gap
+            else:
+                cur_y += block_h + entry_gap
+        surface.set_clip(prev_clip)
+
+        # Scrollbar visual di sisi kanan viewport jika konten bisa di-scroll
+        track_x = view_rect.right + 4
+        track_rect = pygame.Rect(track_x, view_rect.y, 4, view_rect.height)
+        pygame.draw.rect(surface, (235, 226, 212), track_rect, border_radius=2)
+        if self.board_max_scroll > 0 and total_content_h > 0:
+            thumb_h = max(20, int(view_rect.height * (view_rect.height / float(total_content_h))))
+            scroll_ratio = self.board_scroll_y / self.board_max_scroll
+            thumb_y = view_rect.y + int((view_rect.height - thumb_h) * scroll_ratio)
+            pygame.draw.rect(surface, config.COLOR_ACCENT_GOLD, pygame.Rect(track_x, thumb_y, 4, thumb_h), border_radius=2)
 
         self.content_bottom = cy + c4_h + 12
 

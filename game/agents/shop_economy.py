@@ -306,6 +306,14 @@ class ShopEconomy:
         lv = self.get_upgrade_level("table_tier")
         return int(self.UPGRADE_DEFS["table_tier"]["levels"][lv]["slots"])
 
+    def get_next_empty_table_index(self) -> Optional[int]:
+        """Mengembalikan indeks meja terbuka pertama (0, 1, 2) yang memiliki slot kosong."""
+        max_slots = self.get_max_display_slots()
+        for s_idx in range(max_slots):
+            if self.display_slots[s_idx] is None:
+                return s_idx // self.MAX_ITEMS_PER_TABLE
+        return None
+
     def get_stocker_stats(self) -> Dict[str, Any]:
         lv = self.get_upgrade_level("stocker_tier")
         return dict(self.UPGRADE_DEFS["stocker_tier"]["levels"][lv])
@@ -783,11 +791,28 @@ class ShopEconomy:
     # Memindahkan item dari gudang warung ke meja etalase yang terbuka.
     # Dipanggil oleh `StockerAgent` di `game/agents/shop_mas.py` saat tiba di rak atau saat simulasi background.
     # Barang langsung terpajang di atas meja etalase dengan label harga sehingga bisa dilihat dan dibeli pelanggan.
-    def move_warehouse_to_display(self, item_id: Optional[str] = None, qty: int = 1) -> Optional[str]:
+    def move_warehouse_to_display(
+        self,
+        item_id: Optional[str] = None,
+        qty: int = 1,
+        preferred_table_idx: Optional[int] = None,
+    ) -> Optional[str]:
         """Memindahkan barang dari Gudang ke Etalase jika slot meja yang terbuka masih tersedia."""
         max_slots = self.get_max_display_slots()
         if self.total_display_count() >= max_slots:
             return None
+
+        if preferred_table_idx is not None:
+            t_idx = max(0, int(preferred_table_idx))
+            t_start = t_idx * self.MAX_ITEMS_PER_TABLE
+            t_end = min(max_slots, t_start + self.MAX_ITEMS_PER_TABLE)
+            candidate_slots = [i for i in range(t_start, t_end) if self.display_slots[i] is None]
+        else:
+            candidate_slots = [i for i in range(max_slots) if self.display_slots[i] is None]
+
+        if not candidate_slots:
+            return None
+
         target_id = item_id
         if target_id and self.warehouse_stock.get(target_id, 0) <= 0:
             target_id = None
@@ -799,7 +824,7 @@ class ShopEconomy:
             avail.sort(key=lambda k: self.display_stock.get(k, 0))
             target_id = avail[0]
 
-        actual = min(qty, self.warehouse_stock.get(target_id, 0), max_slots - self.total_display_count())
+        actual = min(qty, self.warehouse_stock.get(target_id, 0), len(candidate_slots))
         if actual <= 0:
             return None
         # Hapus item dari peti gudang yang menyimpannya
@@ -814,19 +839,14 @@ class ShopEconomy:
             if removed >= actual:
                 break
         self._rebuild_warehouse_stock_from_chests()
-        # Masukkan ke slot meja etalase kosong pertama dengan harga jual katalog
-        placed_slots = 0
+        # Masukkan ke slot kosong meja tujuan dengan harga jual katalog
         sell_p = self.get_sell_price(target_id)
-        for s_idx in range(max_slots):
-            if placed_slots >= actual:
-                break
-            if self.display_slots[s_idx] is None:
-                self.display_slots[s_idx] = {
-                    "item_id": target_id,
-                    "price": sell_p,
-                    "reserved_by": None,
-                }
-                placed_slots += 1
+        for s_idx in candidate_slots[:actual]:
+            self.display_slots[s_idx] = {
+                "item_id": target_id,
+                "price": sell_p,
+                "reserved_by": None,
+            }
         self._rebuild_display_stock_from_slots()
         return target_id
 

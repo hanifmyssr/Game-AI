@@ -109,6 +109,7 @@ class ShopMultiAgentCoordinator:
         self._customer_cursor = 0
         self.stocker_state = "IDLE"
         self.stocker_target_item = None
+        self.stocker_target_table_idx = None
         self.stocker_active_task_id = None
         self.stocker_timer = 0.0
         self.orchestrator_state = "OFFLINE_MANUAL"
@@ -571,7 +572,8 @@ class ShopMultiAgentCoordinator:
         elif self.stocker_state == "PICKING":
             self.stocker_timer -= dt
             if self.stocker_timer <= 0:
-                if econ.total_warehouse_count() <= 0 or econ.total_display_count() >= max_slots:
+                target_table = econ.get_next_empty_table_index()
+                if econ.total_warehouse_count() <= 0 or target_table is None:
                     # Gudang kosong atau etalase penuh saat picking -> batalkan tugas agar tidak jalan kosong
                     if self.stocker_active_task_id:
                         for t in self.task_ledger:
@@ -581,32 +583,62 @@ class ShopMultiAgentCoordinator:
                     self.stocker_state = "IDLE"
                     self.stocker_active_task_id = None
                     self.stocker_target_item = None
+                    self.stocker_target_table_idx = None
                     return
-                shelf = unlocked_shelves[self._shelf_idx % len(unlocked_shelves)]
-                self._shelf_idx += 1
+                target_table = min(target_table, len(unlocked_shelves) - 1)
+                self.stocker_target_table_idx = target_table
+                shelf = unlocked_shelves[target_table]
                 self.stocker_entity.set_target_grid(shelf)
                 info = econ.get_item_info(self.stocker_target_item or "")
                 iname = info["name"] if info else "barang"
-                self.stocker_entity.set_speech(f"Antar {iname} ke meja etalase...", 4.5)
+                self.stocker_entity.set_speech(f"Antar {iname} ke Meja {target_table + 1}...", 4.5)
                 self.stocker_state = "TO_SHELF"
 
         elif self.stocker_state == "TO_SHELF":
+            # Jika meja tujuan terlanjur penuh saat di jalan (misal diisi manual), arahkan ke meja lain yang kosong
+            t_idx = getattr(self, "stocker_target_table_idx", None)
+            if t_idx is not None:
+                t_start = t_idx * econ.MAX_ITEMS_PER_TABLE
+                t_end = min(max_slots, t_start + econ.MAX_ITEMS_PER_TABLE)
+                table_has_space = any(econ.display_slots[i] is None for i in range(t_start, t_end))
+                if not table_has_space:
+                    new_t = econ.get_next_empty_table_index()
+                    if new_t is None or econ.total_warehouse_count() <= 0:
+                        if self.stocker_active_task_id:
+                            for t in self.task_ledger:
+                                if t["task_id"] == self.stocker_active_task_id:
+                                    t["status"] = "DONE"
+                                    break
+                        self.stocker_entity.set_target_grid(storage_pt)
+                        self.stocker_state = "TO_STORAGE"
+                        self.stocker_target_table_idx = None
+                        return
+                    new_t = min(new_t, len(unlocked_shelves) - 1)
+                    self.stocker_target_table_idx = new_t
+                    self.stocker_entity.set_target_grid(unlocked_shelves[new_t])
+                    self.stocker_entity.set_speech(f"Meja penuh, pindah ke Meja {new_t + 1}...", 3.5)
+                    return
+
             if not self.stocker_entity.moving and not self.stocker_entity.path:
                 self.stocker_timer = wait_sec
                 info = econ.get_item_info(self.stocker_target_item or "")
                 iname = info["name"] if info else "barang"
-                self.stocker_entity.set_speech(f"Menata {iname} di meja...", 2.5)
+                lbl_t = f"Meja {(t_idx + 1) if t_idx is not None else 1}"
+                self.stocker_entity.set_speech(f"Menata {iname} di {lbl_t}...", 2.5)
                 self.stocker_state = "PLACING"
 
         elif self.stocker_state == "PLACING":
             self.stocker_timer -= dt
             if self.stocker_timer <= 0:
+                t_idx = getattr(self, "stocker_target_table_idx", None)
                 moved_ids: List[str] = []
-                first_id = econ.move_warehouse_to_display(self.stocker_target_item, qty=1)
+                first_id = econ.move_warehouse_to_display(
+                    self.stocker_target_item, qty=1, preferred_table_idx=t_idx
+                )
                 if first_id:
                     moved_ids.append(first_id)
                 while len(moved_ids) < carry_cap and econ.total_display_count() < max_slots and econ.total_warehouse_count() > 0:
-                    nxt_id = econ.move_warehouse_to_display(None, qty=1)
+                    nxt_id = econ.move_warehouse_to_display(None, qty=1, preferred_table_idx=t_idx)
                     if not nxt_id:
                         break
                     moved_ids.append(nxt_id)
@@ -620,10 +652,11 @@ class ShopMultiAgentCoordinator:
                     info = econ.get_item_info(moved_ids[0])
                     iname = info["name"] if info else moved_ids[0]
                     cashier_name = self.cashier_entity.name if self.cashier_entity else "Kasir"
+                    lbl_t = f"Meja {(t_idx + 1) if t_idx is not None else 1}"
                     if len(moved_ids) > 1:
-                        msg_sum = f"{len(moved_ids)} barang ditata sekaligus (Logistik Lv.{econ.get_upgrade_level('stocker_tier')})."
+                        msg_sum = f"{len(moved_ids)} barang ditata di {lbl_t} (Logistik Lv.{econ.get_upgrade_level('stocker_tier')})."
                     else:
-                        msg_sum = f"{iname} sudah ditata di meja etalase."
+                        msg_sum = f"{iname} sudah ditata di {lbl_t}."
                     report_to = (
                         self.orchestrator_entity.name
                         if (getattr(econ, "hired_orchestrator", None) and self.orchestrator_entity)
@@ -651,6 +684,7 @@ class ShopMultiAgentCoordinator:
                 self.stocker_state = "IDLE"
                 self.stocker_active_task_id = None
                 self.stocker_target_item = None
+                self.stocker_target_table_idx = None
 
     # vip rag pitch, pelanggan vip, llm kasir
     # Memanggil LLM Kasir secara non-blocking di thread terpisah untuk membuat kalimat promosi RAG ke pelanggan VIP.

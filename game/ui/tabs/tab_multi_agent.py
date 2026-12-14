@@ -326,7 +326,7 @@ class TabMultiAgent:
 
         # 2. KARTU PEGAWAI & KONTRAK AKTIF
         cy += tile_h + 10
-        c2_h = 220
+        c2_h = 238
         draw_card(surface, pygame.Rect(cx, cy, card_w, c2_h), config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
         dc = getattr(self.app, "day_cycle", None)
         clock_hdr = dc.get_clock_label() if dc else "Hari 1"
@@ -354,22 +354,31 @@ class TabMultiAgent:
             s_col = config.COLOR_TEXT_MUTED
         render_fitted_text(surface, font_tiny, s_txt, s_col, (cx + 12, cy + 50), card_w - 24)
 
+        if getattr(econ, "hired_orchestrator", None):
+            o = econ.hired_orchestrator
+            o_txt = f"Orch: {o['name']} ({int(o.get('daily_wage', 0))}G/hr) | {getattr(mas, 'orchestrator_state', 'MONITORING')}"
+            o_col = config.COLOR_ACCENT_GOLD
+        else:
+            o_txt = "Orch: [Kosong] -> Rekrut Mandor Kiki lewat [C]"
+            o_col = config.COLOR_TEXT_MUTED
+        render_fitted_text(surface, font_tiny, o_txt, o_col, (cx + 12, cy + 69), card_w - 24)
+
         day_line = f"{clock_hdr} | Beban Gaji: {wage_bill}G/hari"
         if getattr(econ, "unpaid_wages", 0) > 0:
             day_line += f" | Tunggak: {econ.unpaid_wages}G"
             d_col = config.COLOR_STATUS_DANGER
         else:
             d_col = config.COLOR_TEXT_SECONDARY
-        render_fitted_text(surface, font_tiny, day_line, d_col, (cx + 12, cy + 69), card_w - 24)
+        render_fitted_text(surface, font_tiny, day_line, d_col, (cx + 12, cy + 88), card_w - 24)
 
         # Tombol aksi cepat warung (3x2 rapi)
         bw_half = (card_w - 30) // 2
-        self.btn_deposit.rect = pygame.Rect(cx + 12, cy + 90, bw_half, 26)
-        self.btn_buy_potion.rect = pygame.Rect(cx + 18 + bw_half, cy + 90, bw_half, 26)
-        self.btn_restock.rect = pygame.Rect(cx + 12, cy + 120, bw_half, 26)
-        self.btn_upgrade.rect = pygame.Rect(cx + 18 + bw_half, cy + 120, bw_half, 26)
-        self.btn_next_day.rect = pygame.Rect(cx + 12, cy + 150, bw_half, 26)
-        self.btn_pay_arrears.rect = pygame.Rect(cx + 18 + bw_half, cy + 150, bw_half, 26)
+        self.btn_deposit.rect = pygame.Rect(cx + 12, cy + 108, bw_half, 26)
+        self.btn_buy_potion.rect = pygame.Rect(cx + 18 + bw_half, cy + 108, bw_half, 26)
+        self.btn_restock.rect = pygame.Rect(cx + 12, cy + 138, bw_half, 26)
+        self.btn_upgrade.rect = pygame.Rect(cx + 18 + bw_half, cy + 138, bw_half, 26)
+        self.btn_next_day.rect = pygame.Rect(cx + 12, cy + 168, bw_half, 26)
+        self.btn_pay_arrears.rect = pygame.Rect(cx + 18 + bw_half, cy + 168, bw_half, 26)
         self.btn_upgrade.text = f"Upgrade (Lv.{econ.get_shop_overall_level()})"
         self.btn_pay_arrears.text = f"Lunasi ({econ.unpaid_wages}G)" if getattr(econ, "unpaid_wages", 0) > 0 else "Gaji Lunas"
         self.btn_deposit.draw(surface)
@@ -380,7 +389,7 @@ class TabMultiAgent:
         self.btn_pay_arrears.draw(surface)
 
         demo_on = bool(getattr(econ, "demo_mode_active", False))
-        self.btn_demo_mode.rect = pygame.Rect(cx + 12, cy + 182, card_w - 24, 28)
+        self.btn_demo_mode.rect = pygame.Rect(cx + 12, cy + 200, card_w - 24, 28)
         if demo_on:
             self.btn_demo_mode.text = "Mode Demo: AKTIF (3 NPC + Chest Full)"
             self.btn_demo_mode.bg_color = (224, 246, 230)

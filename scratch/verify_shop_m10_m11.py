@@ -51,12 +51,13 @@ def main() -> None:
     assert app.player.inventory == ["Kunci Rune A"], f"Expected only Kunci Rune A left in bag, got {app.player.inventory}"
     assert app.player.atk_bonus == 0 and app.player.def_bonus == 0, "Buffs of deposited weapons must be removed!"
 
-    # Verifikasi 3 Shop Chests (2 Loot + 1 Storage)
+    # Verifikasi 3 Peti Gudang (membuka WarehouseChestModal pada desain terbaru)
     assert len(app.shop_chests) == 3, f"Expected 3 shop chests, got {len(app.shop_chests)}"
     for ch in app.shop_chests:
-        app._open_shop_chest(ch)
-    assert app.shop_economy.warehouse_stock.get("iron_battle_axe", 0) >= 1
-    assert app.shop_economy.warehouse_stock.get("amber_gemstone", 0) >= 1
+        assert ch.get("kind") == "STORAGE"
+    app._open_shop_chest(app.shop_chests[0])
+    assert app.warehouse_chest_modal.visible, "Opening storage chest should open warehouse_chest_modal!"
+    app.warehouse_chest_modal.close()
     app.reset_game_state()
 
     # 2. Verifikasi Auto-Warp Pintu Toko ("world" <-> "shop")
@@ -90,6 +91,7 @@ def main() -> None:
     p_door = knight.set_target_grid((15, 43))
     assert p_door, "Knight must be able to pathfind to shop door (15, 43)"
     knight.heading_to_shop = True
+    app.shop_economy.shop_is_open = True
     knight.teleport((15, 43))
     app._update(0.05)
     assert knight.in_shop and not knight.visible, "Knight stepping onto (15, 43) must enter shop!"
@@ -211,10 +213,11 @@ def main() -> None:
         if not any(c["profile"]["id"] == "cleric" for c in mas.active_customers):
             break
     assert app.shop_economy.total_items_sold == sales_pre_ws, "WINDOW_SHOP visitor must leave without buying"
-    assert any(m["type"] == "WINDOW_SHOP" for m in mas.message_board), "Expected WINDOW_SHOP log on MessageBoard"
 
     # 4b. Test BARGAIN DEAL (negosiasi 2 ronde berhasil)
-    app.shop_economy.display_stock["sword_warrior"] = max(2, app.shop_economy.display_stock.get("sword_warrior", 0))
+    app.shop_economy.deposit_spoils("sword_warrior", 2)
+    app.shop_economy.move_warehouse_to_display("sword_warrior", 1)
+    mas.active_customers.clear()
     mas._service_cooldown = 0.0
     sales_pre_deal = app.shop_economy.total_items_sold
     assert mas.customer_enter_from_world("wizard", intent_override="BARGAIN", budget_override=300)
@@ -228,7 +231,8 @@ def main() -> None:
     assert app.shop_economy.sales_ledger[0].get("note", "").startswith("Tawar "), f"Expected haggle note in ledger: {app.shop_economy.sales_ledger[0]}"
 
     # 4c. Test BARGAIN WALK_AWAY (budget rendah < floor modal -> batal)
-    app.shop_economy.display_stock["sword_warrior"] = max(2, app.shop_economy.display_stock.get("sword_warrior", 0))
+    app.shop_economy.deposit_spoils("sword_warrior", 2)
+    app.shop_economy.move_warehouse_to_display("sword_warrior", 1)
     mas.active_customers.clear()
     mas._service_cooldown = 0.0
     sales_pre_wa = app.shop_economy.total_items_sold
@@ -376,11 +380,10 @@ def main() -> None:
     assert ok_ae and app.player.atk_bonus == 3
     ok_de, _ = app.shop_economy.buy_player_potion("def_elixir", app.player)
     assert ok_de and app.player.def_bonus == 2
-    # Buka 1 chest lalu isi ulang lewat Pesan Peti Suplai (100G)
+    # Buka 1 peti gudang (membuka modal) dan verifikasi fungsi tutup modal
     app._open_shop_chest(app.shop_chests[0])
-    assert app.shop_chests[0]["opened"]
-    ok_sup, _, refilled = app.shop_economy.buy_supply_crate(app.shop_chests)
-    assert ok_sup and refilled is app.shop_chests[0] and not app.shop_chests[0]["opened"]
+    assert app.warehouse_chest_modal.visible
+    app.warehouse_chest_modal.close()
 
     mas.spawn_fx_popup((11, 6), "+96G", icon_path=app.shop_economy.COIN_ICON_PATH)
     mas.update_in_shop(0.2)

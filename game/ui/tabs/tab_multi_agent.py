@@ -41,7 +41,7 @@ class TabMultiAgent:
         )
         self.btn_restock = UIButton(
             pygame.Rect(0, 0, 140, 32),
-            "Picu Restock A*",
+            "Picu Restock",
             f_sm,
             on_click=self._on_trigger_restock,
             bg_color=(236, 244, 255),

@@ -21,7 +21,8 @@ import pygame
 from game.app import App
 from game.core import config
 
-ARTIFACT_DIR = r"C:\Users\Pavilion\.gemini\antigravity\brain\38f4bb8b-a421-4acf-b988-2e6d2a7fae0d"
+ARTIFACT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "screenshots"))
+os.makedirs(ARTIFACT_DIR, exist_ok=True)
 
 
 def run_test():

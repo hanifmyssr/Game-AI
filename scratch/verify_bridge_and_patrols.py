@@ -70,7 +70,8 @@ app.camera.follow((app.player.x, app.player.y))
 # Render a frame with Bolu on the south bridge
 app.screen.fill((0, 0, 0))
 app._draw()
-artifact_dir = r"C:\Users\Pavilion\.gemini\antigravity\brain\38f4bb8b-a421-4acf-b988-2e6d2a7fae0d"
+artifact_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "screenshots"))
+os.makedirs(artifact_dir, exist_ok=True)
 bridge_shot = os.path.join(artifact_dir, "verify_bridge_crossing.png")
 pygame.image.save(app.screen, bridge_shot)
 print(f"Saved bridge screenshot to {bridge_shot}")

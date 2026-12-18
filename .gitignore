@@ -20,9 +20,10 @@ eggs/
 .eggs/
 *.egg-info/
 
-# Environment & Secrets
+# Environment & Secrets (pastikan .env.example tetap ikut ke Git)
 .env
 .env.*
+!.env.example
 *.key
 
 # IDE & Editor
@@ -37,20 +38,29 @@ eggs/
 .DS_Store
 Thumbs.db
 
-# Dokumentasi & Catatan Internal (.md): hanya README.md di root yang di-track & di-push
+# Dokumentasi & Catatan Internal (.md): hanya README.md di root yang di-track
 *.md
 !/README.md
 
-# Scratch temporary screenshots, logs & helper scripts
-scratch/*.png
-scratch/*.jpg
-scratch/**/*.png
-scratch/**/*.jpg
-scratch/screenshots/
-scratch/biom_tiles/
-scratch/*.ps1
-scratch/*.log
-scratch/**/*.log
+# Folder scratch: abaikan seluruh gambar/skrip eksperimen, sisakan utilitas peta & uji resmi
+scratch/*
+!scratch/compile_new_map.py
+!scratch/convert_shop_map.py
+!scratch/verify_shop_m10_m11.py
+!scratch/verify_bridge_and_patrols.py
+!scratch/test_tahap4_integration.py
+!scratch/test_plan_dev_boss_integration.py
+!scratch/test_fullscreen_tab_fix.py
+!scratch/test_logic_resolution.py
+!scratch/test_automated_planning.py
+
+# Screenshot presentasi & hasil tangkapan lokal
+screenshots_presentasi/
+
+# File sesi Tiled & sisa mockup/index aset
+assets/maps/tiled_editor/*.tiled-session
+assets/maps/tiled_editor/index.php
+assets/tilesets/**/mockups/
 
 # Dokumen Laporan & Benchmark (Word & PDF)
 *.docx

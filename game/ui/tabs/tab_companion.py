@@ -160,8 +160,10 @@ class TabCompanion:
         font_sm = self.fonts.get("sm") or pygame.font.Font(None, 16)
         font_title = self.fonts.get("title") or pygame.font.Font(None, 19)
 
+        compact = self.rect.height < 600
+        gap = 8 if compact else 12
         cx = self.rect.x + 12
-        cy = self.rect.y + 12
+        cy = self.rect.y + gap
         card_w = self.rect.width - 24
 
         # 1. KARTU PROFIL BOLU
@@ -189,8 +191,8 @@ class TabCompanion:
         sub_info = f"Ramuan: {potions}x  |  Gold: {gold_val}G  |  Pegawai: {staff_cnt}/3"
         sub_surf = font_tiny.render(sub_info, True, config.COLOR_TEXT_SECONDARY)
 
-        pad_y = 12
-        hero_card_h = pad_y + top_h + 8 + hp_lbl.get_height() + 6 + 14 + 8 + sub_surf.get_height() + pad_y
+        pad_y = 8 if compact else 12
+        hero_card_h = pad_y + top_h + 6 + hp_lbl.get_height() + 5 + 14 + 6 + sub_surf.get_height() + pad_y
         hero_rect = pygame.Rect(cx, cy, card_w, hero_card_h)
         draw_card(surface, hero_rect, config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
 
@@ -202,11 +204,11 @@ class TabCompanion:
         draw_badge_pill(surface, role_badge, role_text, (244, 236, 224), config.COLOR_TEXT_SECONDARY, font_tiny)
 
         # Baris 2: Label HP
-        cur_y += top_h + 8
+        cur_y += top_h + 6
         surface.blit(hp_lbl, (cx + 14, cur_y))
 
         # Baris 3: HP Bar
-        cur_y += hp_lbl.get_height() + 6
+        cur_y += hp_lbl.get_height() + 5
         bar_rect = pygame.Rect(cx + 14, cur_y, card_w - 28, 14)
         pygame.draw.rect(surface, (232, 224, 212), bar_rect, border_radius=7)
         fill_w = int(round(bar_rect.width * hp_ratio))
@@ -216,13 +218,13 @@ class TabCompanion:
         pygame.draw.rect(surface, (195, 182, 165), bar_rect, width=1, border_radius=7)
 
         # Baris 4: Ramuan & Posisi
-        cur_y += bar_rect.height + 8
+        cur_y += bar_rect.height + 6
         surface.blit(sub_surf, (cx + 14, cur_y))
 
         # 2. METRIK DUNIA EKSPLORASI
-        cy += hero_card_h + 12
+        cy += hero_card_h + gap
         tile_w = (card_w - 10) // 2
-        tile_h = max(54, font_tiny.get_height() + font_sm.get_height() + 18)
+        tile_h = max(48 if compact else 54, font_tiny.get_height() + font_sm.get_height() + (14 if compact else 18))
 
         opened_chests = sum(1 for c in getattr(self.app, "chests", []) if c.get("opened", False))
         total_chests = len(getattr(self.app, "chests", []))
@@ -244,8 +246,8 @@ class TabCompanion:
                          font_lbl=font_tiny, font_val=font_sm)
 
         # 3. KARTU TAS INVENTARIS (SLOT KOSONG AWAL, KAPASITAS 7 -> UPGRADE KOIN)
-        cy += tile_h + 12
-        inv_h = 180
+        cy += tile_h + gap
+        inv_h = 158 if compact else 180
         self.inv_rect = pygame.Rect(cx, cy, card_w, inv_h)
         draw_card(surface, self.inv_rect, config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
 
@@ -273,8 +275,8 @@ class TabCompanion:
         self.btn_inv_next.draw(surface)
 
         slot_w = (card_w - 32) // visible_count
-        slot_h = 80
-        slot_y = cy + 34
+        slot_h = 72 if compact else 80
+        slot_y = cy + (30 if compact else 34)
 
         self._slot_tooltips = []
 
@@ -331,7 +333,7 @@ class TabCompanion:
             fb_col = config.COLOR_STATUS_SUCCESS if self.upgrade_feedback_ok else config.COLOR_STATUS_DANGER
             render_fitted_text(surface, font_tiny, self.upgrade_feedback, fb_col, (cx + 12, slot_y + slot_h + 6), card_w - 24)
         else:
-            dot_y = slot_y + slot_h + 12
+            dot_y = slot_y + slot_h + (7 if compact else 12)
             total_pages = max_scroll + 1
             dot_gap = 6
             dot_radius = 3
@@ -358,11 +360,11 @@ class TabCompanion:
             can_afford = gold_val >= upgrade_cost
             self.btn_upgrade_bag.text = f"+1 Slot Tas ({upgrade_cost}G) | Saldo: {gold_val}G"
             self.btn_upgrade_bag.bg_color = (250, 240, 212) if can_afford else (240, 234, 226)
-        self.btn_upgrade_bag.rect = pygame.Rect(cx + 12, cy + inv_h - 32, card_w - 24, 24)
+        self.btn_upgrade_bag.rect = pygame.Rect(cx + 12, cy + inv_h - (28 if compact else 32), card_w - 24, 22 if compact else 24)
         self.btn_upgrade_bag.draw(surface)
 
         # 4. PANDUAN KONTROL CEPAT
-        cy += inv_h + 12
+        cy += inv_h + gap
         keys_info = [
             ("W A S D / Arrow", "Gerak & Auto-Warp Pintu Warung"),
             ("[E] / Dekati Peti", "Buka Peti & Portal Menara"),
@@ -370,16 +372,16 @@ class TabCompanion:
             ("[SPACE]", "Panggil NPC Patroli ke posisi"),
             ("[Tab] / [T]", "Panel Inspektur / Pohon AI"),
         ]
-        line_h = max(22, font_tiny.get_height() + 6)
-        guide_h = 36 + len(keys_info) * line_h + 8
+        line_h = max(19 if compact else 22, font_tiny.get_height() + (3 if compact else 6))
+        guide_h = (30 if compact else 36) + len(keys_info) * line_h + (4 if compact else 8)
         guide_rect = pygame.Rect(cx, cy, card_w, guide_h)
         draw_card(surface, guide_rect, config.COLOR_CARD_BG, border_color=config.COLOR_CARD_BORDER, border_radius=8)
 
         gd_title = font_sm.render("Petunjuk Kontrol", True, config.COLOR_TEXT_PRIMARY)
-        surface.blit(gd_title, (cx + 14, cy + 8))
+        surface.blit(gd_title, (cx + 14, cy + (6 if compact else 8)))
 
         for idx, (k_btn, k_desc) in enumerate(keys_info):
-            ky = cy + 32 + idx * line_h
+            ky = cy + (26 if compact else 32) + idx * line_h
             kb_surf = font_tiny.render(k_btn, True, config.COLOR_ACCENT_GOLD)
             kd_surf = font_tiny.render(f": {k_desc}", True, config.COLOR_TEXT_PRIMARY)
             surface.blit(kb_surf, (cx + 14, ky))
@@ -393,8 +395,8 @@ class TabCompanion:
             surface.blit(font_tiny.render(f"{t_name}:", True, config.COLOR_ACCENT_BLUE), (tip_r.x + 8, tip_r.y + 4))
             render_fitted_text(surface, font_tiny, t_desc, config.COLOR_TEXT_PRIMARY, (tip_r.x + 8, tip_r.y + 20), card_w - 16)
 
-        cy += guide_h + 14
-        self.btn_call.rect = pygame.Rect(cx, cy, card_w, 42)
+        cy += guide_h + (6 if compact else 14)
+        self.btn_call.rect = pygame.Rect(cx, cy, card_w, 32 if compact else 42)
         self.btn_call.draw(surface)
 
     def draw_popups(self, surface: pygame.Surface) -> None:

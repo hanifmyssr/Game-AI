@@ -96,10 +96,12 @@ def main() -> None:
     app._update(0.05)
     assert knight.in_shop and not knight.visible, "Knight stepping onto (15, 43) must enter shop!"
     assert any(c["profile"]["id"] == "knight" for c in app.shop_mas.active_customers)
-    # Masuk ke shop saat 0/2 pegawai: knight melihat etalase lalu keluar kembali ke world
+    # Masuk ke shop saat 0/2 pegawai: knight melihat etalase / antre lalu keluar kembali ke world
     app.enter_shop()
-    for _ in range(90):
+    for _ in range(360):
         app._update(0.1)
+        if knight.visible and not knight.in_shop:
+            break
     assert knight.visible and not knight.in_shop, "Knight should exit back to world after browsing without cashier!"
     app.exit_shop()
     app.shop_mas.reset()
